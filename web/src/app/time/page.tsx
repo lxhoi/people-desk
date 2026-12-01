@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Ellipsis, Pause, Play, Plus, Square } from "lucide-react";
+import { CalendarDays, Ellipsis, Pause, Play, Plus, Repeat2, Square } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
@@ -11,7 +11,7 @@ import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -27,19 +27,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Field, Input, Select } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { manualTimeEntrySchema, taskSchema } from "@/lib/schemas";
-import { PEOPLE } from "@/lib/seed";
-import type { Task } from "@/lib/types";
+import type { Task, TimeEntry } from "@/lib/types";
 import { formatDurationHours, uid } from "@/lib/utils";
+import { TimesheetView } from "@/components/time/timesheet-view";
 
 const TARGET_SECONDS = 8 * 3600;
 const CURRENT_USER = "linh";
@@ -49,6 +41,32 @@ function localDayKey(date = new Date()): string {
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+function addLocalDays(day: string, amount: number): string {
+  const date = new Date(`${day}T12:00:00`);
+  date.setDate(date.getDate() + amount);
+  return localDayKey(date);
+}
+
+function weekStartKey(day: string): string {
+  const date = new Date(`${day}T12:00:00`);
+  return addLocalDays(day, -((date.getDay() + 6) % 7));
+}
+
+function addLocalMonths(day: string, amount: number): string {
+  const date = new Date(`${day}T12:00:00`);
+  const preferredDay = date.getDate();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + amount);
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  date.setDate(Math.min(preferredDay, lastDay));
+  return localDayKey(date);
+}
+
+function monthEndKey(day: string): string {
+  const [year, month] = day.split("-").map(Number);
+  return localDayKey(new Date(year, month, 0));
 }
 
 function clockString(ts: number): string {
@@ -92,7 +110,15 @@ function TimeTrackingContent() {
       : assignedProjects[0]?.id ?? ""
   );
   const [selectedDay, setSelectedDay] = useState<string>(today);
-  const [entryFilterProject, setEntryFilterProject] = useState<string>("all");
+  const [period, setPeriod] = useState<"day" | "week" | "month">("week");
+  const [calendarRange, setCalendarRange] = useState(() => ({ from: `${today.slice(0, 7)}-01`, to: monthEndKey(today) }));
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [recurringOpen, setRecurringOpen] = useState(false);
+  const [recurringProject, setRecurringProject] = useState(assignedProjects[0]?.id ?? "");
+  const [recurringTask, setRecurringTask] = useState("");
+  const [recurringUntil, setRecurringUntil] = useState(() => addLocalDays(today, 28));
+  const [recurringWeekdays, setRecurringWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
   const [manualOpen, setManualOpen] = useState(false);
@@ -138,25 +164,10 @@ function TimeTrackingContent() {
     [state.tasks, selectedProject]
   );
 
-  const dayEntries = useMemo(
-    () =>
-      state.entries.filter(
-        (e) =>
-          e.person === CURRENT_USER &&
-          e.day === selectedDay &&
-          (entryFilterProject === "all" || e.project === entryFilterProject)
-      ),
-    [state.entries, selectedDay, entryFilterProject]
-  );
-
   const dayTotalSeconds = useMemo(
-    () =>
-      state.entries
-        .filter((e) => e.person === CURRENT_USER && e.day === selectedDay)
-        .reduce((sum, e) => sum + e.seconds, 0),
+    () => state.entries.filter((entry) => entry.person === CURRENT_USER && entry.day === selectedDay).reduce((sum, entry) => sum + entry.seconds, 0),
     [state.entries, selectedDay]
   );
-
   const missingSeconds = Math.max(0, TARGET_SECONDS - dayTotalSeconds);
   const over8Hours = dayTotalSeconds > TARGET_SECONDS;
 
@@ -180,6 +191,7 @@ function TimeTrackingContent() {
   });
 
   const openManualModal = () => {
+    setEditingEntryId(null);
     const firstTask =
       projectTasks.find((t) => t.status === "open")?.id ?? projectTasks[0]?.id ?? "";
     manualForm.reset({
@@ -190,6 +202,73 @@ function TimeTrackingContent() {
       endTime: "12:00",
     });
     setManualOpen(true);
+  };
+
+  const openManualFor = (project: string, task: string, day: string) => {
+    const targetProject = project || selectedProject || assignedProjects[0]?.id || "";
+    const choices = state.tasks.filter((item) => !item.deleted && item.project === targetProject);
+    const targetTask = task || choices.find((item) => item.status === "open")?.id || choices[0]?.id || "";
+    if (!targetProject || !targetTask) {
+      notify("Add an open task to a project before logging time.");
+      return;
+    }
+    setEditingEntryId(null);
+    setSelectedProject(targetProject);
+    setSelectedDay(day);
+    manualForm.reset({ project: targetProject, task: targetTask, day, startTime: "09:00", endTime: "12:00" });
+    setManualOpen(true);
+  };
+
+  const openEditEntry = (entry: TimeEntry) => {
+    if (state.submittedWeeks.includes(weekStartKey(entry.day))) {
+      notify("This week has already been submitted for approval.");
+      return;
+    }
+    setSelectedProject(entry.project);
+    setSelectedDay(entry.day);
+    setEditingEntryId(entry.id);
+    manualForm.reset({
+      project: entry.project,
+      task: entry.task,
+      day: entry.day,
+      startTime: entry.startTime,
+      endTime: entry.endTime,
+    });
+    setManualOpen(true);
+  };
+
+  const handleCopyPreviousDay = async (day: string, week: string) => {
+    if (state.submittedWeeks.includes(week)) return;
+    const previousDay = addLocalDays(day, -1);
+    const source = [
+      ...state.entries.filter((entry) => entry.person === CURRENT_USER && entry.day === previousDay),
+      ...state.timesheetRows.filter((row) => row.day === previousDay),
+    ];
+    const existing = new Set([
+      ...state.entries.filter((entry) => entry.person === CURRENT_USER && entry.day >= week && entry.day <= addLocalDays(week, 6)).map((entry) => `${entry.project}:${entry.task}`),
+      ...state.timesheetRows.filter((row) => row.week === week).map((row) => `${row.project}:${row.task}`),
+    ]);
+    const additions = [...new Map(source.map((row) => [`${row.project}:${row.task}`, row])).entries()]
+      .filter(([key]) => !existing.has(key))
+      .map(([, row]) => ({ week, day, project: row.project, task: row.task }));
+    if (!additions.length) {
+      notify("No new project/task rows to copy from the previous day.");
+      return;
+    }
+    await mutation.mutateAsync((draft) => { draft.timesheetRows.push(...additions); });
+    notify(`Copied ${additions.length} project/task ${additions.length === 1 ? "row" : "rows"}. Add time separately.`);
+  };
+
+  const handleSubmitWeek = async (week: string) => {
+    if (activeTimer || pendingEntry) {
+      notify("Stop and review your active time entry before submitting the week.");
+      return;
+    }
+    if (!state.entries.some((entry) => entry.person === CURRENT_USER && entry.day >= week && entry.day <= addLocalDays(week, 6))) return;
+    await mutation.mutateAsync((draft) => {
+      if (!draft.submittedWeeks.includes(week)) draft.submittedWeeks.push(week);
+    });
+    notify("Timesheet submitted for approval.");
   };
 
   const openReviewModal = (entry: NonNullable<typeof pendingEntry>) => {
@@ -220,6 +299,10 @@ function TimeTrackingContent() {
   };
 
   const handleToggleTimer = async (task: Task) => {
+    if (!activeTimer && state.submittedWeeks.includes(weekStartKey(localDayKey()))) {
+      notify("This week has already been submitted for approval.");
+      return;
+    }
     if (pendingEntry) {
       notify("Review or save your pending time entry first.");
       return;
@@ -281,33 +364,51 @@ function TimeTrackingContent() {
     seconds: number;
   }) => {
     await mutation.mutateAsync((draft) => {
-      draft.entries.unshift({
-        id: `entry-${uid().slice(0, 8)}`,
-        day: payload.day,
-        person: CURRENT_USER,
-        project: payload.project,
-        task: payload.task,
-        startTime: payload.startTime,
-        endTime: payload.endTime,
-        seconds: payload.seconds,
-        source: payload.source,
-      });
+      const existing = editingEntryId ? draft.entries.find((entry) => entry.id === editingEntryId) : null;
+      if (existing) {
+        Object.assign(existing, {
+          day: payload.day,
+          project: payload.project,
+          task: payload.task,
+          startTime: payload.startTime,
+          endTime: payload.endTime,
+          seconds: payload.seconds,
+        });
+      } else {
+        draft.entries.unshift({
+          id: `entry-${uid().slice(0, 8)}`,
+          day: payload.day,
+          person: CURRENT_USER,
+          project: payload.project,
+          task: payload.task,
+          startTime: payload.startTime,
+          endTime: payload.endTime,
+          seconds: payload.seconds,
+          source: payload.source,
+        });
+      }
       draft.pendingEntry = null;
     });
     setSelectedDay(payload.day);
     setOver8Warning(null);
     setManualOpen(false);
     setReviewOpen(false);
-    notify("Hours saved against task.");
+    const wasEditing = Boolean(editingEntryId);
+    setEditingEntryId(null);
+    notify(wasEditing ? "Time entry updated." : "Hours saved against task.");
   };
 
   const validateAndSubmitEntry = async (
     values: z.infer<typeof manualTimeEntrySchema>,
     source: "Timer" | "Manual"
   ) => {
+    if (state.submittedWeeks.includes(weekStartKey(values.day))) {
+      notify("This week has already been submitted for approval.");
+      return;
+    }
     const secs = secondsBetweenTimes(values.startTime, values.endTime);
     const existingDaySeconds = state.entries
-      .filter((e) => e.person === CURRENT_USER && e.day === values.day)
+      .filter((e) => e.person === CURRENT_USER && e.day === values.day && e.id !== editingEntryId)
       .reduce((sum, e) => sum + e.seconds, 0);
     const projectedTotal = existingDaySeconds + secs;
 
@@ -357,6 +458,49 @@ function TimeTrackingContent() {
     setTaskModalOpen(false);
   };
 
+  const handleCreateRecurringRows = async () => {
+    if (!recurringProject || !recurringTask || !recurringWeekdays.length) {
+      notify("Choose a project, task, and at least one weekday.");
+      return;
+    }
+    const occurrences: string[] = [];
+    for (let day = selectedDay; day <= recurringUntil; day = addLocalDays(day, 1)) {
+      if (recurringWeekdays.includes(new Date(`${day}T12:00:00`).getDay())) occurrences.push(day);
+    }
+    await mutation.mutateAsync((draft) => {
+      for (const day of occurrences) {
+        const week = weekStartKey(day);
+        if (!draft.timesheetRows.some((row) => row.week === week && row.day === day && row.project === recurringProject && row.task === recurringTask)) {
+          draft.timesheetRows.push({ week, day, project: recurringProject, task: recurringTask });
+        }
+      }
+    });
+    setRecurringOpen(false);
+    setPeriod("day");
+    notify(`Recurring task added to ${occurrences.length} day${occurrences.length === 1 ? "" : "s"}.`);
+  };
+
+  const downloadCalendarFile = () => {
+    const monthEntries = state.entries.filter((entry) => entry.person === CURRENT_USER && entry.day.startsWith(selectedDay.slice(0, 7)));
+    const escapeIcs = (value: string) => value.replaceAll("\\", "\\\\").replaceAll(";", "\\;").replaceAll(",", "\\,").replaceAll("\n", "\\n");
+    const events = monthEntries.map((entry) => {
+      const start = `${entry.day.replaceAll("-", "")}T${entry.startTime.replace(":", "")}00`;
+      const end = `${entry.day.replaceAll("-", "")}T${entry.endTime.replace(":", "")}00`;
+      const project = state.projects.find((item) => item.id === entry.project)?.name ?? entry.project;
+      const task = state.tasks.find((item) => item.id === entry.task)?.name ?? entry.task;
+      return ["BEGIN:VEVENT", `UID:${entry.id}@opendesk.local`, `DTSTAMP:${new Date().toISOString().replaceAll("-", "").replaceAll(":", "").replace(/\.\d{3}/, "")}`, `DTSTART:${start}`, `DTEND:${end}`, `SUMMARY:${escapeIcs(`${project} — ${task}`)}`, "END:VEVENT"].join("\r\n");
+    });
+    const content = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OpenDesk//Time Tracking//EN", ...events, "END:VCALENDAR"].join("\r\n");
+    const url = URL.createObjectURL(new Blob([content], { type: "text/calendar;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `opendesk-time-${selectedDay.slice(0, 7)}.ics`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setCalendarOpen(false);
+    notify(`Calendar file created with ${monthEntries.length} time entr${monthEntries.length === 1 ? "y" : "ies"}.`);
+  };
+
   const handleToggleTaskDone = async (task: Task) => {
     await mutation.mutateAsync((draft) => {
       const target = draft.tasks.find((t) => t.id === task.id);
@@ -383,16 +527,9 @@ function TimeTrackingContent() {
       <div className="grid gap-5">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#6c5baa]">
-              Projects & time
-            </p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">
               Time tracking
             </h1>
-            <p className="mt-1 text-sm text-[#625878]">
-              Logging as <strong>{PEOPLE[CURRENT_USER]}</strong> · Start a live timer or log hours
-              manually.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {activeTimer ? (
@@ -401,17 +538,6 @@ function TimeTrackingContent() {
                 Stop timer ({formatElapsedHMS(activeElapsedSeconds)})
               </Button>
             ) : null}
-            <Button
-              variant="secondary"
-              disabled={!assignedProjects.length || Boolean(activeTimer || pendingEntry)}
-              onClick={openManualModal}
-            >
-              Log manually
-            </Button>
-            <Button disabled={!assignedProjects.length} onClick={() => openTaskModal()}>
-              <Plus className="h-4 w-4" />
-              New task
-            </Button>
           </div>
         </header>
 
@@ -471,293 +597,110 @@ function TimeTrackingContent() {
           </Card>
         ) : (
           <>
-            <Card className="bg-gradient-to-br from-[#faf8ff] to-[#f1ebff]">
-              <CardHeader className="flex-wrap">
-                <div>
-                  <CardTitle>
-                    {selectedDay === today ? "Work logged today" : `Work logged on ${selectedDay}`}
-                  </CardTitle>
-                  <p className="mt-0.5 text-xs text-[#625878]">
-                    8-hour daily target ·{" "}
-                    {missingSeconds > 0
-                      ? `${formatDurationHours(missingSeconds)} missing`
-                      : over8Hours
-                      ? "Over 8h target"
-                      : "Daily target met"}
-                  </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex rounded-lg bg-[#f0edf8] p-1" role="group" aria-label="Time entry view">
+                {(["day", "week", "month"] as const).map((mode) => <Button key={mode} size="sm" variant={period === mode ? "default" : "ghost"} aria-pressed={period === mode} onClick={() => setPeriod(mode)}>{mode === "day" ? "Day" : mode === "week" ? "Week" : "Calendar"}</Button>)}
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <span className="mr-1 text-xs font-medium text-[#625878]" aria-live="polite">
+                  {period === "week" ? `This week: ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(`${weekStartKey(selectedDay)}T12:00:00`))} – ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(`${addLocalDays(weekStartKey(selectedDay), 6)}T12:00:00`))}` : period === "month" ? `${new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(`${calendarRange.from}T12:00:00`))} – ${new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(new Date(`${calendarRange.to}T12:00:00`))}` : null}
+                </span>
+                {period === "month" ? <div className="flex items-center gap-1">
+                  <label className="sr-only" htmlFor="calendar-range-from">From</label><Input id="calendar-range-from" aria-label="From date" type="date" value={calendarRange.from} max={calendarRange.to} onChange={(event) => { const from = event.target.value; setCalendarRange((range) => ({ from, to: range.to < from ? from : range.to })); setSelectedDay(from); }} className="w-36" />
+                  <span className="text-xs text-[#625878]">to</span>
+                  <label className="sr-only" htmlFor="calendar-range-to">To</label><Input id="calendar-range-to" aria-label="To date" type="date" value={calendarRange.to} min={calendarRange.from} onChange={(event) => { const to = event.target.value; setCalendarRange((range) => ({ from: range.from > to ? to : range.from, to })); }} className="w-36" />
+                </div> : <Input aria-label="Selected date" type="date" value={selectedDay} onChange={(event) => setSelectedDay(event.target.value)} className="w-40" />}
+                <div className="flex items-center gap-1">
+                  <Button size="sm" variant="secondary" aria-label="Previous period" onClick={() => { if (period === "month") { setCalendarRange((range) => ({ from: addLocalMonths(range.from, -1), to: addLocalMonths(range.to, -1) })); setSelectedDay((day) => addLocalMonths(day, -1)); } else setSelectedDay(period === "day" ? addLocalDays(selectedDay, -1) : addLocalDays(selectedDay, -7)); }}>‹</Button>
+                  <Button size="sm" variant="secondary" onClick={() => { setSelectedDay(today); if (period === "month") setCalendarRange({ from: `${today.slice(0, 7)}-01`, to: monthEndKey(today) }); }}>Today</Button>
+                  <Button size="sm" variant="secondary" aria-label="Next period" onClick={() => { if (period === "month") { setCalendarRange((range) => ({ from: addLocalMonths(range.from, 1), to: addLocalMonths(range.to, 1) })); setSelectedDay((day) => addLocalMonths(day, 1)); } else setSelectedDay(period === "day" ? addLocalDays(selectedDay, 1) : addLocalDays(selectedDay, 7)); }}>›</Button>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Badge
-                    variant={
-                      missingSeconds > 0 ? "warning" : over8Hours ? "default" : "success"
-                    }
-                  >
-                    {missingSeconds > 0
-                      ? "Hours missing"
-                      : over8Hours
-                      ? "Over 8h"
-                      : "Daily target met"}
-                  </Badge>
-                  <Button asChild size="sm" variant="secondary">
-                    <Link
-                      href={`/reports?scope=personal&project=${encodeURIComponent(
-                        selectedProject
-                      )}&from=${selectedDay}&to=${selectedDay}`}
-                    >
-                      View Personal Report
-                    </Link>
-                  </Button>
+                <Button size="sm" variant="secondary" onClick={() => setRecurringOpen(true)} title="Add a task to repeat on selected weekdays"><Repeat2 className="h-4 w-4" /> Recurring tasks</Button>
+                <Button size="sm" variant="secondary" onClick={() => setCalendarOpen(true)}><CalendarDays className="h-4 w-4" /> Connect to Calendar</Button>
+              </div>
+            </div>
+            {period === "day" ? <Card className="bg-gradient-to-br from-[#faf8ff] to-[#f1ebff]">
+              <CardContent className="grid gap-3 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><h2 className="font-semibold text-[#29213d]">{selectedDay === today ? "Work logged today" : `Work logged on ${selectedDay}`}</h2><p className="mt-0.5 text-xs text-[#625878]">8-hour daily target · {missingSeconds > 0 ? `${formatDurationHours(missingSeconds)} missing` : over8Hours ? "Over 8h target" : "Daily target met"}</p></div>
+                  <Badge variant={missingSeconds > 0 ? "warning" : over8Hours ? "default" : "success"}>{missingSeconds > 0 ? "Hours missing" : over8Hours ? "Over 8h" : "Daily target met"}</Badge>
+                  <strong className="text-2xl font-bold text-[#29213d]">{formatDurationHours(dayTotalSeconds)}</strong>
                 </div>
-              </CardHeader>
-              <CardContent className="grid gap-3">
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="text-3xl font-bold text-[#29213d]">
-                    {formatDurationHours(dayTotalSeconds)}
-                  </span>
-                  <Input
-                    type="date"
-                    aria-label="Filter date"
-                    value={selectedDay}
-                    onChange={(e) => setSelectedDay(e.target.value)}
-                    className="w-44"
-                  />
-                </div>
-                <div
-                  role="progressbar"
-                  aria-label="Daily time target"
-                  aria-valuemin={0}
-                  aria-valuemax={480}
-                  aria-valuenow={Math.min(480, Math.floor(dayTotalSeconds / 60))}
-                  className="h-2.5 w-full overflow-hidden rounded-full bg-[#e3d9fb]"
-                >
-                  <div
-                    className="h-full rounded-full bg-[#613ae5] transition-all"
-                    style={{ width: `${Math.min(100, (dayTotalSeconds / TARGET_SECONDS) * 100)}%` }}
-                  />
-                </div>
-                {missingSeconds > 0 ? (
-                  <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                    <span className="font-medium text-[#7c5610]">
-                      Missing {formatDurationHours(missingSeconds)} for {selectedDay}.
-                    </span>
-                    <Button size="sm" variant="secondary" onClick={openManualModal}>
-                      Log more time
-                    </Button>
-                    <Button asChild size="sm" variant="secondary">
-                      <Link href={`/leave?day=${selectedDay}`}>Request leave if applicable</Link>
-                    </Button>
-                  </div>
-                ) : null}
+                <div role="progressbar" aria-label="Daily time target" aria-valuemin={0} aria-valuemax={480} aria-valuenow={Math.min(480, Math.floor(dayTotalSeconds / 60))} className="h-2.5 w-full overflow-hidden rounded-full bg-[#e3d9fb]"><div className="h-full rounded-full bg-[#613ae5] transition-all" style={{ width: `${Math.min(100, dayTotalSeconds / TARGET_SECONDS * 100)}%` }} /></div>
+                {missingSeconds > 0 ? <div className="flex flex-wrap items-center gap-2 text-xs"><span className="font-medium text-[#7c5610]">Missing {formatDurationHours(missingSeconds)} for {selectedDay}.</span><Button size="sm" variant="secondary" onClick={openManualModal}>Log more time</Button><Button asChild size="sm" variant="secondary"><Link href={`/leave?day=${selectedDay}`}>Request leave if applicable</Link></Button></div> : null}
               </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex-wrap">
-                <div>
-                  <CardTitle>Task List</CardTitle>
-                  <p className="mt-0.5 text-xs text-[#625878]">
-                    Select a project, manage tasks/sub-tasks, and start or pause a timer.
-                  </p>
-                </div>
-                <Select
-                  aria-label="Select project"
-                  value={selectedProject}
-                  onChange={(e) => setSelectedProject(e.target.value)}
-                  className="w-56"
-                >
-                  {assignedProjects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </Select>
-              </CardHeader>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Task</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Priority</TableHead>
-                    <TableHead>Log time</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {projectTasks.map((task) => {
-                    const isRunning = activeTimer?.task === task.id;
-                    const isPaused = isRunning && Boolean(activeTimer?.pausedAt);
-                    const disabledTimer =
-                      Boolean(pendingEntry) ||
-                      Boolean(activeTimer && !isRunning) ||
-                      (!isRunning && task.status !== "open");
-                    const parentName = task.parent
-                      ? state.tasks.find((p) => p.id === task.parent)?.name
-                      : null;
-
-                    return (
-                      <TableRow key={task.id}>
-                        <TableCell>
-                          <p className="font-semibold text-[#29213d]">
-                            {parentName ? `↳ ${task.name}` : task.name}
-                          </p>
-                          <p className="text-xs text-[#625878]">
-                            {task.type} · {task.label}
-                            {parentName ? ` · Sub-task of ${parentName}` : ""}
-                          </p>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={task.status === "done" ? "success" : "default"}>
-                            {task.status === "done" ? "Completed" : "Open"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{task.priority}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              size="sm"
-                              variant={isRunning ? "default" : "secondary"}
-                              disabled={disabledTimer}
-                              aria-label={
-                                isRunning && !isPaused
-                                  ? `Pause timer for ${task.name}`
-                                  : isRunning
-                                  ? `Resume timer for ${task.name}`
-                                  : `Start timer for ${task.name}`
-                              }
-                              onClick={() => handleToggleTimer(task)}
-                            >
-                              {isRunning && !isPaused ? (
-                                <Pause className="h-3.5 w-3.5" />
-                              ) : (
-                                <Play className="h-3.5 w-3.5" />
-                              )}
-                              {isRunning ? (isPaused ? "Resume" : "Pause") : "Start"}
-                            </Button>
-                            {isRunning && (
-                              <span className="font-mono text-sm font-semibold text-[#613ae5] tabular-nums">
-                                {formatElapsedHMS(activeElapsedSeconds)}
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                aria-label={`Actions for ${task.name}`}
-                                className="h-8 w-8 p-0"
-                              >
-                                <Ellipsis className="h-4 w-4 rotate-90" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                              <DropdownMenuItem onClick={() => handleToggleTaskDone(task)}>
-                                {task.status === "done" ? "Reopen" : "Complete"}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => openTaskModal(task)}>
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => {
-                                setSelectedProject(task.project);
-                                const firstTask = task.id;
-                                manualForm.reset({
-                                  project: task.project,
-                                  task: firstTask,
-                                  day: selectedDay,
-                                  startTime: "09:00",
-                                  endTime: "12:00",
-                                });
-                                setManualOpen(true);
-                              }}>
-                                Manual log
-                              </DropdownMenuItem>
-                              <DropdownMenuItem destructive onClick={() => handleDeleteTask(task)}>
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex-wrap">
-                <div>
-                  <CardTitle>Time entries ({selectedDay})</CardTitle>
-                  <p className="mt-0.5 text-xs text-[#625878]">
-                    {dayEntries.length} entry(s) ·{" "}
-                    {formatDurationHours(dayEntries.reduce((s, e) => s + e.seconds, 0))}
-                  </p>
-                </div>
-                <Select
-                  aria-label="Filter logged entries by project"
-                  value={entryFilterProject}
-                  onChange={(e) => setEntryFilterProject(e.target.value)}
-                  className="w-48"
-                >
-                  <option value="all">All projects</option>
-                  {assignedProjects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </Select>
-              </CardHeader>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Task</TableHead>
-                    <TableHead>Time</TableHead>
-                    <TableHead>Duration</TableHead>
-                    <TableHead>Source</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {dayEntries.length ? (
-                    dayEntries.map((entry) => {
-                      const proj = state.projects.find((p) => p.id === entry.project);
-                      const t = state.tasks.find((x) => x.id === entry.task);
-                      return (
-                        <TableRow key={entry.id}>
-                          <TableCell>
-                            <p className="font-semibold">{t?.name ?? entry.task}</p>
-                            <p className="text-xs text-[#625878]">{proj?.name ?? entry.project}</p>
-                          </TableCell>
-                          <TableCell>
-                            {entry.startTime}–{entry.endTime}
-                          </TableCell>
-                          <TableCell className="font-mono font-semibold">
-                            {formatDurationHours(entry.seconds)}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={entry.source === "Manual" ? "warning" : "default"}>
-                              {entry.source}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={4} className="text-center text-[#625878]">
-                        No entries logged on {selectedDay} for this filter.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </Card>
+            </Card> : null}
+            <TimesheetView
+                period={period}
+                selectedDay={selectedDay}
+                dateRange={calendarRange}
+                entries={state.entries.filter((entry) => entry.person === CURRENT_USER)}
+                rows={state.timesheetRows}
+                projects={assignedProjects}
+                tasks={state.tasks.filter((task) => !task.deleted)}
+                submittedWeeks={state.submittedWeeks}
+                activeTimer={activeTimer}
+                onSelectDay={(day) => { setSelectedDay(day); if (period === "month") setPeriod("day"); }}
+                onAddTime={openManualFor}
+                onAddRow={() => openManualFor("", "", selectedDay)}
+                onEditEntry={openEditEntry}
+                onStartTimer={(taskId) => {
+                  const task = state.tasks.find((item) => item.id === taskId && !item.deleted);
+                  if (task) void handleToggleTimer(task);
+                }}
+                onCopyPreviousDay={handleCopyPreviousDay}
+                onSubmitWeek={handleSubmitWeek}
+              />
           </>
         )}
       </div>
 
-      {/* Manual Entry Modal */}
+      <Dialog open={recurringOpen} onOpenChange={setRecurringOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Recurring time rows</DialogTitle>
+            <DialogDescription>Add a repeating project and task to selected weekdays. These are planned rows; hours are only recorded when you track them.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <Field label="Project">
+              <Select value={recurringProject} onChange={(event) => { setRecurringProject(event.target.value); setRecurringTask(""); }}>
+                {assignedProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+              </Select>
+            </Field>
+            <Field label="Task">
+              <Select value={recurringTask} onChange={(event) => setRecurringTask(event.target.value)}>
+                <option value="">Select a task</option>
+                {state.tasks.filter((task) => !task.deleted && task.project === recurringProject).map((task) => <option key={task.id} value={task.id}>{task.name}</option>)}
+              </Select>
+            </Field>
+            <Field label="Repeat on">
+              <div className="flex flex-wrap gap-2">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, day) => <label key={label} className="flex items-center gap-1.5 rounded-lg border border-[#e7e1f7] px-2.5 py-2 text-sm"><input type="checkbox" checked={recurringWeekdays.includes(day)} onChange={(event) => setRecurringWeekdays((current) => event.target.checked ? [...current, day].sort() : current.filter((item) => item !== day))} />{label}</label>)}</div>
+            </Field>
+            <Field label="Repeat through">
+              <Input aria-label="Repeat through" type="date" min={selectedDay} value={recurringUntil} onChange={(event) => setRecurringUntil(event.target.value)} />
+            </Field>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="secondary" onClick={() => setRecurringOpen(false)}>Cancel</Button>
+            <Button type="button" onClick={() => void handleCreateRecurringRows()}>Add recurring rows</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={calendarOpen} onOpenChange={setCalendarOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Connect to Calendar</DialogTitle>
+            <DialogDescription>Export this month’s tracked time as an .ics calendar file, then import it into Google Calendar, Apple Calendar, or Outlook.</DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg bg-[#f7f6fb] p-4 text-sm text-[#625878]">{state.entries.filter((entry) => entry.person === CURRENT_USER && entry.day.startsWith(selectedDay.slice(0, 7))).length} time entries for {selectedDay.slice(0, 7)} will be included. This local demo exports a file and does not sign in to or sync with an external calendar.</div>
+          <DialogFooter>
+            <Button type="button" variant="secondary" onClick={() => setCalendarOpen(false)}>Cancel</Button>
+            <Button type="button" onClick={downloadCalendarFile}>Download .ics</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={manualOpen} onOpenChange={setManualOpen}>
         <DialogContent>
           <form
@@ -766,9 +709,9 @@ function TimeTrackingContent() {
             noValidate
           >
             <DialogHeader>
-              <DialogTitle>Log time manually</DialogTitle>
+              <DialogTitle>{editingEntryId ? "Edit time entry" : "Log time manually"}</DialogTitle>
               <DialogDescription>
-                Confirm task, date, and start / end time.
+                {editingEntryId ? "Update this entry's task, date, and start / end time." : "Confirm task, date, and start / end time."}
               </DialogDescription>
             </DialogHeader>
             <Field label="Project" error={manualForm.formState.errors.project?.message}>
@@ -801,10 +744,10 @@ function TimeTrackingContent() {
               </Field>
             </div>
             <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => setManualOpen(false)}>
+              <Button type="button" variant="secondary" onClick={() => { setManualOpen(false); setEditingEntryId(null); }}>
                 Cancel
               </Button>
-              <Button type="submit">Submit entry</Button>
+              <Button type="submit">{editingEntryId ? "Save changes" : "Submit entry"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

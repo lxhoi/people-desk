@@ -122,6 +122,7 @@ export interface Project {
   health: "On track" | "At risk" | "Needs review";
   phase: string;
   members: string[];
+  favorite?: boolean;
   deleted?: boolean;
 }
 
@@ -150,6 +151,13 @@ export interface TimeEntry {
   endTime: string;
   seconds: number;
   source: "Timer" | "Manual";
+}
+
+export interface TimesheetRow {
+  week: string;
+  day: string;
+  project: string;
+  task: string;
 }
 
 export interface ActiveTimer {
@@ -210,6 +218,8 @@ export interface AppState {
   projects: Project[];
   tasks: Task[];
   entries: TimeEntry[];
+  timesheetRows: TimesheetRow[];
+  submittedWeeks: string[];
   invoices: Invoice[];
   leave: LeaveRequest[];
   hiring: HiringState;
