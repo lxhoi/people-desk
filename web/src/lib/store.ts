@@ -18,7 +18,6 @@ export function loadLocalState(): AppState {
       const parsed = JSON.parse(raw) as AppState;
       if (parsed && parsed.hiring && Array.isArray(parsed.projects)) {
         parsed.timesheetRows ??= [];
-        parsed.submittedWeeks ??= [];
         return parsed;
       }
     }

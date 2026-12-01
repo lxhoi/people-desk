@@ -33,6 +33,8 @@ import { PEOPLE } from "@/lib/seed";
 import type { Project, Task } from "@/lib/types";
 import { formatDurationHours, uid } from "@/lib/utils";
 
+const CURRENT_USER = "linh";
+
 function todayKey() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
@@ -196,6 +198,15 @@ export default function ProjectsPage() {
     await mutation.mutateAsync((draft) => {
       const target = draft.projects.find((p) => p.id === confirmDeleteProject.id);
       if (target) target.deleted = true;
+      for (const t of draft.tasks) {
+        if (t.project === confirmDeleteProject.id) t.deleted = true;
+      }
+    });
+    setSelectedTaskIds(new Set());
+    setSelectedProjectRows((prev) => {
+      const next = new Set(prev);
+      next.delete(confirmDeleteProject.id);
+      return next;
     });
     notify(`Project “${confirmDeleteProject.name}” deleted.`);
     setConfirmDeleteProject(null);
@@ -228,14 +239,27 @@ export default function ProjectsPage() {
 
   const handleBulkDeleteTasks = async () => {
     if (!selectedTaskIds.size) return;
+    const deletableIds = new Set(
+      state.tasks
+        .filter((t) => selectedTaskIds.has(t.id) && t.owner === CURRENT_USER)
+        .map((t) => t.id)
+    );
+    if (!deletableIds.size) {
+      notify("Cannot delete tasks or sub-tasks created by others.");
+      return;
+    }
     await mutation.mutateAsync((draft) => {
       for (const t of draft.tasks) {
-        if (selectedTaskIds.has(t.id)) t.deleted = true;
+        if (deletableIds.has(t.id)) t.deleted = true;
       }
     });
-    notify(`${selectedTaskIds.size} task(s) deleted.`);
+    notify(`${deletableIds.size} task(s) deleted.`);
     setSelectedTaskIds(new Set());
   };
+
+  const deleteProjectTaskCount = confirmDeleteProject
+    ? state.tasks.filter((t) => !t.deleted && t.project === confirmDeleteProject.id).length
+    : 0;
 
   const projectTasks = useMemo(() => {
     if (!selectedProject) return [];
@@ -558,22 +582,35 @@ export default function ProjectsPage() {
                       <TableHeader>
                         <TableRow>
                           <TableHead className="w-10">
-                            <input
-                              type="checkbox"
-                              aria-label="Select all tasks"
-                              checked={
-                                visibleTasks.length > 0 &&
-                                visibleTasks.every(({ task }) => selectedTaskIds.has(task.id))
-                              }
-                              onChange={(event) =>
-                                setSelectedTaskIds(
-                                  event.target.checked
-                                    ? new Set(visibleTasks.map(({ task }) => task.id))
-                                    : new Set()
-                                )
-                              }
-                              className="h-4 w-4 accent-[#613ae5]"
-                            />
+                            {(() => {
+                              const ownVisibleTasks = visibleTasks.filter(
+                                ({ task }) => task.owner === CURRENT_USER
+                              );
+                              return (
+                                <input
+                                  type="checkbox"
+                                  aria-label="Select all own tasks"
+                                  disabled={ownVisibleTasks.length === 0}
+                                  title={
+                                    ownVisibleTasks.length === 0
+                                      ? "No tasks created by you to delete"
+                                      : "Select all own tasks"
+                                  }
+                                  checked={
+                                    ownVisibleTasks.length > 0 &&
+                                    ownVisibleTasks.every(({ task }) => selectedTaskIds.has(task.id))
+                                  }
+                                  onChange={(event) =>
+                                    setSelectedTaskIds(
+                                      event.target.checked
+                                        ? new Set(ownVisibleTasks.map(({ task }) => task.id))
+                                        : new Set()
+                                    )
+                                  }
+                                  className="h-4 w-4 accent-[#613ae5] disabled:cursor-not-allowed disabled:opacity-40"
+                                />
+                              );
+                            })()}
                           </TableHead>
                           <TableHead>Task</TableHead>
                           <TableHead>Owner</TableHead>
@@ -584,7 +621,9 @@ export default function ProjectsPage() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {visibleTasks.map(({ task, isSubtask }) => (
+                        {visibleTasks.map(({ task, isSubtask }) => {
+                          const canDeleteTask = task.owner === CURRENT_USER;
+                          return (
                           <TableRow
                             key={task.id}
                             className={isSubtask ? "bg-[#faf8ff]" : ""}
@@ -593,8 +632,15 @@ export default function ProjectsPage() {
                               <input
                                 type="checkbox"
                                 aria-label={`Select ${task.name}`}
+                                disabled={!canDeleteTask}
+                                title={
+                                  canDeleteTask
+                                    ? `Select ${task.name}`
+                                    : "Cannot delete tasks or sub-tasks created by others"
+                                }
                                 checked={selectedTaskIds.has(task.id)}
                                 onChange={() => {
+                                  if (!canDeleteTask) return;
                                   setSelectedTaskIds((prev) => {
                                     const next = new Set(prev);
                                     if (next.has(task.id)) next.delete(task.id);
@@ -602,7 +648,7 @@ export default function ProjectsPage() {
                                     return next;
                                   });
                                 }}
-                                className="h-4 w-4 accent-[#613ae5]"
+                                className="h-4 w-4 accent-[#613ae5] disabled:cursor-not-allowed disabled:opacity-40"
                               />
                             </TableCell>
                             <TableCell>
@@ -667,7 +713,8 @@ export default function ProjectsPage() {
                               </div>
                             </TableCell>
                           </TableRow>
-                        ))}
+                          );
+                        })}
                         {visibleTasks.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={7} className="py-8 text-center text-sm text-[#625878]">
@@ -1145,8 +1192,9 @@ export default function ProjectsPage() {
           <DialogHeader>
             <DialogTitle>Confirm project deletion?</DialogTitle>
             <DialogDescription>
-              Warning: Deleting “{confirmDeleteProject?.name}” removes it from active project lists
-              and time tracking.
+              {deleteProjectTaskCount > 0
+                ? `Warning: This project currently has ${deleteProjectTaskCount} task(s)/sub-task(s). Deleting “${confirmDeleteProject?.name}” will also delete all ${deleteProjectTaskCount} task(s)/sub-task(s) under it.`
+                : `Are you sure you want to delete ${confirmDeleteProject?.name}?`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

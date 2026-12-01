@@ -220,10 +220,6 @@ function TimeTrackingContent() {
   };
 
   const openEditEntry = (entry: TimeEntry) => {
-    if (state.submittedWeeks.includes(weekStartKey(entry.day))) {
-      notify("This week has already been submitted for approval.");
-      return;
-    }
     setSelectedProject(entry.project);
     setSelectedDay(entry.day);
     setEditingEntryId(entry.id);
@@ -238,7 +234,6 @@ function TimeTrackingContent() {
   };
 
   const handleCopyPreviousDay = async (day: string, week: string) => {
-    if (state.submittedWeeks.includes(week)) return;
     const previousDay = addLocalDays(day, -1);
     const source = [
       ...state.entries.filter((entry) => entry.person === CURRENT_USER && entry.day === previousDay),
@@ -257,18 +252,6 @@ function TimeTrackingContent() {
     }
     await mutation.mutateAsync((draft) => { draft.timesheetRows.push(...additions); });
     notify(`Copied ${additions.length} project/task ${additions.length === 1 ? "row" : "rows"}. Add time separately.`);
-  };
-
-  const handleSubmitWeek = async (week: string) => {
-    if (activeTimer || pendingEntry) {
-      notify("Stop and review your active time entry before submitting the week.");
-      return;
-    }
-    if (!state.entries.some((entry) => entry.person === CURRENT_USER && entry.day >= week && entry.day <= addLocalDays(week, 6))) return;
-    await mutation.mutateAsync((draft) => {
-      if (!draft.submittedWeeks.includes(week)) draft.submittedWeeks.push(week);
-    });
-    notify("Timesheet submitted for approval.");
   };
 
   const openReviewModal = (entry: NonNullable<typeof pendingEntry>) => {
@@ -299,10 +282,6 @@ function TimeTrackingContent() {
   };
 
   const handleToggleTimer = async (task: Task) => {
-    if (!activeTimer && state.submittedWeeks.includes(weekStartKey(localDayKey()))) {
-      notify("This week has already been submitted for approval.");
-      return;
-    }
     if (pendingEntry) {
       notify("Review or save your pending time entry first.");
       return;
@@ -402,10 +381,6 @@ function TimeTrackingContent() {
     values: z.infer<typeof manualTimeEntrySchema>,
     source: "Timer" | "Manual"
   ) => {
-    if (state.submittedWeeks.includes(weekStartKey(values.day))) {
-      notify("This week has already been submitted for approval.");
-      return;
-    }
     const secs = secondsBetweenTimes(values.startTime, values.endTime);
     const existingDaySeconds = state.entries
       .filter((e) => e.person === CURRENT_USER && e.day === values.day && e.id !== editingEntryId)
@@ -510,6 +485,10 @@ function TimeTrackingContent() {
   };
 
   const handleDeleteTask = async (task: Task) => {
+    if (task.owner !== CURRENT_USER) {
+      notify("Cannot delete tasks or sub-tasks created by others.");
+      return;
+    }
     await mutation.mutateAsync((draft) => {
       const target = draft.tasks.find((t) => t.id === task.id);
       if (target) target.deleted = true;
@@ -638,7 +617,6 @@ function TimeTrackingContent() {
                 rows={state.timesheetRows}
                 projects={assignedProjects}
                 tasks={state.tasks.filter((task) => !task.deleted)}
-                submittedWeeks={state.submittedWeeks}
                 activeTimer={activeTimer}
                 onSelectDay={(day) => { setSelectedDay(day); if (period === "month") setPeriod("day"); }}
                 onAddTime={openManualFor}
@@ -649,7 +627,6 @@ function TimeTrackingContent() {
                   if (task) void handleToggleTimer(task);
                 }}
                 onCopyPreviousDay={handleCopyPreviousDay}
-                onSubmitWeek={handleSubmitWeek}
               />
           </>
         )}

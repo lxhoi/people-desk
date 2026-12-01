@@ -483,7 +483,6 @@ export function createInitialState(): AppState {
       { id: "e-6", day: "2026-11-27", person: "linh", project: "people", task: "leave-widget", startTime: "09:00", endTime: "13:00", seconds: 14400, source: "Timer" },
     ],
     timesheetRows: [],
-    submittedWeeks: [],
     invoices: [
       { id: "inv-2026-104", number: "INV-2026-104", date: "2026-11-23", project: "atlas", sender: "Kobizo JSC", recipient: "Northstar Labs", service: "Atlas operations and platform delivery", seconds: 194400, status: "Sent", currency: "USD", rate: 65, amount: 3510 },
       { id: "inv-2026-097", number: "INV-2026-097", date: "2026-11-09", project: "people", sender: "Kobizo JSC", recipient: "Evergreen People Co.", service: "peopleDesk product and employee experience", seconds: 162000, status: "Paid", currency: "USD", rate: 65, amount: 2925 },

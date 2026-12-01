@@ -223,7 +223,6 @@ export interface AppState {
   tasks: Task[];
   entries: TimeEntry[];
   timesheetRows: TimesheetRow[];
-  submittedWeeks: string[];
   invoices: Invoice[];
   leave: LeaveRequest[];
   hiring: HiringState;
