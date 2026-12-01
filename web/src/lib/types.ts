@@ -122,6 +122,10 @@ export interface Project {
   health: "On track" | "At risk" | "Needs review";
   phase: string;
   members: string[];
+  visibility?: "public" | "private";
+  note?: string;
+  billable?: boolean;
+  alertThreshold?: number;
   favorite?: boolean;
   deleted?: boolean;
 }

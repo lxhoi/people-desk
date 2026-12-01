@@ -1,16 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Download, MoreHorizontal, Search, Star } from "lucide-react";
+import { CornerDownRight, Download, MoreHorizontal, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -41,6 +40,9 @@ function todayKey() {
   ).padStart(2, "0")}`;
 }
 
+const PROJECT_TABS = ["TASKS", "ACCESS", "STATUS", "FORECAST", "NOTE", "SETTINGS"] as const;
+type ProjectTab = (typeof PROJECT_TABS)[number];
+
 export default function ProjectsPage() {
   const { data: state } = useAppState();
   const mutation = useAppMutation();
@@ -58,15 +60,53 @@ export default function ProjectsPage() {
     [projectDirectory]
   );
 
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(
-    activeProjects[0]?.id ?? ""
-  );
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const selectedProject =
-    activeProjects.find((p) => p.id === selectedProjectId) ?? activeProjects[0] ?? null;
+    activeProjects.find((p) => p.id === selectedProjectId) ?? null;
+  const [projectDetailTab, setProjectDetailTab] = useState<ProjectTab>("TASKS");
+  const [taskStatusFilter, setTaskStatusFilter] = useState<"all" | "open" | "done">("all");
+  const [taskSearch, setTaskSearch] = useState("");
+  const [noteDraft, setNoteDraft] = useState("");
+  const [settingsDraft, setSettingsDraft] = useState<{
+    name: string;
+    department: string;
+    lead: string;
+    description: string;
+    health: "On track" | "At risk" | "Needs review";
+    phase: string;
+    billable: boolean;
+    alertThreshold: number;
+  }>({
+    name: "",
+    department: "Engineering",
+    lead: "Hà Linh",
+    description: "",
+    health: "On track",
+    phase: "Build",
+    billable: true,
+    alertThreshold: 80,
+  });
+
+  const openProjectDetail = (project: Project) => {
+    setSelectedProjectId(project.id);
+    setProjectDetailTab("TASKS");
+    setSelectedTaskIds(new Set());
+    setTaskStatusFilter("all");
+    setTaskSearch("");
+    setNoteDraft(project.note ?? "");
+    setSettingsDraft({
+      name: project.name,
+      department: project.department,
+      lead: project.lead,
+      description: project.description,
+      health: project.health,
+      phase: project.phase,
+      billable: project.billable ?? true,
+      alertThreshold: project.alertThreshold ?? 80,
+    });
+  };
 
   const today = useMemo(() => todayKey(), []);
-  const [fromDate, setFromDate] = useState(today);
-  const [toDate, setToDate] = useState(today);
 
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -114,14 +154,14 @@ export default function ProjectsPage() {
     setProjectModalOpen(true);
   };
 
-  const openTaskModal = (task?: Task) => {
+  const openTaskModal = (task?: Task, defaultParentId?: string) => {
     if (!selectedProject) return;
     setEditingTask(task ?? null);
     taskForm.reset({
       project: task?.project ?? selectedProject.id,
       name: task?.name ?? "",
       type: task?.type ?? "task",
-      parent: task?.parent ?? "",
+      parent: task?.parent ?? defaultParentId ?? "",
       priority: task?.priority ?? "Medium",
       owner: task?.owner ?? "linh",
       due: task?.due ?? today,
@@ -197,9 +237,30 @@ export default function ProjectsPage() {
     setSelectedTaskIds(new Set());
   };
 
-  const projectTasks = selectedProject
-    ? state.tasks.filter((t) => !t.deleted && t.project === selectedProject.id)
-    : [];
+  const projectTasks = useMemo(() => {
+    if (!selectedProject) return [];
+    const tasks = state.tasks.filter(
+      (t) => !t.deleted && t.project === selectedProject.id
+    );
+    const parentIds = new Set(tasks.map((t) => t.id));
+    const roots = tasks.filter((t) => !t.parent || !parentIds.has(t.parent));
+    const childrenByParent = new Map<string, Task[]>();
+    for (const t of tasks) {
+      if (t.parent && parentIds.has(t.parent)) {
+        const list = childrenByParent.get(t.parent) ?? [];
+        list.push(t);
+        childrenByParent.set(t.parent, list);
+      }
+    }
+    const ordered: Array<{ task: Task; isSubtask: boolean }> = [];
+    for (const root of roots) {
+      ordered.push({ task: root, isSubtask: false });
+      for (const child of childrenByParent.get(root.id) ?? []) {
+        ordered.push({ task: child, isSubtask: true });
+      }
+    }
+    return ordered;
+  }, [selectedProject, state.tasks]);
 
   const projectMetrics = useMemo(() => {
     return new Map(
@@ -277,15 +338,6 @@ export default function ProjectsPage() {
     URL.revokeObjectURL(url);
   };
 
-  const projectRangeSeconds = selectedProject
-    ? state.entries
-        .filter(
-          (e) =>
-            e.project === selectedProject.id && e.day >= fromDate && e.day <= toDate
-        )
-        .reduce((sum, e) => sum + e.seconds, 0)
-    : 0;
-
   return (
     <AppShell>
       <div className="grid gap-6">
@@ -361,7 +413,7 @@ export default function ProjectsPage() {
                       <input type="checkbox" aria-label={`Select ${project.name}`} checked={selectedProjectRows.has(project.id)} onChange={() => setSelectedProjectRows((previous) => { const next = new Set(previous); if (next.has(project.id)) next.delete(project.id); else next.add(project.id); return next; })} className="h-4 w-4 accent-[#613ae5]" />
                     </TableCell>
                     <TableCell>
-                      <button className="text-left" onClick={() => { setSelectedProjectId(project.id); setSelectedTaskIds(new Set()); }}>
+                      <button className="text-left" onClick={() => openProjectDetail(project)}>
                         <span className="flex items-center gap-2 font-semibold text-[#29213d]"><span className="h-2 w-2 rounded-full bg-[#613ae5]" />{project.name}</span>
                         <span className="mt-1 block max-w-64 truncate text-xs text-[#625878]">{project.description}</span>
                       </button>
@@ -374,12 +426,11 @@ export default function ProjectsPage() {
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{project.members.length} members</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button size="icon" variant="ghost" aria-label={`${project.favorite ? "Remove" : "Add"} ${project.name} ${project.favorite ? "from" : "to"} favorites`} onClick={() => mutation.mutateAsync((draft) => { const target = draft.projects.find((item) => item.id === project.id); if (target) target.favorite = !target.favorite; })} className={project.favorite ? "text-[#e5a000]" : ""}><Star className={`h-4 w-4 ${project.favorite ? "fill-current" : ""}`} /></Button>
+                      <div className="flex items-center justify-end">
                         <details className="group relative">
                           <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-[#625878] hover:bg-[#efeafd]" aria-label={`Actions for ${project.name}`}><MoreHorizontal className="h-4 w-4" /></summary>
                           <div className="absolute right-0 z-20 mt-1 grid min-w-36 gap-1 rounded-lg border border-[#dfd8f7] bg-white p-1.5 shadow-lg">
-                            <button className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => { setSelectedProjectId(project.id); setSelectedTaskIds(new Set()); }}>Open tasks</button>
+                            <button className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => openProjectDetail(project)}>Open tasks</button>
                             {canManageProjects ? <><button className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => openProjectModal(project)}>Edit project</button><button className="rounded px-2.5 py-1.5 text-left text-xs text-[#9f2338] hover:bg-[#fff5f6]" onClick={() => setConfirmDeleteProject(project)}>Delete project</button></> : null}
                           </div>
                         </details>
@@ -392,142 +443,645 @@ export default function ProjectsPage() {
             </TableBody>
           </Table>
         </Card>
+      </div>
 
-        {selectedProject ? (
-          <>
-            <Card>
-              <CardHeader className="flex-wrap">
-                <div>
-                  <CardTitle>Project hours · {selectedProject.name}</CardTitle>
-                  <p className="mt-0.5 text-xs text-[#625878]">
-                    Total in range: <strong>{formatDurationHours(projectRangeSeconds)}</strong>
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Input
-                    type="date"
-                    aria-label="From date"
-                    value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                    className="w-40"
-                  />
-                  <Input
-                    type="date"
-                    aria-label="To date"
-                    value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    className="w-40"
-                  />
-                  <Button asChild variant="secondary">
-                    <Link
-                      href={`/reports?scope=${
-                        state.role === "employee" ? "personal" : "team"
-                      }&project=${encodeURIComponent(
-                        selectedProject.id
-                      )}&from=${fromDate}&to=${toDate}`}
-                    >
-                      View Report
-                    </Link>
-                  </Button>
-                </div>
-              </CardHeader>
-            </Card>
+      {/* Big Floating Modal: Project Detail (6 Clockify-style Tabs) */}
+      <Dialog
+        open={Boolean(selectedProject)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedProjectId(null);
+            setSelectedTaskIds(new Set());
+          }
+        }}
+      >
+        <DialogContent className="w-[min(1080px,calc(100vw-32px))] max-h-[88vh] overflow-y-auto p-6">
+          {selectedProject ? (() => {
+            const selectedMetrics = projectMetrics.get(selectedProject.id);
+            const trackedSeconds = selectedMetrics?.tracked ?? 0;
+            const totalEstimates = selectedMetrics?.estimates ?? 0;
+            const progressPct = selectedMetrics?.progress ?? 0;
+            const invoicedAmount = selectedMetrics?.amount ?? 0;
+            const invoiceCurrency = selectedMetrics?.currency ?? "USD";
+            const visibleTasks = projectTasks.filter(({ task }) => {
+              if (taskStatusFilter !== "all" && task.status !== taskStatusFilter) return false;
+              const q = taskSearch.trim().toLowerCase();
+              if (q && !task.name.toLowerCase().includes(q) && !task.label.toLowerCase().includes(q)) return false;
+              return true;
+            });
+            const taskTrackedMap = new Map<string, number>();
+            for (const entry of state.entries) {
+              if (entry.project === selectedProject.id) {
+                taskTrackedMap.set(entry.task, (taskTrackedMap.get(entry.task) ?? 0) + entry.seconds);
+              }
+            }
+            const remainingHours = Math.max(0, totalEstimates - trackedSeconds / 3600);
+            const alertThreshold = selectedProject.alertThreshold ?? 80;
+            const visibility = selectedProject.visibility ?? "public";
 
-            <Card>
-              <CardHeader className="flex-wrap">
-                <div>
-                  <CardTitle>Task List · {selectedProject.name}</CardTitle>
-                  <p className="mt-0.5 text-xs text-[#625878]">
-                    {projectTasks.length} task(s) in this project
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {selectedTaskIds.size > 0 ? (
-                    <Button size="sm" variant="danger" onClick={handleBulkDeleteTasks}>
-                      Delete selected ({selectedTaskIds.size})
-                    </Button>
-                  ) : null}
-                  <Button size="sm" onClick={() => openTaskModal()}>
-                    New task
-                  </Button>
-                </div>
-              </CardHeader>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10">Select</TableHead>
-                    <TableHead>Task / Sub-task</TableHead>
-                    <TableHead>Owner</TableHead>
-                    <TableHead>Priority</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {projectTasks.map((task) => {
-                    const parentName = task.parent
-                      ? state.tasks.find((p) => p.id === task.parent)?.name
-                      : null;
+            return (
+              <div className="grid gap-4">
+                <DialogHeader>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <DialogTitle>{selectedProject.name}</DialogTitle>
+                    <Badge variant="default">{selectedProject.department}</Badge>
+                    <Badge variant="default">{selectedProject.health}</Badge>
+                    <Badge variant="default">{selectedProject.phase}</Badge>
+                  </div>
+                  <DialogDescription>
+                    {selectedProject.description} · Lead: {selectedProject.lead}
+                  </DialogDescription>
+                </DialogHeader>
+
+                {/* Clockify-style 6 Tabs */}
+                <div className="flex flex-wrap gap-1 border-b border-[#e7e1f7]" role="tablist" aria-label="Project detail sections">
+                  {PROJECT_TABS.map((tab) => {
+                    const active = projectDetailTab === tab;
                     return (
-                      <TableRow key={task.id}>
-                        <TableCell>
-                          <input
-                            type="checkbox"
-                            aria-label={`Select ${task.name}`}
-                            checked={selectedTaskIds.has(task.id)}
-                            onChange={() => {
-                              setSelectedTaskIds((prev) => {
-                                const next = new Set(prev);
-                                if (next.has(task.id)) next.delete(task.id);
-                                else next.add(task.id);
-                                return next;
-                              });
-                            }}
-                            className="h-4 w-4 accent-[#613ae5]"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <p className="font-semibold">
-                            {parentName ? `↳ ${task.name}` : task.name}
-                          </p>
-                          <p className="text-xs text-[#625878]">
-                            {task.type} · {task.label}
-                          </p>
-                        </TableCell>
-                        <TableCell>{PEOPLE[task.owner] ?? task.owner}</TableCell>
-                        <TableCell>{task.priority}</TableCell>
-                        <TableCell>
-                          <Badge variant={task.status === "done" ? "success" : "default"}>
-                            {task.status === "done" ? "Completed" : "Open"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="inline-flex gap-1.5">
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => toggleTaskDone(task.id)}
-                            >
-                              {task.status === "done" ? "Reopen" : "Complete"}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => openTaskModal(task)}
-                            >
-                              Edit
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setProjectDetailTab(tab)}
+                        className={`rounded-t-lg border border-b-0 px-4 py-2 text-xs font-semibold tracking-wide transition ${
+                          active
+                            ? "border-[#e7e1f7] bg-white text-[#613ae5] shadow-[0_1px_0_0_#fff]"
+                            : "border-transparent bg-[#f6f4fb] text-[#625878] hover:bg-[#efeafd] hover:text-[#29213d]"
+                        }`}
+                      >
+                        {tab}
+                      </button>
                     );
                   })}
-                </TableBody>
-              </Table>
-            </Card>
-          </>
-        ) : null}
-      </div>
+                </div>
+
+                {/* TAB 1: TASKS */}
+                {projectDetailTab === "TASKS" ? (
+                  <div className="overflow-hidden rounded-xl border border-[#e7e1f7]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efeafd] px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Select
+                          aria-label="Filter tasks by status"
+                          value={taskStatusFilter}
+                          onChange={(e) => setTaskStatusFilter(e.target.value as "all" | "open" | "done")}
+                          className="w-36"
+                        >
+                          <option value="all">Show all</option>
+                          <option value="open">Show active</option>
+                          <option value="done">Show done</option>
+                        </Select>
+                        <div className="relative w-56">
+                          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a8299]" />
+                          <Input
+                            aria-label="Search tasks by name"
+                            placeholder="Search by name"
+                            value={taskSearch}
+                            onChange={(e) => setTaskSearch(e.target.value)}
+                            className="pl-8"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {selectedTaskIds.size > 0 ? (
+                          <Button size="sm" variant="danger" onClick={handleBulkDeleteTasks}>
+                            Delete selected ({selectedTaskIds.size})
+                          </Button>
+                        ) : null}
+                        <Button size="sm" onClick={() => openTaskModal()}>
+                          New task
+                        </Button>
+                      </div>
+                    </div>
+
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-10">
+                            <input
+                              type="checkbox"
+                              aria-label="Select all tasks"
+                              checked={
+                                visibleTasks.length > 0 &&
+                                visibleTasks.every(({ task }) => selectedTaskIds.has(task.id))
+                              }
+                              onChange={(event) =>
+                                setSelectedTaskIds(
+                                  event.target.checked
+                                    ? new Set(visibleTasks.map(({ task }) => task.id))
+                                    : new Set()
+                                )
+                              }
+                              className="h-4 w-4 accent-[#613ae5]"
+                            />
+                          </TableHead>
+                          <TableHead>Task</TableHead>
+                          <TableHead>Owner</TableHead>
+                          <TableHead>Priority</TableHead>
+                          <TableHead>Estimate</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {visibleTasks.map(({ task, isSubtask }) => (
+                          <TableRow
+                            key={task.id}
+                            className={isSubtask ? "bg-[#faf8ff]" : ""}
+                          >
+                            <TableCell>
+                              <input
+                                type="checkbox"
+                                aria-label={`Select ${task.name}`}
+                                checked={selectedTaskIds.has(task.id)}
+                                onChange={() => {
+                                  setSelectedTaskIds((prev) => {
+                                    const next = new Set(prev);
+                                    if (next.has(task.id)) next.delete(task.id);
+                                    else next.add(task.id);
+                                    return next;
+                                  });
+                                }}
+                                className="h-4 w-4 accent-[#613ae5]"
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <div
+                                className={
+                                  isSubtask
+                                    ? "flex items-start gap-2 border-l-2 border-[#d4c8f8] pl-4"
+                                    : ""
+                                }
+                              >
+                                {isSubtask ? (
+                                  <CornerDownRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8a8299]" />
+                                ) : null}
+                                <div>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <p className={isSubtask ? "text-sm font-medium text-[#29213d]" : "font-semibold text-[#29213d]"}>
+                                      {task.name}
+                                    </p>
+                                    {isSubtask ? (
+                                      <Badge variant="default">Sub-task</Badge>
+                                    ) : null}
+                                  </div>
+                                  <p className="text-xs text-[#625878]">
+                                    {task.type} · {task.label}
+                                  </p>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>{PEOPLE[task.owner] ?? task.owner}</TableCell>
+                            <TableCell>{task.priority}</TableCell>
+                            <TableCell>{task.estimate}h</TableCell>
+                            <TableCell>
+                              <Badge variant={task.status === "done" ? "success" : "default"}>
+                                {task.status === "done" ? "Completed" : "Open"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="inline-flex flex-wrap justify-end gap-1.5">
+                                {!isSubtask ? (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => openTaskModal(undefined, task.id)}
+                                  >
+                                    + Sub-task
+                                  </Button>
+                                ) : null}
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => toggleTaskDone(task.id)}
+                                >
+                                  {task.status === "done" ? "Reopen" : "Complete"}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => openTaskModal(task)}
+                                >
+                                  Edit
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                        {visibleTasks.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={7} className="py-8 text-center text-sm text-[#625878]">
+                              No tasks match this filter.
+                            </TableCell>
+                          </TableRow>
+                        ) : null}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ) : null}
+
+                {/* TAB 2: ACCESS */}
+                {projectDetailTab === "ACCESS" ? (
+                  <div className="grid gap-4">
+                    <div className="rounded-xl border border-[#e7e1f7] p-4">
+                      <p className="text-sm font-semibold text-[#29213d]">Visibility</p>
+                      <p className="mt-0.5 text-xs text-[#625878]">
+                        Control who can view this project and log hours against it.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-3">
+                        {(["public", "private"] as const).map((mode) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={async () => {
+                              await mutation.mutateAsync((draft) => {
+                                const target = draft.projects.find((p) => p.id === selectedProject.id);
+                                if (target) target.visibility = mode;
+                              });
+                              notify(`Project visibility set to ${mode}.`);
+                            }}
+                            className={`flex-1 min-w-52 rounded-xl border p-3 text-left transition ${
+                              visibility === mode
+                                ? "border-[#613ae5] bg-[#f5f1ff]"
+                                : "border-[#e7e1f7] bg-white hover:bg-[#faf8ff]"
+                            }`}
+                          >
+                            <p className="text-sm font-semibold capitalize text-[#29213d]">{mode}</p>
+                            <p className="mt-0.5 text-xs text-[#625878]">
+                              {mode === "public"
+                                ? "Everyone in the workspace can view and track time."
+                                : "Only selected project members can view and track time."}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="overflow-hidden rounded-xl border border-[#e7e1f7]">
+                      <div className="flex items-center justify-between border-b border-[#efeafd] px-4 py-3">
+                        <div>
+                          <p className="text-sm font-semibold text-[#29213d]">Project members</p>
+                          <p className="text-xs text-[#625878]">
+                            {selectedProject.members.length} member(s) assigned
+                          </p>
+                        </div>
+                      </div>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Member</TableHead>
+                            <TableHead>Role</TableHead>
+                            <TableHead className="text-right">Access</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {Object.entries(PEOPLE).map(([memberId, memberName]) => {
+                            const hasAccess = selectedProject.members.includes(memberId);
+                            return (
+                              <TableRow key={memberId}>
+                                <TableCell className="font-medium text-[#29213d]">{memberName}</TableCell>
+                                <TableCell className="text-xs text-[#625878]">
+                                  {memberName === selectedProject.lead ? "Project Lead" : "Team Member"}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  <Button
+                                    size="sm"
+                                    variant={hasAccess ? "secondary" : "default"}
+                                    disabled={!canManageProjects}
+                                    onClick={async () => {
+                                      await mutation.mutateAsync((draft) => {
+                                        const target = draft.projects.find((p) => p.id === selectedProject.id);
+                                        if (!target) return;
+                                        if (target.members.includes(memberId)) {
+                                          target.members = target.members.filter((m) => m !== memberId);
+                                        } else {
+                                          target.members.push(memberId);
+                                        }
+                                      });
+                                      notify(
+                                        hasAccess
+                                          ? `Removed ${memberName} from project.`
+                                          : `Added ${memberName} to project.`
+                                      );
+                                    }}
+                                  >
+                                    {hasAccess ? "Remove" : "Add"}
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* TAB 3: STATUS */}
+                {projectDetailTab === "STATUS" ? (
+                  <div className="grid gap-4">
+                    <div className="grid gap-3 sm:grid-cols-4">
+                      <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
+                        <p className="text-xs font-medium text-[#625878]">Tracked</p>
+                        <p className="mt-1 text-2xl font-bold text-[#29213d]">
+                          {formatDurationHours(trackedSeconds)}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
+                        <p className="text-xs font-medium text-[#625878]">Estimated</p>
+                        <p className="mt-1 text-2xl font-bold text-[#29213d]">{totalEstimates}h</p>
+                      </div>
+                      <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
+                        <p className="text-xs font-medium text-[#625878]">Progress</p>
+                        <p className="mt-1 text-2xl font-bold text-[#29213d]">
+                          {totalEstimates > 0 ? `${progressPct}%` : "—"}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
+                        <p className="text-xs font-medium text-[#625878]">Invoiced</p>
+                        <p className="mt-1 text-2xl font-bold text-[#29213d]">
+                          {invoicedAmount
+                            ? new Intl.NumberFormat("en-US", {
+                                style: "currency",
+                                currency: invoiceCurrency,
+                                maximumFractionDigits: 0,
+                              }).format(invoicedAmount)
+                            : "—"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="overflow-hidden rounded-xl border border-[#e7e1f7]">
+                      <div className="border-b border-[#efeafd] px-4 py-3">
+                        <p className="text-sm font-semibold text-[#29213d]">Task progress breakdown</p>
+                      </div>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Task</TableHead>
+                            <TableHead>Tracked</TableHead>
+                            <TableHead>Estimate</TableHead>
+                            <TableHead>Progress</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {projectTasks.map(({ task }) => {
+                            const secs = taskTrackedMap.get(task.id) ?? 0;
+                            const pct = task.estimate > 0 ? Math.round((secs / (task.estimate * 3600)) * 100) : 0;
+                            return (
+                              <TableRow key={task.id}>
+                                <TableCell className="font-medium text-[#29213d]">{task.name}</TableCell>
+                                <TableCell>{formatDurationHours(secs)}</TableCell>
+                                <TableCell>{task.estimate}h</TableCell>
+                                <TableCell className="min-w-40">
+                                  <div className="flex items-center gap-2">
+                                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e8e4ee]">
+                                      <div
+                                        className={`h-full rounded-full ${pct > 100 ? "bg-[#e5484d]" : "bg-[#613ae5]"}`}
+                                        style={{ width: `${Math.min(pct, 100)}%` }}
+                                      />
+                                    </div>
+                                    <span className="w-10 text-right text-xs text-[#625878]">{pct}%</span>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                          {projectTasks.length === 0 ? (
+                            <TableRow>
+                              <TableCell colSpan={4} className="py-6 text-center text-sm text-[#625878]">
+                                No tasks to track yet.
+                              </TableCell>
+                            </TableRow>
+                          ) : null}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* TAB 4: FORECAST */}
+                {projectDetailTab === "FORECAST" ? (
+                  <div className="grid gap-4">
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div className="rounded-xl border border-[#e7e1f7] p-4">
+                        <p className="text-xs font-medium text-[#625878]">Total estimate</p>
+                        <p className="mt-1 text-xl font-bold text-[#29213d]">{totalEstimates}h 00m</p>
+                      </div>
+                      <div className="rounded-xl border border-[#e7e1f7] p-4">
+                        <p className="text-xs font-medium text-[#625878]">Remaining budget</p>
+                        <p className="mt-1 text-xl font-bold text-[#29213d]">
+                          {remainingHours.toFixed(1)}h
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-[#e7e1f7] p-4">
+                        <p className="text-xs font-medium text-[#625878]">Alert threshold ({alertThreshold}%)</p>
+                        <p className={`mt-1 text-xl font-bold ${progressPct >= alertThreshold ? "text-[#b42318]" : "text-[#2c7a3f]"}`}>
+                          {progressPct >= 100
+                            ? "Over estimate"
+                            : progressPct >= alertThreshold
+                            ? "Approaching limit"
+                            : "On track"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="overflow-hidden rounded-xl border border-[#e7e1f7]">
+                      <div className="border-b border-[#efeafd] px-4 py-3">
+                        <p className="text-sm font-semibold text-[#29213d]">Open tasks forecast</p>
+                      </div>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Task</TableHead>
+                            <TableHead>Owner</TableHead>
+                            <TableHead>Due</TableHead>
+                            <TableHead>Estimate</TableHead>
+                            <TableHead>Remaining</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {projectTasks
+                            .filter(({ task }) => task.status === "open")
+                            .map(({ task }) => {
+                              const loggedHrs = (taskTrackedMap.get(task.id) ?? 0) / 3600;
+                              const rem = Math.max(0, task.estimate - loggedHrs);
+                              return (
+                                <TableRow key={task.id}>
+                                  <TableCell className="font-medium text-[#29213d]">{task.name}</TableCell>
+                                  <TableCell>{PEOPLE[task.owner] ?? task.owner}</TableCell>
+                                  <TableCell>{task.due}</TableCell>
+                                  <TableCell>{task.estimate}h</TableCell>
+                                  <TableCell>{rem.toFixed(1)}h</TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          {projectTasks.filter(({ task }) => task.status === "open").length === 0 ? (
+                            <TableRow>
+                              <TableCell colSpan={5} className="py-6 text-center text-sm text-[#625878]">
+                                All tasks are completed.
+                              </TableCell>
+                            </TableRow>
+                          ) : null}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* TAB 5: NOTE */}
+                {projectDetailTab === "NOTE" ? (
+                  <div className="grid gap-3 rounded-xl border border-[#e7e1f7] p-4">
+                    <div>
+                      <p className="text-sm font-semibold text-[#29213d]">Project note</p>
+                      <p className="text-xs text-[#625878]">
+                        Keep project brief, important links, or instructions in one place for the team.
+                      </p>
+                    </div>
+                    <Textarea
+                      rows={8}
+                      placeholder="Write project notes, scope, links, or conventions..."
+                      value={noteDraft}
+                      onChange={(e) => setNoteDraft(e.target.value)}
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        onClick={async () => {
+                          await mutation.mutateAsync((draft) => {
+                            const target = draft.projects.find((p) => p.id === selectedProject.id);
+                            if (target) target.note = noteDraft;
+                          });
+                          notify("Project note saved.");
+                        }}
+                      >
+                        Save note
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* TAB 6: SETTINGS */}
+                {projectDetailTab === "SETTINGS" ? (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await mutation.mutateAsync((draft) => {
+                        const target = draft.projects.find((p) => p.id === selectedProject.id);
+                        if (target) {
+                          target.name = settingsDraft.name;
+                          target.department = settingsDraft.department;
+                          target.lead = settingsDraft.lead;
+                          target.description = settingsDraft.description;
+                          target.health = settingsDraft.health;
+                          target.phase = settingsDraft.phase;
+                          target.billable = settingsDraft.billable;
+                          target.alertThreshold = settingsDraft.alertThreshold;
+                        }
+                      });
+                      notify("Project settings saved.");
+                    }}
+                    className="grid gap-4 rounded-xl border border-[#e7e1f7] p-4"
+                  >
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field label="Project name">
+                        <Input
+                          value={settingsDraft.name}
+                          onChange={(e) => setSettingsDraft((s) => ({ ...s, name: e.target.value }))}
+                          required
+                        />
+                      </Field>
+                      <Field label="Department">
+                        <Input
+                          value={settingsDraft.department}
+                          onChange={(e) => setSettingsDraft((s) => ({ ...s, department: e.target.value }))}
+                          required
+                        />
+                      </Field>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <Field label="Lead">
+                        <Input
+                          value={settingsDraft.lead}
+                          onChange={(e) => setSettingsDraft((s) => ({ ...s, lead: e.target.value }))}
+                          required
+                        />
+                      </Field>
+                      <Field label="Health">
+                        <Select
+                          value={settingsDraft.health}
+                          onChange={(e) =>
+                            setSettingsDraft((s) => ({
+                              ...s,
+                              health: e.target.value as "On track" | "At risk" | "Needs review",
+                            }))
+                          }
+                        >
+                          <option value="On track">On track</option>
+                          <option value="At risk">At risk</option>
+                          <option value="Needs review">Needs review</option>
+                        </Select>
+                      </Field>
+                      <Field label="Phase">
+                        <Input
+                          value={settingsDraft.phase}
+                          onChange={(e) => setSettingsDraft((s) => ({ ...s, phase: e.target.value }))}
+                          required
+                        />
+                      </Field>
+                    </div>
+                    <Field label="Description">
+                      <Textarea
+                        rows={3}
+                        value={settingsDraft.description}
+                        onChange={(e) => setSettingsDraft((s) => ({ ...s, description: e.target.value }))}
+                      />
+                    </Field>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="flex items-center gap-2 rounded-lg border border-[#e7e1f7] px-3 py-2 text-sm text-[#29213d]">
+                        <input
+                          type="checkbox"
+                          checked={settingsDraft.billable}
+                          onChange={(e) => setSettingsDraft((s) => ({ ...s, billable: e.target.checked }))}
+                          className="h-4 w-4 accent-[#613ae5]"
+                        />
+                        Billable by default
+                      </label>
+                      <Field label="Estimate alert threshold (%)">
+                        <Input
+                          type="number"
+                          min={10}
+                          max={200}
+                          value={settingsDraft.alertThreshold}
+                          onChange={(e) =>
+                            setSettingsDraft((s) => ({ ...s, alertThreshold: Number(e.target.value) || 80 }))
+                          }
+                        />
+                      </Field>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                      {canManageProjects ? (
+                        <Button
+                          type="button"
+                          variant="danger"
+                          onClick={() => {
+                            setConfirmDeleteProject(selectedProject);
+                            setSelectedProjectId(null);
+                          }}
+                        >
+                          Delete project
+                        </Button>
+                      ) : <span />}
+                      <Button type="submit" disabled={!canManageProjects}>
+                        Save settings
+                      </Button>
+                    </div>
+                  </form>
+                ) : null}
+              </div>
+            );
+          })() : null}
+        </DialogContent>
+      </Dialog>
 
       {/* Create/Edit Project Dialog */}
       <Dialog open={projectModalOpen} onOpenChange={setProjectModalOpen}>
@@ -628,8 +1182,8 @@ export default function ProjectsPage() {
                 <Select {...taskForm.register("parent")}>
                   <option value="">None (top-level)</option>
                   {projectTasks
-                    .filter((t) => t.id !== editingTask?.id && !t.parent)
-                    .map((t) => (
+                    .filter(({ task: t }) => t.id !== editingTask?.id && !t.parent)
+                    .map(({ task: t }) => (
                       <option key={t.id} value={t.id}>
                         {t.name}
                       </option>

@@ -28,7 +28,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/", label: "Overview", icon: LayoutDashboard },
       { href: "/time", label: "Time tracking", icon: Clock },
-      { href: "/projects", label: "Projects & tasks", icon: FolderKanban },
+      { href: "/projects", label: "Projects", icon: FolderKanban },
       { href: "/leave", label: "Leave", icon: CalendarDays },
     ],
   },
