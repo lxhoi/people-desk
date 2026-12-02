@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarDays, Check, Pause, Play, Plus, Repeat2, Square } from "lucide-react";
+import { Check, Pause, Play, Square } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
@@ -88,6 +88,46 @@ function formatElapsedHMS(seconds: number): string {
   return `${h}:${m}:${sec}`;
 }
 
+function formatToolbarDayLabel(day: string, today: string): string {
+  const date = new Date(`${day}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return day;
+  const weekday = new Intl.DateTimeFormat("en", { weekday: "long" }).format(date);
+  const dd = String(date.getDate()).padStart(2, "0");
+  const month = new Intl.DateTimeFormat("en", { month: "short" }).format(date);
+  const formatted = `${weekday}, ${dd} ${month}`;
+  return day === today ? `Today ${formatted}` : formatted;
+}
+
+function GoogleCalendarIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="h-4 w-4 shrink-0"
+      fill="none"
+    >
+      <path d="M18 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9l5-5V6a2 2 0 0 0-2-2Z" fill="#fff" />
+      <path d="M6 3a3 3 0 0 0-3 3v3h4V7h10V3H6Z" fill="#4285F4" />
+      <path d="M17 3v4h4V6a3 3 0 0 0-3-3h-1Z" fill="#1967D2" />
+      <path d="M3 9v9a3 3 0 0 0 3 3h3v-4H7V9H3Z" fill="#FBBC04" />
+      <path d="M9 21h6l2-4H9v4Z" fill="#34A853" />
+      <path d="M17 9v6h4V9h-4Z" fill="#34A853" />
+      <path d="M15 21l6-6h-4v4l-2 2Z" fill="#EA4335" />
+      <text
+        x="12"
+        y="15.2"
+        textAnchor="middle"
+        fontSize="7.5"
+        fontWeight="700"
+        fontFamily="system-ui, -apple-system, sans-serif"
+        fill="#1A73E8"
+      >
+        31
+      </text>
+    </svg>
+  );
+}
+
 function TimeTrackingContent() {
   const searchParams = useSearchParams();
   const { data: state } = useAppState();
@@ -111,7 +151,7 @@ function TimeTrackingContent() {
   );
   const [selectedTaskId, setSelectedTaskId] = useState<string>("");
   const [selectedDay, setSelectedDay] = useState<string>(today);
-  const [period, setPeriod] = useState<"day" | "week" | "month">("week");
+  const [period, setPeriod] = useState<"day" | "week" | "month">("day");
   const [calendarRange, setCalendarRange] = useState(() => ({
     from: `${today.slice(0, 7)}-01`,
     to: monthEndKey(today),
@@ -194,16 +234,6 @@ function TimeTrackingContent() {
     return openProjectTasks[0] ?? projectTasks[0] ?? null;
   }, [openProjectTasks, projectTasks, selectedTaskId]);
 
-  const dayTotalSeconds = useMemo(
-    () =>
-      state.entries
-        .filter((entry) => entry.person === CURRENT_USER && entry.day === selectedDay)
-        .reduce((sum, entry) => sum + entry.seconds, 0),
-    [state.entries, selectedDay]
-  );
-  const missingSeconds = Math.max(0, TARGET_SECONDS - dayTotalSeconds);
-  const over8Hours = dayTotalSeconds > TARGET_SECONDS;
-
   const manualForm = useForm<z.infer<typeof manualTimeEntrySchema>>({
     resolver: zodResolver(manualTimeEntrySchema),
     defaultValues: {
@@ -222,20 +252,6 @@ function TimeTrackingContent() {
   const taskForm = useForm({
     resolver: zodResolver(taskSchema),
   });
-
-  const openManualModal = (prefillStart = "09:00", prefillEnd = "12:00") => {
-    setEditingEntryId(null);
-    const firstTask =
-      activeSelectedTask?.id ?? openProjectTasks[0]?.id ?? projectTasks[0]?.id ?? "";
-    manualForm.reset({
-      project: selectedProject,
-      task: firstTask,
-      day: selectedDay,
-      startTime: prefillStart,
-      endTime: prefillEnd,
-    });
-    setManualOpen(true);
-  };
 
   const openManualFor = (project: string, task: string, day: string) => {
     const targetProject = project || selectedProject || assignedProjects[0]?.id || "";
@@ -638,12 +654,6 @@ function TimeTrackingContent() {
                 Stop timer ({formatElapsedHMS(activeElapsedSeconds)})
               </Button>
             ) : null}
-            {assignedProjects.length ? (
-              <Button onClick={() => openManualModal()}>
-                <Plus className="h-4 w-4" />
-                Track time
-              </Button>
-            ) : null}
           </div>
         </header>
 
@@ -835,17 +845,15 @@ function TimeTrackingContent() {
                 ))}
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <span className="mr-1 text-xs font-medium text-[#625878]" aria-live="polite">
-                  {period === "week"
-                    ? `This week: ${formatDateDMY(weekStartKey(selectedDay))} – ${formatDateDMY(
-                        addLocalDays(weekStartKey(selectedDay), 6)
-                      )}`
-                    : period === "month"
-                    ? `${formatDateDMY(calendarRange.from)} – ${formatDateDMY(calendarRange.to)}`
-                    : `${formatDateDMY(weekStartKey(selectedDay))} – ${formatDateDMY(
-                        addLocalDays(weekStartKey(selectedDay), 6)
-                      )}`}
-                </span>
+                {period !== "day" ? (
+                  <span className="mr-1 text-xs font-medium text-[#625878]" aria-live="polite">
+                    {period === "week"
+                      ? `This week: ${formatDateDMY(weekStartKey(selectedDay))} – ${formatDateDMY(
+                          addLocalDays(weekStartKey(selectedDay), 6)
+                        )}`
+                      : `${formatDateDMY(calendarRange.from)} – ${formatDateDMY(calendarRange.to)}`}
+                  </span>
+                ) : null}
                 {period === "month" ? (
                   <div className="flex items-center gap-1">
                     <label className="sr-only" htmlFor="calendar-range-from">
@@ -888,13 +896,20 @@ function TimeTrackingContent() {
                     />
                   </div>
                 ) : (
-                  <Input
-                    aria-label="Selected date"
-                    type="date"
-                    value={selectedDay}
-                    onChange={(event) => setSelectedDay(event.target.value)}
-                    className="w-40"
-                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-lg border border-[#e7e1f7] bg-[#faf8ff] px-3 py-1.5 text-xs font-semibold text-[#29213d]">
+                      {formatToolbarDayLabel(selectedDay, today)}
+                    </span>
+                    <Input
+                      aria-label="Selected date"
+                      type="date"
+                      value={selectedDay}
+                      onChange={(event) => {
+                        if (event.target.value) setSelectedDay(event.target.value);
+                      }}
+                      className="w-40"
+                    />
+                  </div>
                 )}
                 <div className="flex items-center gap-1">
                   <Button
@@ -957,14 +972,24 @@ function TimeTrackingContent() {
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={() => setRecurringOpen(true)}
-                  title="Add a task to repeat on selected weekdays"
+                  disabled={
+                    selectedDay === today &&
+                    (period !== "month" || calendarRange.from === `${today.slice(0, 7)}-01`)
+                  }
+                  onClick={() => {
+                    setSelectedDay(today);
+                    if (period === "month") {
+                      setCalendarRange({ from: `${today.slice(0, 7)}-01`, to: monthEndKey(today) });
+                    }
+                  }}
                 >
-                  <Repeat2 className="h-4 w-4" /> Recurring tasks
+                  Return to today
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => setCalendarOpen(true)}>
-                  <CalendarDays className="h-4 w-4" /> Connect to Calendar
-                </Button>
+                {period === "month" ? (
+                  <Button size="sm" variant="secondary" onClick={() => setCalendarOpen(true)}>
+                    <GoogleCalendarIcon /> Connect to Calendar
+                  </Button>
+                ) : null}
               </div>
             </div>
 
@@ -1016,86 +1041,6 @@ function TimeTrackingContent() {
               </Card>
             ) : null}
 
-            {/* 02A-03 / 02D-03 / 02D-04 · Day target card */}
-            {period === "day" ? (
-              <Card className="border-[#dfd8f7] bg-gradient-to-br from-[#faf8ff] to-[#f1ebff]">
-                <CardContent className="grid gap-3.5 p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-semibold text-[#29213d]">
-                          {selectedDay === today
-                            ? "Work logged today"
-                            : `Work logged on ${formatDateDMY(selectedDay)}`}
-                        </h2>
-                        {selectedDay !== today ? (
-                          <Badge variant="success">NO WEEK LOCK</Badge>
-                        ) : null}
-                      </div>
-                      <p className="mt-0.5 text-xs text-[#625878]">
-                        8-hour daily target ·{" "}
-                        {missingSeconds > 0
-                          ? `${formatDecimalHours(missingSeconds)} missing`
-                          : over8Hours
-                          ? "Over 8h target"
-                          : "Daily target met"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Badge
-                        variant={
-                          missingSeconds > 0 ? "warning" : over8Hours ? "default" : "success"
-                        }
-                      >
-                        {missingSeconds > 0
-                          ? "Hours missing"
-                          : over8Hours
-                          ? "Over 8h"
-                          : "Daily target met"}
-                      </Badge>
-                      <strong
-                        className={`text-2xl font-bold ${
-                          over8Hours ? "text-[#4c2cc7]" : "text-[#29213d]"
-                        }`}
-                      >
-                        {formatDecimalHours(dayTotalSeconds)}
-                      </strong>
-                    </div>
-                  </div>
-                  <div
-                    role="progressbar"
-                    aria-label="Daily time target"
-                    aria-valuemin={0}
-                    aria-valuemax={480}
-                    aria-valuenow={Math.min(480, Math.floor(dayTotalSeconds / 60))}
-                    className="h-2.5 w-full overflow-hidden rounded-full bg-[#e3d9fb]"
-                  >
-                    <div
-                      className="h-full rounded-full bg-[#613ae5] transition-all"
-                      style={{
-                        width: `${Math.min(100, (dayTotalSeconds / TARGET_SECONDS) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                  {missingSeconds > 0 ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#efdca9] bg-[#fff8e9] px-4 py-3 text-xs">
-                      <span className="font-bold text-[#7c5610]">
-                        Missing {formatDecimalHours(missingSeconds)} for {formatDateDMY(selectedDay)}.
-                      </span>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button size="sm" variant="secondary" onClick={() => openManualModal("13:30", "17:30")}>
-                          Log more time
-                        </Button>
-                        <Button asChild size="sm">
-                          <Link href={`/leave?day=${selectedDay}`}>Request leave if applicable</Link>
-                        </Button>
-                      </div>
-                    </div>
-                  ) : null}
-                </CardContent>
-              </Card>
-            ) : null}
-
             <TimesheetView
               period={period}
               selectedDay={selectedDay}
@@ -1111,6 +1056,7 @@ function TimeTrackingContent() {
               }}
               onAddTime={openManualFor}
               onAddRow={() => openManualFor("", "", selectedDay)}
+              onOpenRecurring={() => setRecurringOpen(true)}
               onEditEntry={openEditEntry}
               onStartTimer={(taskId) => {
                 const task = state.tasks.find((item) => item.id === taskId && !item.deleted);

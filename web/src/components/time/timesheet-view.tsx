@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, Repeat2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,6 +44,7 @@ type Props = {
   onSelectDay(day: string): void;
   onAddTime(project: string, task: string, day: string): void;
   onAddRow(): void;
+  onOpenRecurring(): void;
   onEditEntry(entry: TimeEntry): void;
   onStartTimer(task: string): void;
   onCopyPreviousDay(day: string, week: string): void;
@@ -61,6 +62,7 @@ export function TimesheetView({
   onSelectDay,
   onAddTime,
   onAddRow,
+  onOpenRecurring,
   onEditEntry,
   onStartTimer,
   onCopyPreviousDay,
@@ -185,8 +187,14 @@ export function TimesheetView({
                   Total: {duration(dayTotal)}
                 </span>
               </div>
-              <Button size="sm" onClick={onAddRow}>
-                + Track time
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={onOpenRecurring}
+                title="Add a task to repeat on selected weekdays"
+              >
+                <Repeat2 className="h-3.5 w-3.5" />
+                Recurring
               </Button>
             </div>
 
@@ -230,13 +238,18 @@ export function TimesheetView({
                   })}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e7e1f7] px-5 py-3.5">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => onCopyPreviousDay(selectedDay, week)}
-                  >
-                    Copy from previous day (projects only)
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button size="sm" onClick={onAddRow}>
+                      Track Time
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onCopyPreviousDay(selectedDay, week)}
+                    >
+                      Copy from previous day (projects only)
+                    </Button>
+                  </div>
                   <strong className="text-sm text-[#29213d]">Total: {duration(dayTotal)}</strong>
                 </div>
               </>
@@ -266,18 +279,31 @@ export function TimesheetView({
               <table className="w-full min-w-[860px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-[#e7e1f7] bg-[#faf8ff]">
-                    {[
-                      "Project / task",
-                      ...days.map((day) => `${weekdayShort(day)} ${formatShortDateDM(day)}`),
-                      "Total",
-                    ].map((label) => (
-                      <th
-                        key={label}
-                        className="px-3 py-3.5 text-center text-xs font-bold text-[#625878] first:text-left"
-                      >
-                        {label}
-                      </th>
-                    ))}
+                    <th className="px-3 py-3.5 text-left text-xs font-bold text-[#625878]">
+                      Project / task
+                    </th>
+                    {days.map((day) => {
+                      const isSelected = day === selectedDay;
+                      return (
+                        <th key={day} className="px-1.5 py-2.5 text-center text-xs font-bold">
+                          <button
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => onSelectDay(day)}
+                            className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-bold transition-colors ${
+                              isSelected
+                                ? "bg-[#efeaff] text-[#512ed0]"
+                                : "text-[#625878] hover:bg-[#efeaff]/60 hover:text-[#29213d]"
+                            }`}
+                          >
+                            {weekdayShort(day)} {formatShortDateDM(day)}
+                          </button>
+                        </th>
+                      );
+                    })}
+                    <th className="px-3 py-3.5 text-center text-xs font-bold text-[#625878]">
+                      Total
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -300,8 +326,14 @@ export function TimesheetView({
                         {days.map((day) => {
                           const dayItem = taskEntries.filter((entry) => entry.day === day);
                           const seconds = dayItem.reduce((sum, entry) => sum + entry.seconds, 0);
+                          const isSelected = day === selectedDay;
                           return (
-                            <td key={day} className="px-1.5 py-2.5 text-center">
+                            <td
+                              key={day}
+                              className={`px-1.5 py-2.5 text-center ${
+                                isSelected ? "bg-[#faf8ff]" : ""
+                              }`}
+                            >
                               <button
                                 type="button"
                                 aria-label={`Log ${
@@ -334,7 +366,7 @@ export function TimesheetView({
                   {taskRows.size === 0 ? (
                     <tr>
                       <td colSpan={9} className="py-8 text-center text-sm text-[#625878]">
-                        No time rows logged this week yet. Click + Add row to get started.
+                        No time rows logged this week yet. Click Track Time to get started.
                       </td>
                     </tr>
                   ) : null}
@@ -343,7 +375,12 @@ export function TimesheetView({
                   <tr className="border-t border-[#e7e1f7] bg-[#faf8ff] font-semibold">
                     <th className="px-4 py-3 text-left text-xs text-[#625878]">Daily total</th>
                     {days.map((day) => (
-                      <td key={day} className="px-2 py-3 text-center font-mono text-xs text-[#29213d]">
+                      <td
+                        key={day}
+                        className={`px-2 py-3 text-center font-mono text-xs ${
+                          day === selectedDay ? "bg-[#f4f0ff] font-bold text-[#512ed0]" : "text-[#29213d]"
+                        }`}
+                      >
                         {duration(
                           weekEntries
                             .filter((entry) => entry.day === day)
@@ -360,7 +397,7 @@ export function TimesheetView({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e7e1f7] bg-[#faf8ff] px-5 py-3.5 text-sm">
               <Button size="sm" variant="secondary" onClick={onAddRow}>
-                + Add row
+                Track Time
               </Button>
               <span className="text-[#625878]">
                 Week total: <strong className="font-mono text-[#29213d]">{duration(weekTotal)}</strong>
