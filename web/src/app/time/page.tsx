@@ -21,11 +21,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { manualTimeEntrySchema, taskSchema } from "@/lib/schemas";
-import type { Task, TimeEntry } from "@/lib/types";
+import type { RecurrenceOption, Task, TimeEntry, TimesheetRow } from "@/lib/types";
 import {
   formatDateDMY,
   formatDecimalHours,
@@ -78,6 +78,24 @@ function secondsBetweenTimes(startTime: string, endTime: string): number {
   const [eh, em] = endTime.split(":").map(Number);
   if (Number.isNaN(sh) || Number.isNaN(sm) || Number.isNaN(eh) || Number.isNaN(em)) return 0;
   return Math.max(0, (eh * 60 + em - (sh * 60 + sm)) * 60);
+}
+
+function addMinutesToClock(
+  startTime: string,
+  totalMinutes: number
+): { startTime: string; endTime: string } {
+  const [sh, sm] = startTime.split(":").map(Number);
+  const safeStart = Number.isNaN(sh) || Number.isNaN(sm) ? 9 * 60 : sh * 60 + sm;
+  const clampedMins = Math.max(1, Math.min(23 * 60 + 59, totalMinutes));
+  let startMins = safeStart;
+  let endMins = startMins + clampedMins;
+  if (endMins > 23 * 60 + 59) {
+    endMins = 23 * 60 + 59;
+    startMins = Math.max(0, endMins - clampedMins);
+  }
+  const fmt = (m: number) =>
+    `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return { startTime: fmt(startMins), endTime: fmt(endMins) };
 }
 
 function formatElapsedHMS(seconds: number): string {
@@ -163,6 +181,13 @@ function TimeTrackingContent() {
   const [recurringUntil, setRecurringUntil] = useState(() => addLocalDays(today, 28));
   const [recurringWeekdays, setRecurringWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [manualRecurrenceDays, setManualRecurrenceDays] = useState<number[]>([]);
+  const [changeDateTarget, setChangeDateTarget] = useState<
+    { kind: "entry"; entry: TimeEntry } | { kind: "row"; row: TimesheetRow } | null
+  >(null);
+  const [changeDateValue, setChangeDateValue] = useState<string>(today);
+  const [deleteConfirmEntry, setDeleteConfirmEntry] = useState<TimeEntry | null>(null);
+  const [deleteConfirmRow, setDeleteConfirmRow] = useState<TimesheetRow | null>(null);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
   const [timerConflictAlert, setTimerConflictAlert] = useState<string | null>(null);
@@ -184,6 +209,10 @@ function TimeTrackingContent() {
     seconds: number;
     existingDaySeconds: number;
     projectedTotalSeconds: number;
+    notes?: string;
+    recurrence?: RecurrenceOption;
+    recurrenceDays?: number[];
+    recurrenceUntil?: string;
   } | null>(null);
 
   const [taskModalOpen, setTaskModalOpen] = useState(false);
@@ -242,6 +271,9 @@ function TimeTrackingContent() {
       day: selectedDay,
       startTime: "09:00",
       endTime: "12:00",
+      notes: "",
+      recurrence: "none",
+      recurrenceUntil: addLocalDays(today, 28),
     },
   });
 
@@ -266,12 +298,16 @@ function TimeTrackingContent() {
     setSelectedProject(targetProject);
     if (targetTask) setSelectedTaskId(targetTask);
     setSelectedDay(day);
+    setManualRecurrenceDays([new Date(`${day}T12:00:00`).getDay()]);
     manualForm.reset({
       project: targetProject,
       task: targetTask,
       day,
       startTime: "09:00",
       endTime: "12:00",
+      notes: "",
+      recurrence: "none",
+      recurrenceUntil: addLocalDays(day, 28),
     });
     setManualOpen(true);
   };
@@ -281,12 +317,19 @@ function TimeTrackingContent() {
     setSelectedTaskId(entry.task);
     setSelectedDay(entry.day);
     setEditingEntryId(entry.id);
+    const defaultWeekday = new Date(`${entry.day}T12:00:00`).getDay();
+    setManualRecurrenceDays(
+      entry.recurrenceDays?.length ? entry.recurrenceDays : [defaultWeekday]
+    );
     manualForm.reset({
       project: entry.project,
       task: entry.task,
       day: entry.day,
       startTime: entry.startTime,
       endTime: entry.endTime,
+      notes: entry.notes ?? "",
+      recurrence: entry.recurrence ?? "none",
+      recurrenceUntil: entry.recurrenceUntil ?? addLocalDays(entry.day, 28),
     });
     setManualOpen(true);
   };
@@ -420,7 +463,16 @@ function TimeTrackingContent() {
     startTime: string;
     endTime: string;
     seconds: number;
+    notes?: string;
+    recurrence?: RecurrenceOption;
+    recurrenceDays?: number[];
+    recurrenceUntil?: string;
   }) => {
+    const recurrence = payload.recurrence ?? "none";
+    const recurrenceUntil =
+      recurrence !== "none" ? payload.recurrenceUntil || addLocalDays(payload.day, 28) : undefined;
+    const recurrenceDays = recurrence === "custom" ? payload.recurrenceDays : undefined;
+
     await mutation.mutateAsync((draft) => {
       const existing = editingEntryId
         ? draft.entries.find((entry) => entry.id === editingEntryId)
@@ -433,6 +485,10 @@ function TimeTrackingContent() {
           startTime: payload.startTime,
           endTime: payload.endTime,
           seconds: payload.seconds,
+          notes: payload.notes || undefined,
+          recurrence,
+          recurrenceDays,
+          recurrenceUntil,
         });
       } else {
         draft.entries.unshift({
@@ -445,7 +501,43 @@ function TimeTrackingContent() {
           endTime: payload.endTime,
           seconds: payload.seconds,
           source: payload.source,
+          notes: payload.notes || undefined,
+          recurrence,
+          recurrenceDays,
+          recurrenceUntil,
         });
+      }
+
+      if (recurrence !== "none" && recurrenceUntil) {
+        const baseWeekday = new Date(`${payload.day}T12:00:00`).getDay();
+        const allowedWeekdays =
+          recurrence === "daily"
+            ? [0, 1, 2, 3, 4, 5, 6]
+            : recurrence === "weekly"
+            ? [baseWeekday]
+            : recurrenceDays?.length
+            ? recurrenceDays
+            : [baseWeekday];
+        for (let occ = addLocalDays(payload.day, 1); occ <= recurrenceUntil; occ = addLocalDays(occ, 1)) {
+          if (!allowedWeekdays.includes(new Date(`${occ}T12:00:00`).getDay())) continue;
+          const week = weekStartKey(occ);
+          if (
+            !draft.timesheetRows.some(
+              (row) =>
+                row.week === week &&
+                row.day === occ &&
+                row.project === payload.project &&
+                row.task === payload.task
+            )
+          ) {
+            draft.timesheetRows.push({
+              week,
+              day: occ,
+              project: payload.project,
+              task: payload.task,
+            });
+          }
+        }
       }
       draft.pendingEntry = null;
     });
@@ -473,6 +565,10 @@ function TimeTrackingContent() {
       .filter((e) => e.person === CURRENT_USER && e.day === values.day && e.id !== editingEntryId)
       .reduce((sum, e) => sum + e.seconds, 0);
     const projectedTotal = existingDaySeconds + secs;
+    const recurrence = (values.recurrence ?? "none") as RecurrenceOption;
+    const recurrenceDays = recurrence === "custom" ? manualRecurrenceDays : undefined;
+    const recurrenceUntil =
+      recurrence !== "none" ? values.recurrenceUntil || addLocalDays(values.day, 28) : undefined;
 
     if (projectedTotal > TARGET_SECONDS) {
       setManualOpen(false);
@@ -487,6 +583,10 @@ function TimeTrackingContent() {
         seconds: secs,
         existingDaySeconds,
         projectedTotalSeconds: projectedTotal,
+        notes: values.notes,
+        recurrence,
+        recurrenceDays,
+        recurrenceUntil,
       });
       return;
     }
@@ -499,6 +599,10 @@ function TimeTrackingContent() {
       startTime: values.startTime,
       endTime: values.endTime,
       seconds: secs,
+      notes: values.notes,
+      recurrence,
+      recurrenceDays,
+      recurrenceUntil,
     });
   };
 
@@ -618,12 +722,14 @@ function TimeTrackingContent() {
   };
 
   const watchedManualProject = manualForm.watch("project");
-  const manualProjectTasks = state.tasks.filter(
-    (t) => !t.deleted && t.project === (watchedManualProject || selectedProject)
-  );
+  const watchedManualTask = manualForm.watch("task");
+  const watchedManualDay = manualForm.watch("day");
+  const watchedManualRecurrence = (manualForm.watch("recurrence") || "none") as RecurrenceOption;
   const manualStart = manualForm.watch("startTime");
   const manualEnd = manualForm.watch("endTime");
   const manualPreviewSecs = secondsBetweenTimes(manualStart || "", manualEnd || "");
+  const manualSpendHours = Math.floor(manualPreviewSecs / 3600);
+  const manualSpendMinutes = Math.floor((manualPreviewSecs % 3600) / 60);
 
   const reviewStart = reviewForm.watch("startTime");
   const reviewEnd = reviewForm.watch("endTime");
@@ -1058,6 +1164,16 @@ function TimeTrackingContent() {
               onAddRow={() => openManualFor("", "", selectedDay)}
               onOpenRecurring={() => setRecurringOpen(true)}
               onEditEntry={openEditEntry}
+              onChangeEntryDate={(entry) => {
+                setChangeDateTarget({ kind: "entry", entry });
+                setChangeDateValue(entry.day);
+              }}
+              onDeleteEntry={(entry) => setDeleteConfirmEntry(entry)}
+              onChangeRowDate={(row) => {
+                setChangeDateTarget({ kind: "row", row });
+                setChangeDateValue(row.day);
+              }}
+              onDeleteRow={(row) => setDeleteConfirmRow(row)}
               onStartTimer={(taskId) => {
                 const task = state.tasks.find((item) => item.id === taskId && !item.deleted);
                 if (task) void handleToggleTimer(task);
@@ -1206,7 +1322,7 @@ function TimeTrackingContent() {
 
       {/* Log Time Manually / Edit Entry Modal */}
       <Dialog open={manualOpen} onOpenChange={setManualOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <form
             onSubmit={manualForm.handleSubmit((vals) => validateAndSubmitEntry(vals, "Manual"))}
             className="grid gap-3.5"
@@ -1216,14 +1332,60 @@ function TimeTrackingContent() {
               <DialogTitle>{editingEntryId ? "Edit time entry" : "Log time manually"}</DialogTitle>
               <DialogDescription>
                 {editingEntryId
-                  ? "Update this entry's task, date, and start / end time."
-                  : "Confirm task, date, and start / end time."}
+                  ? "Update task, corresponding project, notes, time spent, and recurring schedule."
+                  : "Confirm task, project, notes, time spent, and recurring schedule."}
               </DialogDescription>
             </DialogHeader>
+            <Field label="Task" error={manualForm.formState.errors.task?.message}>
+              <Select
+                invalid={Boolean(manualForm.formState.errors.task)}
+                value={watchedManualTask || ""}
+                onChange={(event) => {
+                  const nextTaskId = event.target.value;
+                  manualForm.setValue("task", nextTaskId, { shouldValidate: true });
+                  const matchedTask = state.tasks.find((t) => !t.deleted && t.id === nextTaskId);
+                  if (matchedTask) {
+                    manualForm.setValue("project", matchedTask.project, { shouldValidate: true });
+                  }
+                }}
+              >
+                <option value="">Select a task...</option>
+                {assignedProjects.map((project) => {
+                  const tasksForProject = state.tasks.filter(
+                    (t) => !t.deleted && t.project === project.id
+                  );
+                  if (!tasksForProject.length) return null;
+                  return (
+                    <optgroup key={project.id} label={project.name}>
+                      {tasksForProject.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  );
+                })}
+              </Select>
+            </Field>
             <Field label="Project" error={manualForm.formState.errors.project?.message}>
               <Select
                 invalid={Boolean(manualForm.formState.errors.project)}
-                {...manualForm.register("project")}
+                value={watchedManualProject || ""}
+                onChange={(event) => {
+                  const nextProjectId = event.target.value;
+                  manualForm.setValue("project", nextProjectId, { shouldValidate: true });
+                  const currentTask = state.tasks.find(
+                    (t) => !t.deleted && t.id === watchedManualTask && t.project === nextProjectId
+                  );
+                  if (!currentTask) {
+                    const choices = state.tasks.filter(
+                      (t) => !t.deleted && t.project === nextProjectId
+                    );
+                    const nextTask =
+                      choices.find((t) => t.status === "open")?.id ?? choices[0]?.id ?? "";
+                    manualForm.setValue("task", nextTask, { shouldValidate: true });
+                  }
+                }}
               >
                 {assignedProjects.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -1232,18 +1394,13 @@ function TimeTrackingContent() {
                 ))}
               </Select>
             </Field>
-            <Field label="Task" error={manualForm.formState.errors.task?.message}>
-              <Select
-                invalid={Boolean(manualForm.formState.errors.task)}
-                {...manualForm.register("task")}
-              >
-                <option value="">Select a task...</option>
-                {manualProjectTasks.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </Select>
+            <Field label="Description / Notes" error={manualForm.formState.errors.notes?.message}>
+              <Textarea
+                rows={2}
+                placeholder="Add description or notes for this task..."
+                invalid={Boolean(manualForm.formState.errors.notes)}
+                {...manualForm.register("notes")}
+              />
             </Field>
             <Field label="Date" error={manualForm.formState.errors.day?.message}>
               <Input
@@ -1252,6 +1409,45 @@ function TimeTrackingContent() {
                 {...manualForm.register("day")}
               />
             </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Time spent (hours)">
+                <Input
+                  type="number"
+                  min={0}
+                  max={23}
+                  aria-label="Time spent hours"
+                  value={manualSpendHours}
+                  onChange={(event) => {
+                    const nextHours = Math.max(0, Math.min(23, Number(event.target.value) || 0));
+                    const { startTime, endTime } = addMinutesToClock(
+                      manualStart || "09:00",
+                      nextHours * 60 + manualSpendMinutes
+                    );
+                    manualForm.setValue("startTime", startTime, { shouldValidate: true });
+                    manualForm.setValue("endTime", endTime, { shouldValidate: true });
+                  }}
+                />
+              </Field>
+              <Field label="Time spent (minutes)">
+                <Input
+                  type="number"
+                  min={0}
+                  max={59}
+                  step={5}
+                  aria-label="Time spent minutes"
+                  value={manualSpendMinutes}
+                  onChange={(event) => {
+                    const nextMins = Math.max(0, Math.min(59, Number(event.target.value) || 0));
+                    const { startTime, endTime } = addMinutesToClock(
+                      manualStart || "09:00",
+                      manualSpendHours * 60 + nextMins
+                    );
+                    manualForm.setValue("startTime", startTime, { shouldValidate: true });
+                    manualForm.setValue("endTime", endTime, { shouldValidate: true });
+                  }}
+                />
+              </Field>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Start time" error={manualForm.formState.errors.startTime?.message}>
                 <Input
@@ -1273,6 +1469,76 @@ function TimeTrackingContent() {
                 />
               </Field>
             </div>
+            <Field label="Recurring">
+              <Select
+                aria-label="Recurring"
+                value={watchedManualRecurrence}
+                onChange={(event) => {
+                  const nextRec = event.target.value as RecurrenceOption;
+                  manualForm.setValue("recurrence", nextRec);
+                  if (nextRec === "custom" && !manualRecurrenceDays.length) {
+                    const baseDay = watchedManualDay || selectedDay;
+                    setManualRecurrenceDays([new Date(`${baseDay}T12:00:00`).getDay()]);
+                  }
+                }}
+              >
+                <option value="none">Doesn&apos;t repeat</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="custom">Custom...</option>
+              </Select>
+            </Field>
+            {watchedManualRecurrence === "custom" ? (
+              <Field label="Repeat on weekdays">
+                <div className="flex flex-wrap gap-2">
+                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, day) => {
+                    const checked = manualRecurrenceDays.includes(day);
+                    return (
+                      <label
+                        key={label}
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                          checked
+                            ? "border-[#613ae5] bg-[#efeaff] text-[#613ae5]"
+                            : "border-[#dfd8f7] bg-white text-[#29213d] hover:bg-[#faf8ff]"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={checked}
+                          onChange={(event) =>
+                            setManualRecurrenceDays((current) =>
+                              event.target.checked
+                                ? [...current, day].sort()
+                                : current.filter((item) => item !== day)
+                            )
+                          }
+                        />
+                        <span
+                          className={`grid h-3.5 w-3.5 place-items-center rounded-[4px] border ${
+                            checked
+                              ? "border-[#613ae5] bg-[#613ae5] text-white"
+                              : "border-[#dfd8f7] bg-white"
+                          }`}
+                        >
+                          {checked ? <Check className="h-2.5 w-2.5" /> : null}
+                        </span>
+                        {label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </Field>
+            ) : null}
+            {watchedManualRecurrence !== "none" ? (
+              <Field label="Repeat through">
+                <Input
+                  type="date"
+                  min={watchedManualDay || selectedDay}
+                  {...manualForm.register("recurrenceUntil")}
+                />
+              </Field>
+            ) : null}
             <DialogFooter>
               <Button
                 type="button"
@@ -1406,6 +1672,9 @@ function TimeTrackingContent() {
                     day: copy.day,
                     startTime: copy.startTime,
                     endTime: copy.endTime,
+                    notes: copy.notes ?? "",
+                    recurrence: copy.recurrence ?? "none",
+                    recurrenceUntil: copy.recurrenceUntil ?? addLocalDays(copy.day, 28),
                   });
                   setManualOpen(true);
                 }
@@ -1490,6 +1759,148 @@ function TimeTrackingContent() {
               <Button type="submit">Save task</Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+      {/* Change Date Modal */}
+      <Dialog
+        open={Boolean(changeDateTarget)}
+        onOpenChange={(open) => {
+          if (!open) setChangeDateTarget(null);
+        }}
+      >
+        <DialogContent>
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!changeDateTarget || !changeDateValue) return;
+              await mutation.mutateAsync((draft) => {
+                if (changeDateTarget.kind === "entry") {
+                  const target = draft.entries.find((e) => e.id === changeDateTarget.entry.id);
+                  if (target) target.day = changeDateValue;
+                } else {
+                  const target = draft.timesheetRows.find(
+                    (r) =>
+                      r.week === changeDateTarget.row.week &&
+                      r.day === changeDateTarget.row.day &&
+                      r.project === changeDateTarget.row.project &&
+                      r.task === changeDateTarget.row.task
+                  );
+                  if (target) {
+                    target.day = changeDateValue;
+                    target.week = weekStartKey(changeDateValue);
+                  }
+                }
+              });
+              const movedDay = changeDateValue;
+              setChangeDateTarget(null);
+              notify(`Moved to ${formatDateDMY(movedDay)}.`);
+            }}
+            className="grid gap-3.5"
+          >
+            <DialogHeader>
+              <DialogTitle>Change date</DialogTitle>
+              <DialogDescription>
+                Choose a new date for this{" "}
+                {changeDateTarget?.kind === "row" ? "planned row" : "time entry"}.
+              </DialogDescription>
+            </DialogHeader>
+            <Field label="New date">
+              <Input
+                aria-label="New date"
+                type="date"
+                required
+                value={changeDateValue}
+                onChange={(event) => setChangeDateValue(event.target.value)}
+              />
+            </Field>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setChangeDateTarget(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit">Move to date</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Entry Confirmation Modal */}
+      <Dialog
+        open={Boolean(deleteConfirmEntry || deleteConfirmRow)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteConfirmEntry(null);
+            setDeleteConfirmRow(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {deleteConfirmEntry ? "Delete time entry?" : "Delete planned row?"}
+            </DialogTitle>
+            <DialogDescription>
+              {deleteConfirmEntry
+                ? `Remove ${
+                    state.tasks.find((t) => t.id === deleteConfirmEntry.task)?.name ??
+                    deleteConfirmEntry.task
+                  } (${deleteConfirmEntry.startTime}–${deleteConfirmEntry.endTime}) from ${formatDateDMY(
+                    deleteConfirmEntry.day
+                  )}?`
+                : deleteConfirmRow
+                ? `Remove ${
+                    state.tasks.find((t) => t.id === deleteConfirmRow.task)?.name ??
+                    deleteConfirmRow.task
+                  } from ${formatDateDMY(deleteConfirmRow.day)}?`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setDeleteConfirmEntry(null);
+                setDeleteConfirmRow(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              onClick={async () => {
+                if (deleteConfirmEntry) {
+                  const id = deleteConfirmEntry.id;
+                  await mutation.mutateAsync((draft) => {
+                    draft.entries = draft.entries.filter((e) => e.id !== id);
+                  });
+                  setDeleteConfirmEntry(null);
+                  notify("Time entry deleted.");
+                } else if (deleteConfirmRow) {
+                  const row = deleteConfirmRow;
+                  await mutation.mutateAsync((draft) => {
+                    draft.timesheetRows = draft.timesheetRows.filter(
+                      (r) =>
+                        !(
+                          r.week === row.week &&
+                          r.day === row.day &&
+                          r.project === row.project &&
+                          r.task === row.task
+                        )
+                    );
+                  });
+                  setDeleteConfirmRow(null);
+                  notify("Planned row removed.");
+                }
+              }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

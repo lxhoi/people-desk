@@ -75,6 +75,9 @@ export const manualTimeEntrySchema = z
     day: z.string().trim().min(1, "Select a date"),
     startTime: z.string().trim().regex(/^\d{2}:\d{2}$/, "Enter start time (HH:MM)"),
     endTime: z.string().trim().regex(/^\d{2}:\d{2}$/, "Enter end time (HH:MM)"),
+    notes: z.string().trim().optional(),
+    recurrence: z.enum(["none", "daily", "weekly", "custom"]).optional(),
+    recurrenceUntil: z.string().trim().optional(),
   })
   .refine((data) => data.endTime > data.startTime, {
     message: "End time must be after start time",

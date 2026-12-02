@@ -134,6 +134,7 @@ export interface Task {
   id: string;
   project: string;
   name: string;
+  description?: string;
   type: "task" | "bug" | "story";
   status: "open" | "done";
   parent?: string;
@@ -145,6 +146,8 @@ export interface Task {
   deleted?: boolean;
 }
 
+export type RecurrenceOption = "none" | "daily" | "weekly" | "custom";
+
 export interface TimeEntry {
   id: string;
   day: string;
@@ -155,6 +158,10 @@ export interface TimeEntry {
   endTime: string;
   seconds: number;
   source: "Timer" | "Manual";
+  notes?: string;
+  recurrence?: RecurrenceOption;
+  recurrenceDays?: number[];
+  recurrenceUntil?: string;
 }
 
 export interface TimesheetRow {

@@ -1,9 +1,15 @@
 "use client";
 
-import { Pause, Play, Repeat2 } from "lucide-react";
+import { Calendar, Info, MoreVertical, Pause, Pencil, Play, Repeat2, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { ActiveTimer, Project, Task, TimeEntry, TimesheetRow } from "@/lib/types";
 import { formatDateDMY, formatShortDateDM } from "@/lib/utils";
 
@@ -32,6 +38,104 @@ const weekdayShort = (day: string) =>
 const weekdayLong = (day: string) =>
   new Intl.DateTimeFormat("en", { weekday: "long" }).format(new Date(`${day}T12:00:00`));
 
+const RECURRENCE_LABELS: Record<NonNullable<TimeEntry["recurrence"]>, string> = {
+  none: "Doesn't repeat",
+  daily: "Daily",
+  weekly: "Weekly",
+  custom: "Custom",
+};
+
+function TaskInfoTooltip({
+  task,
+  project,
+  entry,
+}: {
+  task?: Task;
+  project?: Project;
+  entry?: TimeEntry;
+}) {
+  const descriptionText = entry?.notes || task?.description || project?.description || project?.note;
+  return (
+    <span className="group/tip relative inline-flex items-center">
+      <button
+        type="button"
+        aria-label={`Task info for ${task?.name ?? entry?.task ?? "task"}`}
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[#8b81a3] transition-colors hover:bg-[#efeaff] hover:text-[#512ed0] focus-visible:bg-[#efeaff] focus-visible:text-[#512ed0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"
+      >
+        <Info className="h-3.5 w-3.5" />
+      </button>
+      <div
+        role="tooltip"
+        className="pointer-events-none invisible absolute bottom-full left-0 z-40 mb-1.5 w-72 rounded-xl border border-[#e7e1f7] bg-white p-3.5 text-left text-xs font-normal text-[#29213d] opacity-0 shadow-xl transition-opacity group-hover/tip:pointer-events-auto group-hover/tip:visible group-hover/tip:opacity-100 group-focus-within/tip:pointer-events-auto group-focus-within/tip:visible group-focus-within/tip:opacity-100"
+      >
+        <p className="font-bold text-[#29213d]">{task?.name ?? entry?.task ?? "Task"}</p>
+        <p className="mt-0.5 text-[11px] font-medium text-[#625878]">
+          {project?.name ?? entry?.project ?? "Unknown project"}
+        </p>
+
+        {entry?.notes ? (
+          <div className="mt-2 rounded-lg bg-[#faf8ff] px-2.5 py-2 text-[#29213d]">
+            <span className="block text-[10px] font-bold uppercase tracking-wide text-[#625878]">
+              Note
+            </span>
+            <p className="mt-0.5 whitespace-pre-wrap">{entry.notes}</p>
+          </div>
+        ) : null}
+
+        <div className="mt-2 text-[#625878]">
+          <span className="block text-[10px] font-bold uppercase tracking-wide text-[#8b81a3]">
+            Description
+          </span>
+          <p className="mt-0.5">
+            {task?.description || project?.description || project?.note || descriptionText || "No description provided."}
+          </p>
+        </div>
+
+        {task ? (
+          <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-[#eeebf4] pt-2 text-[11px]">
+            <div>
+              <dt className="text-[#8b81a3]">Type</dt>
+              <dd className="font-semibold capitalize text-[#29213d]">{task.type}</dd>
+            </div>
+            <div>
+              <dt className="text-[#8b81a3]">Status</dt>
+              <dd className="font-semibold capitalize text-[#29213d]">{task.status}</dd>
+            </div>
+            <div>
+              <dt className="text-[#8b81a3]">Priority</dt>
+              <dd className="font-semibold text-[#29213d]">{task.priority}</dd>
+            </div>
+            <div>
+              <dt className="text-[#8b81a3]">Estimate</dt>
+              <dd className="font-semibold text-[#29213d]">{task.estimate}h</dd>
+            </div>
+            <div>
+              <dt className="text-[#8b81a3]">Owner</dt>
+              <dd className="font-semibold capitalize text-[#29213d]">{task.owner}</dd>
+            </div>
+            <div>
+              <dt className="text-[#8b81a3]">Due</dt>
+              <dd className="font-semibold text-[#29213d]">{formatDateDMY(task.due)}</dd>
+            </div>
+            <div>
+              <dt className="text-[#8b81a3]">Label</dt>
+              <dd className="font-semibold text-[#29213d]">{task.label}</dd>
+            </div>
+            {entry?.recurrence && entry.recurrence !== "none" ? (
+              <div>
+                <dt className="text-[#8b81a3]">Repeats</dt>
+                <dd className="font-semibold text-[#512ed0]">
+                  {RECURRENCE_LABELS[entry.recurrence]}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+      </div>
+    </span>
+  );
+}
+
 type Props = {
   period: "day" | "week" | "month";
   selectedDay: string;
@@ -46,6 +150,10 @@ type Props = {
   onAddRow(): void;
   onOpenRecurring(): void;
   onEditEntry(entry: TimeEntry): void;
+  onChangeEntryDate(entry: TimeEntry): void;
+  onDeleteEntry(entry: TimeEntry): void;
+  onChangeRowDate(row: TimesheetRow): void;
+  onDeleteRow(row: TimesheetRow): void;
   onStartTimer(task: string): void;
   onCopyPreviousDay(day: string, week: string): void;
 };
@@ -64,6 +172,10 @@ export function TimesheetView({
   onAddRow,
   onOpenRecurring,
   onEditEntry,
+  onChangeEntryDate,
+  onDeleteEntry,
+  onChangeRowDate,
+  onDeleteRow,
   onStartTimer,
   onCopyPreviousDay,
 }: Props) {
@@ -78,6 +190,7 @@ export function TimesheetView({
   );
   const dayTotal = dayEntries.reduce((sum, entry) => sum + entry.seconds, 0);
   const weekTotal = weekEntries.reduce((sum, entry) => sum + entry.seconds, 0);
+  const projectMap = new Map(projects.map((project) => [project.id, project]));
   const projectNames = new Map(projects.map((project) => [project.id, project.name]));
   const taskMap = new Map(tasks.map((task) => [task.id, task]));
   const rangeStart = dateRange.from;
@@ -105,6 +218,7 @@ export function TimesheetView({
 
   const entryRow = (entry: TimeEntry) => {
     const task = taskMap.get(entry.task);
+    const project = projectMap.get(entry.project);
     const timerIsActive = activeTimer?.task === entry.task;
     const startLabel = timerIsActive ? (activeTimer.pausedAt ? "Resume" : "Pause") : "Start";
     const TimerIcon = timerIsActive && !activeTimer.pausedAt ? Pause : Play;
@@ -114,11 +228,17 @@ export function TimesheetView({
         className="flex flex-wrap items-center gap-3 border-b border-[#eeebf4] px-5 py-3.5 last:border-0 sm:flex-nowrap"
       >
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-[#29213d]">
-            {projectNames.get(entry.project) ?? entry.project}
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#29213d]">
+            <span>{task?.name ?? entry.task}</span>
+            <TaskInfoTooltip task={task} project={project} entry={entry} />
+            {entry.recurrence && entry.recurrence !== "none" ? (
+              <Badge variant="muted" className="text-[10px]">
+                {RECURRENCE_LABELS[entry.recurrence]}
+              </Badge>
+            ) : null}
+          </div>
           <p className="text-sm text-[#625878]">
-            {task?.name ?? entry.task}{" "}
+            {project?.name ?? entry.project}{" "}
             <span className="font-mono text-xs text-[#8b81a3]">
               ({entry.startTime}–{entry.endTime})
             </span>
@@ -137,19 +257,41 @@ export function TimesheetView({
           <TimerIcon className="h-3.5 w-3.5" />
           {startLabel}
         </Button>
-        <Button size="sm" variant="secondary" onClick={() => onEditEntry(entry)}>
-          Edit
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon"
+              variant="secondary"
+              aria-label={`More actions for ${task?.name ?? entry.task}`}
+            >
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => onEditEntry(entry)}>
+              <Pencil className="mr-2 h-3.5 w-3.5 text-[#625878]" />
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onChangeEntryDate(entry)}>
+              <Calendar className="mr-2 h-3.5 w-3.5 text-[#625878]" />
+              Change date
+            </DropdownMenuItem>
+            <DropdownMenuItem destructive onSelect={() => onDeleteEntry(entry)}>
+              <Trash2 className="mr-2 h-3.5 w-3.5" />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     );
   };
 
   return (
-    <Card className="overflow-hidden">
+    <Card>
       <CardContent className="p-0">
         {period === "day" ? (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e7e1f7] bg-[#faf8ff] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-[#e7e1f7] bg-[#faf8ff] px-4 py-3">
               <div className="flex flex-wrap items-center gap-2">
                 {days.map((day) => {
                   const total = weekEntries
@@ -204,16 +346,20 @@ export function TimesheetView({
                   {dayEntries.map(entryRow)}
                   {missingRows.map((row) => {
                     const task = taskMap.get(row.task);
+                    const project = projectMap.get(row.project);
                     return (
                       <div
                         key={`${row.project}:${row.task}`}
                         className="flex flex-wrap items-center gap-3 px-5 py-3.5 sm:flex-nowrap"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-[#29213d]">
-                            {projectNames.get(row.project) ?? row.project}
+                          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#29213d]">
+                            <span>{task?.name ?? row.task}</span>
+                            <TaskInfoTooltip task={task} project={project} />
+                          </div>
+                          <p className="text-sm text-[#625878]">
+                            {project?.name ?? row.project}
                           </p>
-                          <p className="text-sm text-[#625878]">{task?.name ?? row.task}</p>
                         </div>
                         <strong className="min-w-16 text-right font-mono text-[#8b81a3]">
                           0:00
@@ -226,13 +372,33 @@ export function TimesheetView({
                           <Play className="h-3.5 w-3.5" />
                           Start
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => onAddTime(row.project, row.task, selectedDay)}
-                        >
-                          Edit
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              size="icon"
+                              variant="secondary"
+                              aria-label={`More actions for ${task?.name ?? row.task}`}
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onSelect={() => onAddTime(row.project, row.task, selectedDay)}
+                            >
+                              <Pencil className="mr-2 h-3.5 w-3.5 text-[#625878]" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => onChangeRowDate(row)}>
+                              <Calendar className="mr-2 h-3.5 w-3.5 text-[#625878]" />
+                              Change date
+                            </DropdownMenuItem>
+                            <DropdownMenuItem destructive onSelect={() => onDeleteRow(row)}>
+                              <Trash2 className="mr-2 h-3.5 w-3.5" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     );
                   })}
