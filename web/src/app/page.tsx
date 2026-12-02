@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAppState } from "@/lib/queries";
 import { OUTCOME_LABELS } from "@/lib/seed";
-import { formatDurationHours } from "@/lib/utils";
+import { formatDecimalHours } from "@/lib/utils";
 
 export default function OverviewPage() {
   const { data: state } = useAppState();
@@ -90,7 +90,7 @@ export default function OverviewPage() {
             <CardContent className="p-5">
               <p className="text-xs font-semibold text-[#625878]">Logged Hours</p>
               <p className="mt-1 text-3xl font-bold text-[#29213d]">
-                {formatDurationHours(totalLoggedSeconds)}
+                {formatDecimalHours(totalLoggedSeconds)}
               </p>
               <Link href="/reports" className="mt-2 inline-block text-xs font-semibold text-[#613ae5]">
                 View Team Reports →

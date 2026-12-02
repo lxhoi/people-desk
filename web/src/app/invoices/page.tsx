@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
+import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
 import {
   Table,
   TableBody,
@@ -26,17 +27,35 @@ import {
 } from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import type { Invoice } from "@/lib/types";
-import { formatDurationHours, uid } from "@/lib/utils";
+import { formatDateDMY, formatDecimalHours, uid } from "@/lib/utils";
 
 function InvoicesContent() {
   const searchParams = useSearchParams();
-  const { data: state } = useAppState();
-  const mutation = useAppMutation();
-  const { notify } = useToast();
-
   const initialProj = searchParams.get("project") || "";
   const initialFrom = searchParams.get("from") || "2026-11-01";
   const initialTo = searchParams.get("to") || "2026-12-31";
+  return (
+    <InvoicesInner
+      key={`${initialProj}-${initialFrom}-${initialTo}`}
+      initialProj={initialProj}
+      initialFrom={initialFrom}
+      initialTo={initialTo}
+    />
+  );
+}
+
+function InvoicesInner({
+  initialProj,
+  initialFrom,
+  initialTo,
+}: {
+  initialProj: string;
+  initialFrom: string;
+  initialTo: string;
+}) {
+  const { data: state } = useAppState();
+  const mutation = useAppMutation();
+  const { notify } = useToast();
 
   const [createOpen, setCreateOpen] = useState(Boolean(initialProj));
   const [project, setProject] = useState(initialProj || state.projects[0]?.id || "atlas");
@@ -45,15 +64,10 @@ function InvoicesContent() {
   const [recipient, setRecipient] = useState("Northstar Labs");
   const [rate, setRate] = useState(65);
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
-
-  useEffect(() => {
-    if (initialProj) {
-      setProject(initialProj);
-      setFromDate(initialFrom);
-      setToDate(initialTo);
-      setCreateOpen(true);
-    }
-  }, [initialProj, initialFrom, initialTo]);
+  const [invoiceFeedback, setInvoiceFeedback] = useState<{
+    message: string;
+    badge: string;
+  } | null>(null);
 
   const matchingEntries = useMemo(
     () =>
@@ -77,7 +91,9 @@ function InvoicesContent() {
       project,
       sender: "Kobizo JSC",
       recipient,
-      service: `${proj?.name ?? project} delivery (${fromDate} to ${toDate})`,
+      service: `${proj?.name ?? project} delivery (${formatDateDMY(fromDate)} to ${formatDateDMY(
+        toDate
+      )})`,
       seconds: previewSeconds,
       status: "Sent",
       currency: "USD",
@@ -92,35 +108,49 @@ function InvoicesContent() {
     notify(`Invoice ${num} generated.`);
   };
 
-  const markPaid = async (id: string) => {
+  const markPaid = async (inv: Invoice) => {
     await mutation.mutateAsync((draft) => {
-      const inv = draft.invoices.find((i) => i.id === id);
-      if (inv) inv.status = "Paid";
+      const target = draft.invoices.find((i) => i.id === inv.id);
+      if (target) target.status = "Paid";
+    });
+    setInvoiceFeedback({
+      message: `${inv.number} marked as Paid ($${inv.amount.toLocaleString()} ${inv.currency}).`,
+      badge: "STATUS: PAID",
     });
     notify("Invoice marked as Paid.");
   };
 
+  const getWorkDetailLines = (inv: Invoice) => {
+    const projectEntries = state.entries.filter((e) => e.project === inv.project).slice(0, 10);
+    const lines = projectEntries.map((e) => {
+      const t = state.tasks.find((x) => x.id === e.task)?.name ?? e.task;
+      return `- ${formatDateDMY(e.day)} | ${t} | ${formatDecimalHours(e.seconds)}`;
+    });
+    const loggedSum = projectEntries.reduce((sum, e) => sum + e.seconds, 0);
+    const remainder = inv.seconds - loggedSum;
+    if (remainder > 0) {
+      lines.push(`- Fixed retainer / logged delivery hours | ${formatDecimalHours(remainder)}`);
+    } else if (!lines.length) {
+      lines.push(`- Fixed retainer / logged delivery hours | ${formatDecimalHours(inv.seconds)}`);
+    }
+    return lines;
+  };
+
   const buildInvoiceText = (inv: Invoice) => {
     const proj = state.projects.find((p) => p.id === inv.project);
-    const taskLines = state.entries
-      .filter((e) => e.project === inv.project)
-      .slice(0, 10)
-      .map((e) => {
-        const t = state.tasks.find((x) => x.id === e.task)?.name ?? e.task;
-        return `- ${e.day} | ${t} | ${formatDurationHours(e.seconds)}`;
-      });
+    const taskLines = getWorkDetailLines(inv);
     return [
       `INVOICE ${inv.number}`,
-      `Date: ${inv.date}`,
+      `Date: ${formatDateDMY(inv.date)}`,
       `From: ${inv.sender}`,
       `To: ${inv.recipient}`,
       `Project: ${proj?.name ?? inv.project}`,
       `Service: ${inv.service}`,
       "",
       "WORK DETAILS",
-      ...(taskLines.length ? taskLines : ["- Fixed retainer / logged delivery hours"]),
+      ...taskLines,
       "",
-      `Total hours: ${formatDurationHours(inv.seconds)}`,
+      `Total hours: ${formatDecimalHours(inv.seconds)}`,
       `Rate: $${inv.rate}/hr`,
       `TOTAL AMOUNT DUE: $${inv.amount.toLocaleString()} ${inv.currency}`,
     ].join("\n");
@@ -135,6 +165,21 @@ function InvoicesContent() {
         </div>
         <Button onClick={() => setCreateOpen(true)}>Create invoice</Button>
       </header>
+
+      {invoiceFeedback ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#b5e4c9] bg-[#e7f8ef] px-4 py-3 text-sm text-[#176b41]"
+        >
+          <span className="font-semibold">{invoiceFeedback.message}</span>
+          <div className="flex items-center gap-2">
+            <Badge variant="success">{invoiceFeedback.badge}</Badge>
+            <Button size="sm" variant="ghost" onClick={() => setInvoiceFeedback(null)}>
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -162,10 +207,10 @@ function InvoicesContent() {
                   >
                     {inv.number}
                   </button>
-                  <p className="text-xs text-[#625878]">{inv.date}</p>
+                  <p className="text-xs text-[#625878]">{formatDateDMY(inv.date)}</p>
                 </TableCell>
                 <TableCell>{inv.recipient}</TableCell>
-                <TableCell>{formatDurationHours(inv.seconds)}</TableCell>
+                <TableCell className="font-mono">{formatDecimalHours(inv.seconds)}</TableCell>
                 <TableCell className="font-semibold">
                   ${inv.amount.toLocaleString()} {inv.currency}
                 </TableCell>
@@ -188,7 +233,7 @@ function InvoicesContent() {
                       View
                     </Button>
                     {inv.status !== "Paid" ? (
-                      <Button size="sm" variant="secondary" onClick={() => markPaid(inv.id)}>
+                      <Button size="sm" variant="secondary" onClick={() => markPaid(inv)}>
                         Mark Paid
                       </Button>
                     ) : null}
@@ -246,10 +291,10 @@ function InvoicesContent() {
                 />
               </Field>
             </div>
-            <div className="rounded-xl border border-[#efeafd] bg-[#faf8fe] p-3 text-sm">
+            <div className="rounded-xl border border-[#efeafd] bg-[#faf8fe] p-3.5 text-sm">
               <p>
                 Matched entries: <strong>{matchingEntries.length}</strong> · Hours:{" "}
-                <strong>{formatDurationHours(previewSeconds)}</strong>
+                <strong className="font-mono">{formatDecimalHours(previewSeconds)}</strong>
               </p>
               <p className="mt-1 font-bold text-[#4c2cc7]">
                 Estimated total: ${previewAmount.toLocaleString()} USD
@@ -273,7 +318,8 @@ function InvoicesContent() {
               <DialogHeader>
                 <DialogTitle>Invoice {viewingInvoice.number}</DialogTitle>
                 <DialogDescription>
-                  {viewingInvoice.sender} → {viewingInvoice.recipient} · {viewingInvoice.date}
+                  {viewingInvoice.sender} → {viewingInvoice.recipient} ·{" "}
+                  {formatDateDMY(viewingInvoice.date)}
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 rounded-xl border border-[#efeafd] bg-[#faf8fe] p-4 text-sm">
@@ -281,6 +327,10 @@ function InvoicesContent() {
                   <div>
                     <p className="text-xs font-bold uppercase text-[#625878]">Service</p>
                     <p className="font-semibold text-[#29213d]">{viewingInvoice.service}</p>
+                    <p className="mt-1 text-xs text-[#625878]">
+                      Hours: {formatDecimalHours(viewingInvoice.seconds)} · Rate: $
+                      {viewingInvoice.rate}/hr · Status: {viewingInvoice.status}
+                    </p>
                   </div>
                   <div className="text-right">
                     <p className="text-xs font-bold uppercase text-[#625878]">Total amount due</p>
@@ -289,15 +339,25 @@ function InvoicesContent() {
                     </p>
                   </div>
                 </div>
-                <p className="text-xs text-[#625878]">
-                  Hours: {formatDurationHours(viewingInvoice.seconds)} · Rate: $
-                  {viewingInvoice.rate}/hr · Status: {viewingInvoice.status}
-                </p>
+              </div>
+              <div className="grid gap-1.5 rounded-xl border border-[#e7e1f7] bg-white p-4">
+                <p className="text-xs font-bold uppercase text-[#625878]">WORK DETAILS</p>
+                {getWorkDetailLines(viewingInvoice).map((line) => (
+                  <p key={line} className="font-mono text-xs text-[#29213d]">
+                    {line}
+                  </p>
+                ))}
               </div>
               <DialogFooter>
                 <Button
                   variant="secondary"
-                  onClick={() => notify(`Invoice ${viewingInvoice.number} sent by email.`)}
+                  onClick={() => {
+                    setInvoiceFeedback({
+                      message: `Invoice ${viewingInvoice.number} sent by email to ${viewingInvoice.recipient}.`,
+                      badge: "EMAIL SENT",
+                    });
+                    notify(`Invoice ${viewingInvoice.number} sent by email.`);
+                  }}
                 >
                   Send by email
                 </Button>
@@ -327,7 +387,7 @@ function InvoicesContent() {
 export default function InvoicesPage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="p-6 text-sm text-[#625878]">Loading invoices...</div>}>
+      <Suspense fallback={<PageLoadingSkeleton label="Loading invoices..." />}>
         <InvoicesContent />
       </Suspense>
     </AppShell>

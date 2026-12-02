@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { AppShell } from "@/components/app-shell";
@@ -13,11 +13,13 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
 import {
   Table,
   TableBody,
@@ -29,15 +31,20 @@ import {
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { leaveRequestSchema } from "@/lib/schemas";
 import { PEOPLE } from "@/lib/seed";
-import { uid } from "@/lib/utils";
+import { formatDateDMY, uid } from "@/lib/utils";
 
 function LeaveContent() {
   const searchParams = useSearchParams();
-  const requestedDay = searchParams.get("day") || "2026-11-28";
+  const dayParam = searchParams.get("day");
+  return <LeaveInner key={dayParam ?? "default"} dayParam={dayParam} />;
+}
+
+function LeaveInner({ dayParam }: { dayParam: string | null }) {
+  const requestedDay = dayParam || "2026-11-28";
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(dayParam));
 
   const form = useForm<z.infer<typeof leaveRequestSchema>>({
     resolver: zodResolver(leaveRequestSchema),
@@ -45,20 +52,9 @@ function LeaveContent() {
       from: requestedDay,
       to: requestedDay,
       type: "Annual leave",
-      notes: "",
+      notes: dayParam ? "Half-day afternoon leave (missing hours)" : "",
     },
   });
-
-  useEffect(() => {
-    if (searchParams.get("day")) {
-      form.reset({
-        from: requestedDay,
-        to: requestedDay,
-        type: "Annual leave",
-        notes: "",
-      });
-    }
-  }, [requestedDay, searchParams, form]);
 
   const onSubmit = async (values: z.infer<typeof leaveRequestSchema>) => {
     await mutation.mutateAsync((draft) => {
@@ -74,7 +70,12 @@ function LeaveContent() {
     });
     notify("Leave request submitted.");
     setOpen(false);
-    form.reset();
+    form.reset({
+      from: requestedDay,
+      to: requestedDay,
+      type: "Annual leave",
+      notes: "",
+    });
   };
 
   const handleDecision = async (id: string, status: "Approved" | "Rejected") => {
@@ -100,12 +101,12 @@ function LeaveContent() {
             Request time off for missing hours or review team leave requests.
           </p>
         </div>
-        <Button onClick={() => setOpen(true)}>Request leave</Button>
+        <Button onClick={() => setOpen(true)}>Request time off</Button>
       </header>
 
       <Card>
         <CardHeader>
-          <CardTitle>Leave history</CardTitle>
+          <CardTitle>{canApprove ? "Team leave requests" : "My Leave Requests"}</CardTitle>
         </CardHeader>
         <Table>
           <TableHeader>
@@ -124,8 +125,10 @@ function LeaveContent() {
                 <TableCell className="font-semibold">
                   {PEOPLE[item.person] ?? item.person}
                 </TableCell>
-                <TableCell>
-                  {item.from === item.to ? item.from : `${item.from} – ${item.to}`}
+                <TableCell className="whitespace-nowrap">
+                  {item.from === item.to
+                    ? formatDateDMY(item.from)
+                    : `${formatDateDMY(item.from)} – ${formatDateDMY(item.to)}`}
                 </TableCell>
                 <TableCell>{item.type}</TableCell>
                 <TableCell className="text-xs text-[#625878]">{item.notes}</TableCell>
@@ -176,14 +179,27 @@ function LeaveContent() {
         <DialogContent>
           <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
             <DialogHeader>
-              <DialogTitle>Request leave</DialogTitle>
+              <DialogTitle>Request time off</DialogTitle>
+              {dayParam ? (
+                <DialogDescription>
+                  Prefilled from Time tracking missing hours ({formatDateDMY(dayParam)}).
+                </DialogDescription>
+              ) : null}
             </DialogHeader>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="From" error={form.formState.errors.from?.message}>
-                <Input type="date" {...form.register("from")} />
+              <Field label="From date" error={form.formState.errors.from?.message}>
+                <Input
+                  type="date"
+                  invalid={Boolean(form.formState.errors.from)}
+                  {...form.register("from")}
+                />
               </Field>
-              <Field label="To" error={form.formState.errors.to?.message}>
-                <Input type="date" {...form.register("to")} />
+              <Field label="To date" error={form.formState.errors.to?.message}>
+                <Input
+                  type="date"
+                  invalid={Boolean(form.formState.errors.to)}
+                  {...form.register("to")}
+                />
               </Field>
             </div>
             <Field label="Leave type">
@@ -193,8 +209,12 @@ function LeaveContent() {
                 <option value="Personal leave">Personal leave</option>
               </Select>
             </Field>
-            <Field label="Notes" error={form.formState.errors.notes?.message}>
-              <Textarea rows={3} {...form.register("notes")} />
+            <Field label="Reason / notes" error={form.formState.errors.notes?.message}>
+              <Textarea
+                rows={3}
+                invalid={Boolean(form.formState.errors.notes)}
+                {...form.register("notes")}
+              />
             </Field>
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
@@ -212,7 +232,7 @@ function LeaveContent() {
 export default function LeavePage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="p-6 text-sm text-[#625878]">Loading leave...</div>}>
+      <Suspense fallback={<PageLoadingSkeleton label="Loading leave requests..." />}>
         <LeaveContent />
       </Suspense>
     </AppShell>

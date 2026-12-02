@@ -86,7 +86,7 @@ export const leaveRequestSchema = z
     from: z.string().trim().min(1, "Select start date"),
     to: z.string().trim().min(1, "Select end date"),
     type: z.string().trim().min(1, "Select leave type"),
-    notes: z.string().trim().min(3, "Enter a reason or note"),
+    notes: z.string().trim().min(3, "Enter a reason or note (min 3 characters)"),
   })
   .refine((data) => data.to >= data.from, {
     message: "End date must be on or after start date",

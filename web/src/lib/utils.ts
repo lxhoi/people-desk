@@ -22,6 +22,22 @@ export function formatDurationHours(seconds: number): string {
   return `${hrs}h ${mins}m`;
 }
 
+export function formatDecimalHours(seconds: number): string {
+  return `${(Math.max(0, seconds) / 3600).toFixed(2)}h`;
+}
+
+export function formatDateDMY(isoDay: string): string {
+  const parts = isoDay.split("-");
+  if (parts.length !== 3) return isoDay;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+export function formatShortDateDM(isoDay: string): string {
+  const parts = isoDay.split("-");
+  if (parts.length !== 3) return isoDay;
+  return `${parts[2]}/${parts[1]}`;
+}
+
 export function formatDateTime(iso: string): string {
   try {
     return new Date(iso).toLocaleString("en-GB", {

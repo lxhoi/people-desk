@@ -1,8 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo, useState } from "react";
-import { CornerDownRight, Download, MoreHorizontal, Search } from "lucide-react";
+import { Suspense, useMemo, useState } from "react";
+import { Check, CornerDownRight, Download, Lock, MoreHorizontal, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { AppShell } from "@/components/app-shell";
@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
 import {
   Table,
   TableBody,
@@ -31,7 +32,7 @@ import { useAppMutation, useAppState } from "@/lib/queries";
 import { projectSchema, taskSchema } from "@/lib/schemas";
 import { PEOPLE } from "@/lib/seed";
 import type { Project, Task } from "@/lib/types";
-import { formatDurationHours, uid } from "@/lib/utils";
+import { formatDecimalHours, uid } from "@/lib/utils";
 
 const CURRENT_USER = "linh";
 
@@ -45,10 +46,11 @@ function todayKey() {
 const PROJECT_TABS = ["TASKS", "ACCESS", "STATUS", "FORECAST", "NOTE", "SETTINGS"] as const;
 type ProjectTab = (typeof PROJECT_TABS)[number];
 
-export default function ProjectsPage() {
+function ProjectsContent() {
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
+  const [taskPermissionError, setTaskPermissionError] = useState<string | null>(null);
 
   const projectDirectory = useMemo(
     () =>
@@ -93,6 +95,7 @@ export default function ProjectsPage() {
     setSelectedProjectId(project.id);
     setProjectDetailTab("TASKS");
     setSelectedTaskIds(new Set());
+    setTaskPermissionError(null);
     setTaskStatusFilter("all");
     setTaskSearch("");
     setNoteDraft(project.note ?? "");
@@ -245,9 +248,12 @@ export default function ProjectsPage() {
         .map((t) => t.id)
     );
     if (!deletableIds.size) {
-      notify("Cannot delete tasks or sub-tasks created by others.");
+      const msg = "Cannot delete tasks or sub-tasks created by others.";
+      setTaskPermissionError(msg);
+      notify(msg);
       return;
     }
+    setTaskPermissionError(null);
     await mutation.mutateAsync((draft) => {
       for (const t of draft.tasks) {
         if (deletableIds.has(t.id)) t.deleted = true;
@@ -363,7 +369,7 @@ export default function ProjectsPage() {
   };
 
   return (
-    <AppShell>
+    <>
       <div className="grid gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -405,7 +411,12 @@ export default function ProjectsPage() {
             <Button variant="secondary" onClick={applyProjectFilters}>Apply filters</Button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efeafd] px-4 py-3">
-            <p className="text-sm text-[#625878]">{filteredProjects.length} active project{filteredProjects.length === 1 ? "" : "s"}</p>
+            <p className="text-sm text-[#625878]">
+              {filteredProjects.length} active project{filteredProjects.length === 1 ? "" : "s"}{" "}
+              <span className="text-xs text-[#8b81a3]">
+                (Checkboxes export CSV only — single-project delete via menu)
+              </span>
+            </p>
             <div className="flex items-center gap-2">
               {selectedProjectRows.size > 0 ? <span className="text-xs text-[#625878]">{selectedProjectRows.size} selected</span> : null}
               <Button size="sm" variant="secondary" onClick={() => exportProjects(selectedProjectRows.size ? filteredProjects.filter((project) => selectedProjectRows.has(project.id)) : filteredProjects)}><Download className="h-3.5 w-3.5" /> {selectedProjectRows.size ? "Export selected" : "Export"}</Button>
@@ -443,10 +454,10 @@ export default function ProjectsPage() {
                       </button>
                     </TableCell>
                     <TableCell><span className="block">{project.department}</span><span className="text-xs text-[#625878]">Lead: {project.lead}</span></TableCell>
-                    <TableCell className="whitespace-nowrap">{formatDurationHours(metrics.tracked)}</TableCell>
+                    <TableCell className="whitespace-nowrap font-mono">{formatDecimalHours(metrics.tracked)}</TableCell>
                     <TableCell className="whitespace-nowrap"><span className={metrics.invoices.some((invoice) => invoice.status === "Overdue") ? "font-semibold text-[#b42318]" : ""}>{metrics.amount ? new Intl.NumberFormat("en-US", { style: "currency", currency: metrics.currency, maximumFractionDigits: 0 }).format(metrics.amount) : "—"}</span>{metrics.invoices.length ? <span className="block text-xs text-[#625878]">{metrics.invoices.length} invoice{metrics.invoices.length === 1 ? "" : "s"}</span> : null}</TableCell>
                     <TableCell className="min-w-36">
-                      {metrics.progress === null ? <span className="text-[#8a8299]">No estimates</span> : <><span>{metrics.progress}%</span><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#e8e4ee]"><div className={`h-full rounded-full ${metrics.progress > 100 ? "bg-[#e5484d]" : "bg-[#60a561]"}`} style={{ width: `${progressWidth}%` }} /></div><span className="text-xs text-[#8a8299]">{formatDurationHours(metrics.tracked)} / {metrics.estimates}h estimated</span></>}
+                      {metrics.progress === null ? <span className="text-[#8a8299]">No estimates</span> : <><span>{metrics.progress}%</span><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#e8e4ee]"><div className={`h-full rounded-full ${metrics.progress > 100 ? "bg-[#e5484d]" : "bg-[#60a561]"}`} style={{ width: `${progressWidth}%` }} /></div><span className="text-xs text-[#8a8299]">{formatDecimalHours(metrics.tracked)} / {metrics.estimates}h estimated</span></>}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{project.members.length} members</TableCell>
                     <TableCell className="text-right">
@@ -509,7 +520,17 @@ export default function ProjectsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <DialogTitle>{selectedProject.name}</DialogTitle>
                     <Badge variant="default">{selectedProject.department}</Badge>
-                    <Badge variant="default">{selectedProject.health}</Badge>
+                    <Badge
+                      variant={
+                        selectedProject.health === "On track"
+                          ? "success"
+                          : selectedProject.health === "At risk"
+                          ? "danger"
+                          : "warning"
+                      }
+                    >
+                      {selectedProject.health}
+                    </Badge>
                     <Badge variant="default">{selectedProject.phase}</Badge>
                   </div>
                   <DialogDescription>
@@ -518,7 +539,7 @@ export default function ProjectsPage() {
                 </DialogHeader>
 
                 {/* Clockify-style 6 Tabs */}
-                <div className="flex flex-wrap gap-1 border-b border-[#e7e1f7]" role="tablist" aria-label="Project detail sections">
+                <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Project detail sections">
                   {PROJECT_TABS.map((tab) => {
                     const active = projectDetailTab === tab;
                     return (
@@ -527,11 +548,14 @@ export default function ProjectsPage() {
                         type="button"
                         role="tab"
                         aria-selected={active}
-                        onClick={() => setProjectDetailTab(tab)}
-                        className={`rounded-t-lg border border-b-0 px-4 py-2 text-xs font-semibold tracking-wide transition ${
+                        onClick={() => {
+                          setProjectDetailTab(tab);
+                          setTaskPermissionError(null);
+                        }}
+                        className={`rounded-lg border px-4 py-2 text-xs font-bold tracking-wide transition ${
                           active
-                            ? "border-[#e7e1f7] bg-white text-[#613ae5] shadow-[0_1px_0_0_#fff]"
-                            : "border-transparent bg-[#f6f4fb] text-[#625878] hover:bg-[#efeafd] hover:text-[#29213d]"
+                            ? "border-[#613ae5] bg-[#efeaff] text-[#613ae5]"
+                            : "border-[#e7e1f7] bg-[#f6f4fb] text-[#625878] hover:bg-[#efeaff] hover:text-[#29213d]"
                         }`}
                       >
                         {tab}
@@ -542,6 +566,16 @@ export default function ProjectsPage() {
 
                 {/* TAB 1: TASKS */}
                 {projectDetailTab === "TASKS" ? (
+                  <div className="grid gap-3">
+                    {taskPermissionError ? (
+                      <div
+                        role="alert"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f1c4cc] bg-[#fff5f6] px-4 py-2.5 text-sm text-[#9f2338]"
+                      >
+                        <span className="font-semibold">Error: {taskPermissionError}</span>
+                        <Badge variant="danger">403 PERMISSION RULE</Badge>
+                      </div>
+                    ) : null}
                   <div className="overflow-hidden rounded-xl border border-[#e7e1f7]">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efeafd] px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
@@ -612,6 +646,7 @@ export default function ProjectsPage() {
                               );
                             })()}
                           </TableHead>
+                          <TableHead>Access</TableHead>
                           <TableHead>Task</TableHead>
                           <TableHead>Owner</TableHead>
                           <TableHead>Priority</TableHead>
@@ -640,7 +675,11 @@ export default function ProjectsPage() {
                                 }
                                 checked={selectedTaskIds.has(task.id)}
                                 onChange={() => {
-                                  if (!canDeleteTask) return;
+                                  if (!canDeleteTask) {
+                                    setTaskPermissionError("Cannot delete tasks or sub-tasks created by others.");
+                                    return;
+                                  }
+                                  setTaskPermissionError(null);
                                   setSelectedTaskIds((prev) => {
                                     const next = new Set(prev);
                                     if (next.has(task.id)) next.delete(task.id);
@@ -650,6 +689,30 @@ export default function ProjectsPage() {
                                 }}
                                 className="h-4 w-4 accent-[#613ae5] disabled:cursor-not-allowed disabled:opacity-40"
                               />
+                            </TableCell>
+                            <TableCell>
+                              {canDeleteTask ? (
+                                <Badge variant="default" className="gap-1">
+                                  <Check className="h-3 w-3" />
+                                  Own
+                                </Badge>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const msg = "Cannot delete tasks or sub-tasks created by others.";
+                                    setTaskPermissionError(msg);
+                                    notify(msg);
+                                  }}
+                                  className="cursor-pointer"
+                                  title="Cannot delete tasks or sub-tasks created by others"
+                                >
+                                  <Badge variant="muted" className="gap-1">
+                                    <Lock className="h-3 w-3" />
+                                    Locked
+                                  </Badge>
+                                </button>
+                              )}
                             </TableCell>
                             <TableCell>
                               <div
@@ -717,13 +780,14 @@ export default function ProjectsPage() {
                         })}
                         {visibleTasks.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={7} className="py-8 text-center text-sm text-[#625878]">
+                            <TableCell colSpan={8} className="py-8 text-center text-sm text-[#625878]">
                               No tasks match this filter.
                             </TableCell>
                           </TableRow>
                         ) : null}
                       </TableBody>
                     </Table>
+                  </div>
                   </div>
                 ) : null}
 
@@ -831,7 +895,7 @@ export default function ProjectsPage() {
                       <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
                         <p className="text-xs font-medium text-[#625878]">Tracked</p>
                         <p className="mt-1 text-2xl font-bold text-[#29213d]">
-                          {formatDurationHours(trackedSeconds)}
+                          {formatDecimalHours(trackedSeconds)}
                         </p>
                       </div>
                       <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
@@ -878,7 +942,7 @@ export default function ProjectsPage() {
                             return (
                               <TableRow key={task.id}>
                                 <TableCell className="font-medium text-[#29213d]">{task.name}</TableCell>
-                                <TableCell>{formatDurationHours(secs)}</TableCell>
+                                <TableCell className="font-mono">{formatDecimalHours(secs)}</TableCell>
                                 <TableCell>{task.estimate}h</TableCell>
                                 <TableCell className="min-w-40">
                                   <div className="flex items-center gap-2">
@@ -1144,14 +1208,14 @@ export default function ProjectsPage() {
               </DialogTitle>
             </DialogHeader>
             <Field label="Project name" error={projectForm.formState.errors.name?.message}>
-              <Input {...projectForm.register("name")} />
+              <Input invalid={Boolean(projectForm.formState.errors.name)} {...projectForm.register("name")} />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Department" error={projectForm.formState.errors.department?.message}>
-                <Input {...projectForm.register("department")} />
+                <Input invalid={Boolean(projectForm.formState.errors.department)} {...projectForm.register("department")} />
               </Field>
               <Field label="Lead" error={projectForm.formState.errors.lead?.message}>
-                <Input {...projectForm.register("lead")} />
+                <Input invalid={Boolean(projectForm.formState.errors.lead)} {...projectForm.register("lead")} />
               </Field>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -1163,11 +1227,11 @@ export default function ProjectsPage() {
                 </Select>
               </Field>
               <Field label="Phase" error={projectForm.formState.errors.phase?.message}>
-                <Input {...projectForm.register("phase")} />
+                <Input invalid={Boolean(projectForm.formState.errors.phase)} {...projectForm.register("phase")} />
               </Field>
             </div>
             <Field label="Description" error={projectForm.formState.errors.description?.message}>
-              <Textarea rows={3} {...projectForm.register("description")} />
+              <Textarea rows={3} invalid={Boolean(projectForm.formState.errors.description)} {...projectForm.register("description")} />
             </Field>
             <DialogFooter>
               <Button
@@ -1197,6 +1261,16 @@ export default function ProjectsPage() {
                 : `Are you sure you want to delete ${confirmDeleteProject?.name}?`}
             </DialogDescription>
           </DialogHeader>
+          {deleteProjectTaskCount > 0 ? (
+            <div className="rounded-xl border border-[#f1c4cc] bg-[#fff5f6] px-4 py-3 text-xs font-semibold text-[#9f2338]">
+              Cascade impact: {deleteProjectTaskCount} active task(s)/sub-task(s) under “
+              {confirmDeleteProject?.name}” will be soft-deleted together.
+            </div>
+          ) : (
+            <div className="rounded-xl border border-[#dfd8f7] bg-[#faf8ff] px-4 py-3 text-xs font-medium text-[#625878]">
+              0 task(s)/sub-task(s) under this project · Single-project delete only (no bulk project delete).
+            </div>
+          )}
           <DialogFooter>
             <Button variant="secondary" onClick={() => setConfirmDeleteProject(null)}>
               Cancel and return to Project List
@@ -1216,7 +1290,7 @@ export default function ProjectsPage() {
               <DialogTitle>{editingTask ? "Edit task" : "New task / sub-task"}</DialogTitle>
             </DialogHeader>
             <Field label="Task name" error={taskForm.formState.errors.name?.message as string}>
-              <Input {...taskForm.register("name")} />
+              <Input invalid={Boolean(taskForm.formState.errors.name)} {...taskForm.register("name")} />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Type">
@@ -1266,6 +1340,16 @@ export default function ProjectsPage() {
           </form>
         </DialogContent>
       </Dialog>
+    </>
+  );
+}
+
+export default function ProjectsPage() {
+  return (
+    <AppShell>
+      <Suspense fallback={<PageLoadingSkeleton label="Loading projects..." />}>
+        <ProjectsContent />
+      </Suspense>
     </AppShell>
   );
 }
