@@ -1,4 +1,5 @@
-"use client";
+280
+  "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check } from "lucide-react";
@@ -276,7 +277,7 @@ function TimeTrackingContent() {
     [projectTasks]
   );
 
-  const manualForm = useForm<z.infer<typeof manualTimeEntrySchema>>({
+  const manualForm = useForm<z.input<typeof manualTimeEntrySchema>, any, z.output<typeof manualTimeEntrySchema>>({
     resolver: zodResolver(manualTimeEntrySchema),
     defaultValues: {
       project: selectedProject,
@@ -775,7 +776,7 @@ function TimeTrackingContent() {
   const watchedManualTask = manualForm.watch("task");
   const watchedManualDay = manualForm.watch("day");
   const watchedManualRecurrence = (manualForm.watch("recurrence") || "none") as RecurrenceOption;
-  const watchedRecurrenceInterval = manualForm.watch("recurrenceInterval") ?? 1;
+  const watchedRecurrenceInterval = Number(manualForm.watch("recurrenceInterval") ?? 1);
   const watchedSkipNonWorkingDays = manualForm.watch("skipNonWorkingDays") ?? false;
   const watchedRecurrenceUntil = manualForm.watch("recurrenceUntil") || "";
   const manualStart = manualForm.watch("startTime");
