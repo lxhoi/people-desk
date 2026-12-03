@@ -200,6 +200,8 @@ function TimeTrackingContent() {
     recurrence?: RecurrenceOption;
     recurrenceDays?: number[];
     recurrenceUntil?: string;
+    recurrenceInterval?: number;
+    skipNonWorkingDays?: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -213,6 +215,12 @@ function TimeTrackingContent() {
       setRecurringProject(assignedProjects[0].id);
     }
   }, [assignedProjects, recurringProject]);
+
+  useEffect(() => {
+    if (!statusFeedback) return;
+    const timeout = window.setTimeout(() => setStatusFeedback(null), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [statusFeedback]);
 
   useEffect(() => {
     const timer = state.activeTimer;
@@ -278,7 +286,9 @@ function TimeTrackingContent() {
       endTime: "12:00",
       notes: "",
       recurrence: "none",
-      recurrenceUntil: addLocalDays(today, 28),
+      recurrenceUntil: "",
+      recurrenceInterval: 1,
+      skipNonWorkingDays: false,
     },
   });
 
@@ -309,7 +319,9 @@ function TimeTrackingContent() {
       endTime,
       notes: "",
       recurrence: "none",
-      recurrenceUntil: addLocalDays(day, 28),
+      recurrenceUntil: "",
+      recurrenceInterval: 1,
+      skipNonWorkingDays: false,
     });
     setManualOpen(true);
   };
@@ -330,7 +342,9 @@ function TimeTrackingContent() {
       endTime: entry.endTime,
       notes: entry.notes ?? "",
       recurrence: entry.recurrence ?? "none",
-      recurrenceUntil: entry.recurrenceUntil ?? addLocalDays(entry.day, 28),
+      recurrenceUntil: entry.recurrenceUntil ?? "",
+      recurrenceInterval: entry.recurrenceInterval ?? 1,
+      skipNonWorkingDays: entry.skipNonWorkingDays ?? false,
     });
     setManualOpen(true);
   };
@@ -508,11 +522,14 @@ function TimeTrackingContent() {
     recurrence?: RecurrenceOption;
     recurrenceDays?: number[];
     recurrenceUntil?: string;
+    recurrenceInterval?: number;
+    skipNonWorkingDays?: boolean;
   }) => {
     const recurrence = payload.recurrence ?? "none";
-    const recurrenceUntil =
-      recurrence !== "none" ? payload.recurrenceUntil || addLocalDays(payload.day, 28) : undefined;
+    const recurrenceUntil = recurrence !== "none" ? payload.recurrenceUntil || undefined : undefined;
     const recurrenceDays = recurrence === "custom" ? payload.recurrenceDays : undefined;
+    const recurrenceInterval = recurrence !== "none" ? payload.recurrenceInterval ?? 1 : undefined;
+    const skipNonWorkingDays = recurrence !== "none" ? payload.skipNonWorkingDays ?? false : undefined;
 
     await mutation.mutateAsync((draft) => {
       const existing = editingEntryId
@@ -530,6 +547,8 @@ function TimeTrackingContent() {
           recurrence,
           recurrenceDays,
           recurrenceUntil,
+          recurrenceInterval,
+          skipNonWorkingDays,
         });
       } else {
         draft.entries.unshift({
@@ -546,11 +565,14 @@ function TimeTrackingContent() {
           recurrence,
           recurrenceDays,
           recurrenceUntil,
+          recurrenceInterval,
+          skipNonWorkingDays,
         });
       }
 
       if (recurrence !== "none" && recurrenceUntil) {
         const baseWeekday = new Date(`${payload.day}T12:00:00`).getDay();
+        const baseDate = new Date(`${payload.day}T12:00:00`);
         const allowedWeekdays =
           recurrence === "daily"
             ? [0, 1, 2, 3, 4, 5, 6]
@@ -560,7 +582,16 @@ function TimeTrackingContent() {
             ? recurrenceDays
             : [baseWeekday];
         for (let occ = addLocalDays(payload.day, 1); occ <= recurrenceUntil; occ = addLocalDays(occ, 1)) {
-          if (!allowedWeekdays.includes(new Date(`${occ}T12:00:00`).getDay())) continue;
+          const occurrenceDate = new Date(`${occ}T12:00:00`);
+          const dayOffset = Math.round((occurrenceDate.getTime() - baseDate.getTime()) / 86400000);
+          const interval = recurrenceInterval ?? 1;
+          const isScheduled =
+            recurrence === "daily"
+              ? dayOffset % interval === 0
+              : Math.floor(dayOffset / 7) % interval === 0 &&
+                allowedWeekdays.includes(occurrenceDate.getDay());
+          if (!isScheduled) continue;
+          if (skipNonWorkingDays && [0, 6].includes(occurrenceDate.getDay())) continue;
           const week = weekStartKey(occ);
           if (
             !draft.timesheetRows.some(
@@ -604,8 +635,9 @@ function TimeTrackingContent() {
     const projectedTotal = existingDaySeconds + secs;
     const recurrence = (values.recurrence ?? "none") as RecurrenceOption;
     const recurrenceDays = recurrence === "custom" ? manualRecurrenceDays : undefined;
-    const recurrenceUntil =
-      recurrence !== "none" ? values.recurrenceUntil || addLocalDays(values.day, 28) : undefined;
+    const recurrenceUntil = recurrence !== "none" ? values.recurrenceUntil || undefined : undefined;
+    const recurrenceInterval = recurrence !== "none" ? values.recurrenceInterval ?? 1 : undefined;
+    const skipNonWorkingDays = recurrence !== "none" ? values.skipNonWorkingDays ?? false : undefined;
 
     if (projectedTotal > TARGET_SECONDS) {
       setManualOpen(false);
@@ -623,6 +655,8 @@ function TimeTrackingContent() {
         recurrence,
         recurrenceDays,
         recurrenceUntil,
+        recurrenceInterval,
+        skipNonWorkingDays,
       });
       return;
     }
@@ -639,6 +673,8 @@ function TimeTrackingContent() {
       recurrence,
       recurrenceDays,
       recurrenceUntil,
+      recurrenceInterval,
+      skipNonWorkingDays,
     });
   };
 
@@ -739,6 +775,9 @@ function TimeTrackingContent() {
   const watchedManualTask = manualForm.watch("task");
   const watchedManualDay = manualForm.watch("day");
   const watchedManualRecurrence = (manualForm.watch("recurrence") || "none") as RecurrenceOption;
+  const watchedRecurrenceInterval = manualForm.watch("recurrenceInterval") ?? 1;
+  const watchedSkipNonWorkingDays = manualForm.watch("skipNonWorkingDays") ?? false;
+  const watchedRecurrenceUntil = manualForm.watch("recurrenceUntil") || "";
   const manualStart = manualForm.watch("startTime");
   const manualEnd = manualForm.watch("endTime");
   const manualPreviewSecs = secondsBetweenTimes(manualStart || "", manualEnd || "");
@@ -873,27 +912,27 @@ function TimeTrackingContent() {
                   >
                     ›
                   </Button>
+                  {!isCurrentPeriod ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setSelectedDay(today);
+                        if (period === "month") {
+                          setCalendarRange({
+                            from: `${today.slice(0, 7)}-01`,
+                            to: monthEndKey(today),
+                          });
+                        }
+                      }}
+                    >
+                      Return to today
+                    </Button>
+                  ) : null}
                 </div>
                 <span className="px-2 text-xs font-medium text-[#625878]">
                   Last saved at {lastSavedLabel}
                 </span>
-                {!isCurrentPeriod ? (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setSelectedDay(today);
-                      if (period === "month") {
-                        setCalendarRange({
-                          from: `${today.slice(0, 7)}-01`,
-                          to: monthEndKey(today),
-                        });
-                      }
-                    }}
-                  >
-                    Return to today
-                  </Button>
-                ) : null}
                 {period === "month" ? (
                   <Button size="sm" variant="secondary" onClick={() => setCalendarOpen(true)}>
                     <GoogleCalendarIcon /> Connect to Calendar
@@ -1044,9 +1083,9 @@ function TimeTrackingContent() {
                 })}
               </div>
             </Field>
-            <Field label="Repeat through">
+            <Field label="End date">
               <Input
-                aria-label="Repeat through"
+                aria-label="End date"
                 type="date"
                 min={selectedDay}
                 value={recurringUntil}
@@ -1227,75 +1266,146 @@ function TimeTrackingContent() {
                 />
               </Field>
             </div>
-            <Field label="Recurring">
-              <Select
-                aria-label="Recurring"
-                value={watchedManualRecurrence}
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#29213d]">
+              <input
+                type="checkbox"
+                checked={watchedManualRecurrence !== "none"}
                 onChange={(event) => {
-                  const nextRec = event.target.value as RecurrenceOption;
-                  manualForm.setValue("recurrence", nextRec);
-                  if (nextRec === "custom" && !manualRecurrenceDays.length) {
-                    const baseDay = watchedManualDay || selectedDay;
-                    setManualRecurrenceDays([new Date(`${baseDay}T12:00:00`).getDay()]);
-                  }
+                  const next = event.target.checked ? "daily" : "none";
+                  manualForm.setValue("recurrence", next);
+                  if (event.target.checked) manualForm.setValue("recurrenceInterval", 1);
                 }}
-              >
-                <option value="none">Doesn&apos;t repeat</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="custom">Custom...</option>
-              </Select>
-            </Field>
-            {watchedManualRecurrence === "custom" ? (
-              <Field label="Repeat on weekdays">
-                <div className="flex flex-wrap gap-2">
-                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, day) => {
-                    const checked = manualRecurrenceDays.includes(day);
-                    return (
-                      <label
-                        key={label}
-                        className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                          checked
-                            ? "border-[#613ae5] bg-[#efeaff] text-[#613ae5]"
-                            : "border-[#dfd8f7] bg-white text-[#29213d] hover:bg-[#faf8ff]"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          className="sr-only"
-                          checked={checked}
-                          onChange={(event) =>
-                            setManualRecurrenceDays((current) =>
-                              event.target.checked
-                                ? [...current, day].sort()
-                                : current.filter((item) => item !== day)
-                            )
-                          }
-                        />
-                        <span
-                          className={`grid h-3.5 w-3.5 place-items-center rounded-[4px] border ${
-                            checked
-                              ? "border-[#613ae5] bg-[#613ae5] text-white"
-                              : "border-[#dfd8f7] bg-white"
-                          }`}
-                        >
-                          {checked ? <Check className="h-2.5 w-2.5" /> : null}
-                        </span>
-                        {label}
-                      </label>
-                    );
-                  })}
-                </div>
-              </Field>
-            ) : null}
+                className="h-4 w-4 accent-[#613ae5]"
+              />
+              Repeat this entry
+            </label>
             {watchedManualRecurrence !== "none" ? (
-              <Field label="Repeat through">
-                <Input
-                  type="date"
-                  min={watchedManualDay || selectedDay}
-                  {...manualForm.register("recurrenceUntil")}
-                />
-              </Field>
+              <section className="grid gap-3 rounded-xl border border-[#eee8dc] bg-[#fcf9f5] p-3.5">
+                <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#29213d]">
+                  <span>Every</span>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={52}
+                    aria-label="Repeat interval"
+                    className="w-20"
+                    value={watchedRecurrenceInterval}
+                    onChange={(event) =>
+                      manualForm.setValue(
+                        "recurrenceInterval",
+                        Math.max(1, Math.min(52, Number(event.target.value) || 1))
+                      )
+                    }
+                  />
+                  <Select
+                    aria-label="Repeat unit"
+                    value={
+                      watchedManualRecurrence === "weekly" || watchedManualRecurrence === "custom"
+                        ? "week"
+                        : "day"
+                    }
+                    className="w-36"
+                    onChange={(event) => {
+                      const nextUnit = event.target.value;
+                      manualForm.setValue("recurrence", nextUnit === "week" ? "weekly" : "daily");
+                      if (nextUnit === "week" && !manualRecurrenceDays.length) {
+                        const baseDay = watchedManualDay || selectedDay;
+                        setManualRecurrenceDays([new Date(`${baseDay}T12:00:00`).getDay()]);
+                      }
+                    }}
+                  >
+                    <option value="day">day(s)</option>
+                    <option value="week">week(s)</option>
+                  </Select>
+                </div>
+                {(watchedManualRecurrence === "weekly" || watchedManualRecurrence === "custom") ? (
+                  <div className="grid gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="w-fit"
+                      onClick={() => {
+                        if (watchedManualRecurrence === "custom") {
+                          manualForm.setValue("recurrence", "weekly");
+                        } else {
+                          manualForm.setValue("recurrence", "custom");
+                          if (!manualRecurrenceDays.length) {
+                            const baseDay = watchedManualDay || selectedDay;
+                            setManualRecurrenceDays([new Date(`${baseDay}T12:00:00`).getDay()]);
+                          }
+                        }
+                      }}
+                    >
+                      {watchedManualRecurrence === "custom" ? "Use start weekday" : "Choose weekdays"}
+                    </Button>
+                    {watchedManualRecurrence === "custom" ? (
+                      <div className="flex flex-wrap gap-2">
+                        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, day) => {
+                          const checked = manualRecurrenceDays.includes(day);
+                          return (
+                            <label
+                              key={label}
+                              className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                                checked
+                                  ? "border-[#613ae5] bg-[#efeaff] text-[#613ae5]"
+                                  : "border-[#dfd8f7] bg-white text-[#29213d] hover:bg-[#faf8ff]"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="sr-only"
+                                checked={checked}
+                                onChange={(event) =>
+                                  setManualRecurrenceDays((current) =>
+                                    event.target.checked
+                                      ? [...current, day].sort()
+                                      : current.filter((item) => item !== day)
+                                  )
+                                }
+                              />
+                              {label}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+                <div className="grid gap-3 sm:grid-cols-[minmax(180px,1fr)_auto] sm:items-end">
+                  <Field label="End date (optional)">
+                    <Input
+                      aria-label="End date (optional)"
+                      type="date"
+                      min={watchedManualDay || selectedDay}
+                      value={watchedRecurrenceUntil}
+                      onChange={(event) =>
+                        manualForm.setValue("recurrenceUntil", event.target.value)
+                      }
+                    />
+                  </Field>
+                  <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm font-medium text-[#29213d]">
+                    <input
+                      type="checkbox"
+                      checked={watchedSkipNonWorkingDays}
+                      onChange={(event) =>
+                        manualForm.setValue("skipNonWorkingDays", event.target.checked)
+                      }
+                      className="h-4 w-4 accent-[#f97316]"
+                    />
+                    Skip non-working days
+                  </label>
+                </div>
+                <div className="rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 py-2.5 text-xs text-[#1e3a8a]">
+                  <p className="font-semibold">
+                    Repeats every {watchedRecurrenceInterval} {watchedManualRecurrence === "daily" ? "day(s)" : "week(s)"}, starting {formatDateDMY(watchedManualDay || selectedDay)} — {watchedRecurrenceUntil ? formatDateDMY(watchedRecurrenceUntil) : "no end date"}
+                    {watchedSkipNonWorkingDays ? ", skipping non-working days" : ""}.
+                  </p>
+                  <p className="mt-2 border-t border-[#bfdbfe] pt-2">
+                    Planned rows are created for matching days through the selected end date.
+                  </p>
+                </div>
+              </section>
             ) : null}
             <DialogFooter>
               <Button
@@ -1348,7 +1458,9 @@ function TimeTrackingContent() {
                   endTime: copy.endTime,
                   notes: copy.notes ?? "",
                   recurrence: copy.recurrence ?? "none",
-                  recurrenceUntil: copy.recurrenceUntil ?? addLocalDays(copy.day, 28),
+                  recurrenceUntil: copy.recurrenceUntil ?? "",
+                  recurrenceInterval: copy.recurrenceInterval ?? 1,
+                  skipNonWorkingDays: copy.skipNonWorkingDays ?? false,
                 });
                 setManualOpen(true);
               }}

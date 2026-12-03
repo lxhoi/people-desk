@@ -162,6 +162,8 @@ export interface TimeEntry {
   recurrence?: RecurrenceOption;
   recurrenceDays?: number[];
   recurrenceUntil?: string;
+  recurrenceInterval?: number;
+  skipNonWorkingDays?: boolean;
 }
 
 export interface TimesheetRow {

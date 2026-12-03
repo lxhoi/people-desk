@@ -2,10 +2,12 @@
 
 import { Calendar, Info, MoreVertical, Pencil, Play, Repeat2, Square, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Select } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,19 +59,40 @@ function TaskInfoTooltip({
   entry?: TimeEntry;
 }) {
   const descriptionText = entry?.notes || task?.description || project?.description || project?.note;
+  const [tooltipPosition, setTooltipPosition] = useState<{ left: number; top: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const hideTooltipTimer = useRef<number | undefined>(undefined);
+  const showTooltip = () => {
+    window.clearTimeout(hideTooltipTimer.current);
+    const bounds = triggerRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+    setTooltipPosition({
+      left: Math.max(8, Math.min(bounds.left, window.innerWidth - 296)),
+      top: Math.max(8, Math.min(bounds.bottom + 6, window.innerHeight - 300)),
+    });
+  };
   return (
-    <span className="group/tip relative inline-flex items-center">
+    <span className="relative inline-flex items-center">
       <button
+        ref={triggerRef}
         type="button"
         aria-label={`Task info for ${task?.name ?? entry?.task ?? "task"}`}
+        onMouseEnter={showTooltip}
+        onFocus={showTooltip}
+        onMouseLeave={() => {
+          hideTooltipTimer.current = window.setTimeout(() => setTooltipPosition(null), 1800);
+        }}
+        onBlur={() => setTooltipPosition(null)}
         className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[#8b81a3] transition-colors hover:bg-[#efeaff] hover:text-[#512ed0] focus-visible:bg-[#efeaff] focus-visible:text-[#512ed0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"
       >
         <Info className="h-3.5 w-3.5" />
       </button>
-      <div
-        role="tooltip"
-        className="pointer-events-none invisible absolute bottom-full left-0 z-40 mb-1.5 w-72 rounded-xl border border-[#e7e1f7] bg-white p-3.5 text-left text-xs font-normal text-[#29213d] opacity-0 shadow-xl transition-opacity group-hover/tip:pointer-events-auto group-hover/tip:visible group-hover/tip:opacity-100 group-focus-within/tip:pointer-events-auto group-focus-within/tip:visible group-focus-within/tip:opacity-100"
-      >
+      {tooltipPosition && typeof document !== "undefined" ? createPortal(
+        <div
+          role="tooltip"
+          style={{ left: tooltipPosition.left, top: tooltipPosition.top }}
+          className="pointer-events-none fixed z-[100] w-72 rounded-xl border border-[#e7e1f7] bg-white p-3.5 text-left text-xs font-normal text-[#29213d] shadow-xl"
+        >
         <p className="font-bold text-[#29213d]">{task?.name ?? entry?.task ?? "Task"}</p>
         <p className="mt-0.5 text-[11px] font-medium text-[#625878]">
           {project?.name ?? entry?.project ?? "Unknown project"}
@@ -92,6 +115,27 @@ function TaskInfoTooltip({
             {task?.description || project?.description || project?.note || descriptionText || "No description provided."}
           </p>
         </div>
+
+        {project ? (
+          <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-[#eeebf4] pt-2 text-[11px]">
+            <div>
+              <dt className="text-[#8b81a3]">Department</dt>
+              <dd className="font-semibold text-[#29213d]">{project.department}</dd>
+            </div>
+            <div>
+              <dt className="text-[#8b81a3]">Project manager</dt>
+              <dd className="font-semibold text-[#29213d]">{project.lead}</dd>
+            </div>
+            <div>
+              <dt className="text-[#8b81a3]">Health</dt>
+              <dd className="font-semibold text-[#29213d]">{project.health}</dd>
+            </div>
+            <div>
+              <dt className="text-[#8b81a3]">Phase</dt>
+              <dd className="font-semibold text-[#29213d]">{project.phase}</dd>
+            </div>
+          </dl>
+        ) : null}
 
         {task ? (
           <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-[#eeebf4] pt-2 text-[11px]">
@@ -133,7 +177,9 @@ function TaskInfoTooltip({
             ) : null}
           </dl>
         ) : null}
-      </div>
+        </div>,
+        document.body
+      ) : null}
     </span>
   );
 }
@@ -220,8 +266,8 @@ export function TimesheetView({
     if (!entry) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
-    const startMinutes = Math.floor((ratio * 24 * 60) / 5) * 5;
-    const endMinutes = Math.min(23 * 60 + 59, startMinutes + Math.max(1, Math.round(entry.seconds / 60)));
+    const startMinutes = Math.floor((ratio * 24 * 60) / 15) * 15;
+    const endMinutes = Math.min(23 * 60 + 59, startMinutes + Math.max(15, Math.round(entry.seconds / 60)));
     const startTime = timeFromMinutes(startMinutes);
     const endTime = timeFromMinutes(endMinutes);
     onMoveEntry(entry, day, startTime, endTime);
@@ -255,8 +301,8 @@ export function TimesheetView({
     const selection = dragStartRef.current;
     if (!selection || selection.day !== day) return;
     const end = minuteAtPointer(event);
-    const startMinute = Math.floor(Math.min(selection.minutes, end) / 5) * 5;
-    const endMinute = Math.max(startMinute + 5, Math.ceil(Math.max(selection.minutes, end) / 5) * 5);
+    const startMinute = Math.floor(Math.min(selection.minutes, end) / 15) * 15;
+    const endMinute = Math.max(startMinute + 15, Math.ceil(Math.max(selection.minutes, end) / 15) * 15);
     dragStartRef.current = null;
     setCalendarSelection(null);
     if (endMinute - startMinute < 15) return;
@@ -553,8 +599,9 @@ export function TimesheetView({
                     return (
                       <tr key={`${project}:${task}`} className="border-b border-[#eeebf4]">
                         <th className="min-w-48 px-4 py-3.5 text-left">
-                          <span className="block font-semibold text-[#29213d]">
+                          <span className="flex items-center gap-1.5 font-semibold text-[#29213d]">
                             {projectNames.get(project) ?? project}
+                            <TaskInfoTooltip task={taskInfo} project={projectMap.get(project)} />
                           </span>
                           <span className="text-xs font-normal text-[#625878]">
                             {taskInfo?.name ?? task}
@@ -613,7 +660,7 @@ export function TimesheetView({
                     <th className="px-4 py-3 text-left text-xs text-[#625878]">Daily total</th>
                     {days.map((day) => (
                       <td key={day} className="px-2 py-3 text-center">
-                        <span className="inline-block min-w-14 rounded-md border border-[#dfd8f7] bg-white px-3 py-1.5 text-center font-mono text-xs text-[#29213d]">
+                        <span className="font-mono text-xs text-[#29213d]">
                           {duration(
                             weekEntries
                               .filter((entry) => entry.day === day)
@@ -623,7 +670,7 @@ export function TimesheetView({
                       </td>
                     ))}
                     <td className="px-3 py-3 text-right">
-                      <span className="inline-block min-w-14 rounded-md border border-[#dfd8f7] bg-[#efeaff] px-3 py-1.5 text-center font-mono text-xs font-bold text-[#4c2cc7]">
+                      <span className="font-mono text-xs font-bold text-[#4c2cc7]">
                         {duration(weekTotal)}
                       </span>
                     </td>
@@ -651,23 +698,18 @@ export function TimesheetView({
         {period === "month" ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e7e1f7] bg-[#faf8ff] px-3 py-2">
-              <div className="inline-flex rounded-lg bg-[#f0edf8] p-1" role="group" aria-label="Calendar range">
-                {([
-                  ["day", "Day view"],
-                  ["five-day", "5-day view"],
-                  ["week", "Week view"],
-                ] as const).map(([value, label]) => (
-                  <Button
-                    key={value}
-                    size="sm"
-                    variant={calendarView === value ? "default" : "ghost"}
-                    aria-pressed={calendarView === value}
-                    onClick={() => setCalendarView(value)}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
+              <Select
+                aria-label="Calendar range"
+                value={calendarView}
+                onChange={(event) =>
+                  setCalendarView(event.target.value as "day" | "five-day" | "week")
+                }
+                className="w-36"
+              >
+                <option value="day">Day view</option>
+                <option value="five-day">5-day view</option>
+                <option value="week">Week view</option>
+              </Select>
               <span className="text-xs text-[#625878]">Drag on the calendar to select a time range.</span>
             </div>
             <div
@@ -790,7 +832,13 @@ export function TimesheetView({
                               event.dataTransfer.setData("text/plain", entry.id);
                             }}
                             onClick={() => onEditEntry(entry)}
-                            title={`${project?.name ?? entry.project} · ${task?.name ?? entry.task} · ${duration(entry.seconds)}. Drag to move this time entry.`}
+                            title={[
+                              `${project?.name ?? entry.project} · ${task?.name ?? entry.task} · ${duration(entry.seconds)}`,
+                              project ? `${project.department} · Project manager: ${project.lead}` : "",
+                              project ? `${project.health} · ${project.phase}` : "",
+                              project?.description ?? "",
+                              "Drag to move this time entry.",
+                            ].filter(Boolean).join("\n")}
                             className={`absolute z-10 overflow-hidden rounded-md border border-[#c2410c] bg-[#f97316] text-left leading-tight text-white shadow-sm hover:bg-[#ea580c] ${
                               laneCount > 1 ? "px-0.5 py-1 text-[9px]" : "px-2 py-1 text-[11px]"
                             }`}

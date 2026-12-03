@@ -78,10 +78,16 @@ export const manualTimeEntrySchema = z
     notes: z.string().trim().optional(),
     recurrence: z.enum(["none", "daily", "weekly", "custom"]).optional(),
     recurrenceUntil: z.string().trim().optional(),
+    recurrenceInterval: z.coerce.number().int().min(1).max(52).optional(),
+    skipNonWorkingDays: z.boolean().optional(),
   })
   .refine((data) => data.endTime > data.startTime, {
     message: "End time must be after start time",
     path: ["endTime"],
+  })
+  .refine((data) => !data.recurrenceUntil || data.recurrenceUntil >= data.day, {
+    message: "End date must be on or after the start date",
+    path: ["recurrenceUntil"],
   });
 
 export const leaveRequestSchema = z

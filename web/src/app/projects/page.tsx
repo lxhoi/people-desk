@@ -120,15 +120,17 @@ function ProjectsContent() {
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
-  const [projectSearch, setProjectSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("all");
   const [healthFilter, setHealthFilter] = useState("all");
   const [billingFilter, setBillingFilter] = useState("all");
+  const [clientFilter, setClientFilter] = useState("all");
+  const [managerFilter, setManagerFilter] = useState("all");
   const [appliedFilters, setAppliedFilters] = useState({
-    search: "",
     department: "all",
     health: "all",
     billing: "all",
+    client: "all",
+    manager: "all",
   });
   const [sort, setSort] = useState<{ key: "name" | "tracked" | "amount" | "progress"; direction: "asc" | "desc" }>({
     key: "name",
@@ -310,17 +312,25 @@ function ProjectsContent() {
     );
   }, [projectDirectory, state.entries, state.invoices, state.tasks]);
 
+  const clientOptions = [...new Set(
+    activeProjects.flatMap((project) =>
+      (projectMetrics.get(project.id)?.invoices ?? []).map((invoice) => invoice.recipient)
+    )
+  )].sort();
+  const managerOptions = [...new Set(activeProjects.map((project) => project.lead))].sort();
+
   const filteredProjects = useMemo(() => {
     const filtered = projectDirectory.filter((project) => {
       const metrics = projectMetrics.get(project.id);
-      const query = appliedFilters.search.trim().toLowerCase();
       if (!metrics) return false;
       if (project.deleted) return false;
-      if (query && !`${project.name} ${project.description} ${project.lead}`.toLowerCase().includes(query)) return false;
       if (appliedFilters.department !== "all" && project.department !== appliedFilters.department) return false;
       if (appliedFilters.health !== "all" && project.health !== appliedFilters.health) return false;
       if (appliedFilters.billing === "invoiced" && !metrics.invoices.length) return false;
       if (appliedFilters.billing === "not-invoiced" && metrics.invoices.length) return false;
+      if (appliedFilters.client === "__unassigned__" && metrics.invoices.some((invoice) => invoice.recipient.trim())) return false;
+      if (appliedFilters.client !== "all" && appliedFilters.client !== "__unassigned__" && !metrics.invoices.some((invoice) => invoice.recipient === appliedFilters.client)) return false;
+      if (appliedFilters.manager !== "all" && project.lead !== appliedFilters.manager) return false;
       return true;
     });
     return filtered.sort((a, b) => {
@@ -336,10 +346,11 @@ function ProjectsContent() {
 
   const applyProjectFilters = () => {
     setAppliedFilters({
-      search: projectSearch,
       department: departmentFilter,
       health: healthFilter,
       billing: billingFilter,
+      client: clientFilter,
+      manager: managerFilter,
     });
     setSelectedProjectRows(new Set());
   };
@@ -375,11 +386,8 @@ function ProjectsContent() {
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#6c5baa]">Workspace</p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">
-              Projects & tasks
+              Projects
             </h1>
-            <p className="mt-1 text-sm text-[#625878]">
-              Select a project to manage tasks, sub-tasks, and review project hours.
-            </p>
           </div>
           {canManageProjects ? (
             <Button onClick={() => openProjectModal()}>New project</Button>
@@ -404,10 +412,15 @@ function ProjectsContent() {
               <option value="invoiced">Invoiced</option>
               <option value="not-invoiced">Not invoiced</option>
             </Select>
-            <div className="relative min-w-52 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a8299]" />
-              <Input aria-label="Find project by name" placeholder="Find by name or lead" value={projectSearch} onChange={(event) => setProjectSearch(event.target.value)} onKeyDown={(event) => event.key === "Enter" && applyProjectFilters()} className="pl-9" />
-            </div>
+            <Select aria-label="Filter by client" value={clientFilter} onChange={(event) => setClientFilter(event.target.value)} className="w-40">
+              <option value="all">All clients</option>
+              {clientOptions.map((client) => <option key={client} value={client}>{client}</option>)}
+              {activeProjects.some((project) => !(projectMetrics.get(project.id)?.invoices.length)) ? <option value="__unassigned__">No billed client</option> : null}
+            </Select>
+            <Select aria-label="Filter by manager" value={managerFilter} onChange={(event) => setManagerFilter(event.target.value)} className="w-40">
+              <option value="all">All managers</option>
+              {managerOptions.map((manager) => <option key={manager} value={manager}>{manager}</option>)}
+            </Select>
             <Button variant="secondary" onClick={applyProjectFilters}>Apply filters</Button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efeafd] px-4 py-3">
