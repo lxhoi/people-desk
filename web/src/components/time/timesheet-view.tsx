@@ -1,6 +1,8 @@
 "use client";
 
-import { Calendar, Info, MoreVertical, Pause, Pencil, Play, Repeat2, Trash2 } from "lucide-react";
+import { Calendar, Info, MoreVertical, Pencil, Play, Repeat2, Square, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -139,12 +141,12 @@ function TaskInfoTooltip({
 type Props = {
   period: "day" | "week" | "month";
   selectedDay: string;
-  dateRange: { from: string; to: string };
   entries: TimeEntry[];
   rows: TimesheetRow[];
   projects: Project[];
   tasks: Task[];
   activeTimer: ActiveTimer | null;
+  activeElapsedLabel: string;
   onSelectDay(day: string): void;
   onAddTime(project: string, task: string, day: string): void;
   onAddRow(): void;
@@ -154,19 +156,22 @@ type Props = {
   onDeleteEntry(entry: TimeEntry): void;
   onChangeRowDate(row: TimesheetRow): void;
   onDeleteRow(row: TimesheetRow): void;
-  onStartTimer(task: string): void;
+  onStartTimer(task: string, sourceKey: string): void;
   onCopyPreviousDay(day: string, week: string): void;
+  onCopyPreviousWeek(week: string): void;
+  onMoveEntry(entry: TimeEntry, day: string, startTime: string, endTime: string): void;
+  onAddCalendarTime(day: string, startTime: string, endTime: string): void;
 };
 
 export function TimesheetView({
   period,
   selectedDay,
-  dateRange,
   entries,
   rows,
   projects,
   tasks,
   activeTimer,
+  activeElapsedLabel,
   onSelectDay,
   onAddTime,
   onAddRow,
@@ -178,6 +183,9 @@ export function TimesheetView({
   onDeleteRow,
   onStartTimer,
   onCopyPreviousDay,
+  onCopyPreviousWeek,
+  onMoveEntry,
+  onAddCalendarTime,
 }: Props) {
   const week = weekStart(selectedDay);
   const weekEnd = addDays(week, 6);
@@ -190,26 +198,70 @@ export function TimesheetView({
   );
   const dayTotal = dayEntries.reduce((sum, entry) => sum + entry.seconds, 0);
   const weekTotal = weekEntries.reduce((sum, entry) => sum + entry.seconds, 0);
+  const [calendarView, setCalendarView] = useState<"day" | "five-day" | "week">("week");
+  const [calendarSelection, setCalendarSelection] = useState<{
+    day: string;
+    start: number;
+    end: number;
+  } | null>(null);
+  const dragStartRef = useRef<{ day: string; minutes: number } | null>(null);
   const projectMap = new Map(projects.map((project) => [project.id, project]));
   const projectNames = new Map(projects.map((project) => [project.id, project.name]));
   const taskMap = new Map(tasks.map((task) => [task.id, task]));
-  const rangeStart = dateRange.from;
-  const rangeEnd = dateRange.to;
-  const leadingDays = (new Date(`${rangeStart}T12:00:00`).getDay() + 6) % 7;
-  const trailingDays = 6 - ((new Date(`${rangeEnd}T12:00:00`).getDay() + 6) % 7);
-  const calendarStart = addDays(rangeStart, -leadingDays);
-  const calendarEnd = addDays(rangeEnd, trailingDays);
-  const calendarCount =
-    Math.round(
-      (new Date(`${calendarEnd}T12:00:00`).getTime() -
-        new Date(`${calendarStart}T12:00:00`).getTime()) /
-        86400000
-    ) + 1;
-  const calendarDays = Array.from({ length: calendarCount }, (_, index) =>
-    addDays(calendarStart, index)
-  );
-  const monthEntries = entries.filter((entry) => entry.day >= rangeStart && entry.day <= rangeEnd);
-  const monthTotal = monthEntries.reduce((sum, entry) => sum + entry.seconds, 0);
+  const timeFromMinutes = (minutes: number) => {
+    const safeMinutes = Math.max(0, Math.min(23 * 60 + 59, minutes));
+    return `${String(Math.floor(safeMinutes / 60)).padStart(2, "0")}:${String(
+      safeMinutes % 60
+    ).padStart(2, "0")}`;
+  };
+  const handleCalendarDrop = (event: DragEvent<HTMLDivElement>, day: string) => {
+    event.preventDefault();
+    const entry = weekEntries.find((item) => item.id === event.dataTransfer.getData("text/plain"));
+    if (!entry) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+    const startMinutes = Math.floor((ratio * 24 * 60) / 5) * 5;
+    const endMinutes = Math.min(23 * 60 + 59, startMinutes + Math.max(1, Math.round(entry.seconds / 60)));
+    const startTime = timeFromMinutes(startMinutes);
+    const endTime = timeFromMinutes(endMinutes);
+    onMoveEntry(entry, day, startTime, endTime);
+  };
+  const calendarDays =
+    calendarView === "day" ? [selectedDay] : calendarView === "five-day" ? days.slice(0, 5) : days;
+  const calendarEntries = weekEntries.filter((entry) => calendarDays.includes(entry.day));
+  const calendarTotal = calendarEntries.reduce((sum, entry) => sum + entry.seconds, 0);
+  const calendarGridColumns = `52px repeat(${calendarDays.length}, minmax(120px, 1fr))`;
+  const minuteAtPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return Math.max(0, Math.min(24 * 60, Math.floor(((event.clientY - bounds.top) / bounds.height) * 24 * 60)));
+  };
+  const beginCalendarSelection = (event: ReactPointerEvent<HTMLDivElement>, day: string) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    const minutes = minuteAtPointer(event);
+    dragStartRef.current = { day, minutes };
+    setCalendarSelection({ day, start: minutes, end: minutes });
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const updateCalendarSelection = (event: ReactPointerEvent<HTMLDivElement>, day: string) => {
+    if (dragStartRef.current?.day !== day) return;
+    const end = minuteAtPointer(event);
+    setCalendarSelection({
+      day,
+      start: Math.min(dragStartRef.current.minutes, end),
+      end: Math.max(dragStartRef.current.minutes, end),
+    });
+  };
+  const finishCalendarSelection = (event: ReactPointerEvent<HTMLDivElement>, day: string) => {
+    const selection = dragStartRef.current;
+    if (!selection || selection.day !== day) return;
+    const end = minuteAtPointer(event);
+    const startMinute = Math.floor(Math.min(selection.minutes, end) / 5) * 5;
+    const endMinute = Math.max(startMinute + 5, Math.ceil(Math.max(selection.minutes, end) / 5) * 5);
+    dragStartRef.current = null;
+    setCalendarSelection(null);
+    if (endMinute - startMinute < 15) return;
+    onAddCalendarTime(day, timeFromMinutes(startMinute), timeFromMinutes(Math.min(1439, endMinute)));
+  };
   const taskRows = new Map<string, { project: string; task: string }>();
   for (const entry of weekEntries)
     taskRows.set(`${entry.project}:${entry.task}`, { project: entry.project, task: entry.task });
@@ -219,9 +271,11 @@ export function TimesheetView({
   const entryRow = (entry: TimeEntry) => {
     const task = taskMap.get(entry.task);
     const project = projectMap.get(entry.project);
-    const timerIsActive = activeTimer?.task === entry.task;
-    const startLabel = timerIsActive ? (activeTimer.pausedAt ? "Resume" : "Pause") : "Start";
-    const TimerIcon = timerIsActive && !activeTimer.pausedAt ? Pause : Play;
+    const sourceKey = `entry:${entry.id}`;
+    const timerIsActive =
+      activeTimer?.task === entry.task && activeTimer.sourceKey === sourceKey;
+    const startLabel = timerIsActive ? "Stop" : "Start";
+    const TimerIcon = timerIsActive ? Square : Play;
     return (
       <div
         key={entry.id}
@@ -245,14 +299,14 @@ export function TimesheetView({
           </p>
         </div>
         <strong className="min-w-16 text-right font-mono tabular-nums text-[#29213d]">
-          {duration(entry.seconds)}
+          {timerIsActive ? activeElapsedLabel : duration(entry.seconds)}
         </strong>
         <Button
           size="sm"
-          variant={timerIsActive ? "secondary" : "default"}
-          disabled={!task || task.status !== "open"}
+          variant={timerIsActive ? "danger" : "default"}
+          disabled={!task || task.status !== "open" || Boolean(activeTimer && !timerIsActive)}
           aria-label={`${startLabel} ${task?.name ?? "task"}`}
-          onClick={() => task && onStartTimer(task.id)}
+          onClick={() => task && onStartTimer(task.id, sourceKey)}
         >
           <TimerIcon className="h-3.5 w-3.5" />
           {startLabel}
@@ -347,6 +401,9 @@ export function TimesheetView({
                   {missingRows.map((row) => {
                     const task = taskMap.get(row.task);
                     const project = projectMap.get(row.project);
+                    const sourceKey = `row:${week}:${row.day}:${row.project}:${row.task}`;
+                    const timerIsActive =
+                      activeTimer?.task === row.task && activeTimer.sourceKey === sourceKey;
                     return (
                       <div
                         key={`${row.project}:${row.task}`}
@@ -362,15 +419,29 @@ export function TimesheetView({
                           </p>
                         </div>
                         <strong className="min-w-16 text-right font-mono text-[#8b81a3]">
-                          0:00
+                          {timerIsActive ? activeElapsedLabel : "0:00"}
                         </strong>
                         <Button
                           size="sm"
-                          disabled={!task || task.status !== "open"}
-                          onClick={() => task && onStartTimer(task.id)}
+                          variant={timerIsActive ? "danger" : "default"}
+                          disabled={
+                            !task ||
+                            task.status !== "open" ||
+                            Boolean(activeTimer && !timerIsActive)
+                          }
+                          onClick={() => task && onStartTimer(task.id, sourceKey)}
                         >
-                          <Play className="h-3.5 w-3.5" />
-                          Start
+                          {timerIsActive ? (
+                            <>
+                              <Square className="h-3.5 w-3.5" />
+                              Stop
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-3.5 w-3.5" />
+                              Start
+                            </>
+                          )}
                         </Button>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -541,107 +612,221 @@ export function TimesheetView({
                   <tr className="border-t border-[#e7e1f7] bg-[#faf8ff] font-semibold">
                     <th className="px-4 py-3 text-left text-xs text-[#625878]">Daily total</th>
                     {days.map((day) => (
-                      <td
-                        key={day}
-                        className={`px-2 py-3 text-center font-mono text-xs ${
-                          day === selectedDay ? "bg-[#f4f0ff] font-bold text-[#512ed0]" : "text-[#29213d]"
-                        }`}
-                      >
-                        {duration(
-                          weekEntries
-                            .filter((entry) => entry.day === day)
-                            .reduce((sum, entry) => sum + entry.seconds, 0)
-                        )}
+                      <td key={day} className="px-2 py-3 text-center">
+                        <span className="inline-block min-w-14 rounded-md border border-[#dfd8f7] bg-white px-3 py-1.5 text-center font-mono text-xs text-[#29213d]">
+                          {duration(
+                            weekEntries
+                              .filter((entry) => entry.day === day)
+                              .reduce((sum, entry) => sum + entry.seconds, 0)
+                          )}
+                        </span>
                       </td>
                     ))}
-                    <td className="px-3 py-3 text-right font-mono text-xs font-bold text-[#4c2cc7]">
-                      {duration(weekTotal)}
+                    <td className="px-3 py-3 text-right">
+                      <span className="inline-block min-w-14 rounded-md border border-[#dfd8f7] bg-[#efeaff] px-3 py-1.5 text-center font-mono text-xs font-bold text-[#4c2cc7]">
+                        {duration(weekTotal)}
+                      </span>
                     </td>
                   </tr>
                 </tfoot>
               </table>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e7e1f7] bg-[#faf8ff] px-5 py-3.5 text-sm">
-              <Button size="sm" variant="secondary" onClick={onAddRow}>
-                Track Time
-              </Button>
-              <span className="text-[#625878]">
-                Week total: <strong className="font-mono text-[#29213d]">{duration(weekTotal)}</strong>
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="default" onClick={onAddRow}>
+                  Track Time
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => onCopyPreviousWeek(week)}
+                >
+                  Copy from last week (projects only)
+                </Button>
+              </div>
             </div>
           </>
         ) : null}
 
         {period === "month" ? (
           <>
-            <div className="grid grid-cols-7 border-b border-[#e7e1f7] bg-[#faf8ff] text-center text-xs font-bold text-[#625878]">
-              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
-                <div key={day} className="py-3">
-                  {day}
-                </div>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e7e1f7] bg-[#faf8ff] px-3 py-2">
+              <div className="inline-flex rounded-lg bg-[#f0edf8] p-1" role="group" aria-label="Calendar range">
+                {([
+                  ["day", "Day view"],
+                  ["five-day", "5-day view"],
+                  ["week", "Week view"],
+                ] as const).map(([value, label]) => (
+                  <Button
+                    key={value}
+                    size="sm"
+                    variant={calendarView === value ? "default" : "ghost"}
+                    aria-pressed={calendarView === value}
+                    onClick={() => setCalendarView(value)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              <span className="text-xs text-[#625878]">Drag on the calendar to select a time range.</span>
             </div>
-            <div className="grid grid-cols-7">
+            <div
+              className="grid min-w-[900px] border-b border-[#e7e1f7] bg-[#faf8ff] text-xs"
+              style={{ gridTemplateColumns: calendarGridColumns }}
+            >
+              <div className="py-3" />
               {calendarDays.map((day) => {
-                const items = monthEntries.filter((entry) => entry.day === day);
-                const total = items.reduce((sum, entry) => sum + entry.seconds, 0);
-                const inMonth = day >= rangeStart && day <= rangeEnd;
-                const isSelected = day === selectedDay;
+                const total = weekEntries
+                  .filter((entry) => entry.day === day)
+                  .reduce((sum, entry) => sum + entry.seconds, 0);
                 return (
                   <button
                     key={day}
                     type="button"
-                    aria-pressed={isSelected}
+                    aria-pressed={day === selectedDay}
                     onClick={() => onSelectDay(day)}
-                    className={`min-h-28 border-b border-r border-[#eeebf4] p-2.5 text-left transition-colors ${
-                      isSelected ? "bg-[#f5f0ff]" : "hover:bg-[#faf9fd]"
-                    } ${inMonth ? "text-[#29213d]" : "text-[#aaa3b5]"}`}
+                    className={`border-l border-[#e7e1f7] px-2 py-2 text-left ${
+                      day === selectedDay ? "text-[#512ed0]" : "text-[#625878]"
+                    }`}
                   >
-                    <div className="flex items-center justify-between text-xs">
-                      <span
-                        className={
-                          isSelected ? "font-bold text-[#4c2cc7]" : "font-semibold"
-                        }
-                      >
-                        {inMonth ? Number(day.slice(8)) : formatShortDateDM(day)}
-                        {isSelected ? " (Selected)" : ""}
-                      </span>
-                      {total ? (
-                        <span className="font-mono text-[11px] font-semibold text-[#625878]">
-                          {duration(total)}
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="mt-2 grid gap-1">
-                      {items.slice(0, 2).map((entry) => (
-                        <span
-                          key={entry.id}
-                          className="truncate rounded-full bg-[#ffedd5] px-2 py-0.5 text-[11px] font-semibold text-[#9a3412]"
-                        >
-                          {projectNames.get(entry.project) ?? entry.project} ·{" "}
-                          {duration(entry.seconds)}
-                        </span>
-                      ))}
-                      {items.length > 2 ? (
-                        <span className="text-[10px] font-medium text-[#625878]">
-                          +{items.length - 2} more
-                        </span>
-                      ) : null}
-                    </div>
+                    <span className="block font-semibold">
+                      {weekdayShort(day)} {formatShortDateDM(day)}
+                    </span>
+                    <span className="mt-0.5 block font-mono text-[11px]">
+                      {duration(total)}
+                    </span>
                   </button>
                 );
               })}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e7e1f7] bg-[#faf8ff] px-5 py-3.5 text-sm">
+            <div className="max-h-[240px] overflow-auto">
+              <div className="grid min-w-[900px]" style={{ gridTemplateColumns: calendarGridColumns }}>
+                <div className="text-right text-[10px] text-[#8b81a3]">
+                  {Array.from({ length: 24 }, (_, hour) => (
+                    <div key={hour} className="h-12 border-b border-[#eeebf4] pr-2 pt-0.5">
+                      {String(hour).padStart(2, "0")}:00
+                    </div>
+                  ))}
+                </div>
+                {calendarDays.map((day) => {
+                  const items = calendarEntries
+                    .filter((entry) => entry.day === day)
+                    .sort((left, right) => left.startTime.localeCompare(right.startTime));
+                  const laneEnds: number[] = [];
+                  const positionedItems = items.map((entry) => {
+                    const [hour, minute] = entry.startTime.split(":").map(Number);
+                    const startMinutes = hour * 60 + minute;
+                    const visibleMinutes = Math.min(
+                      24 * 60 - startMinutes,
+                      Math.max(35, Math.ceil(entry.seconds / 60))
+                    );
+                    let lane = laneEnds.findIndex((end) => end <= startMinutes);
+                    if (lane < 0) lane = laneEnds.length;
+                    laneEnds[lane] = startMinutes + visibleMinutes;
+                    return { entry, lane, startMinutes, visibleMinutes };
+                  });
+                  const laneCount = Math.max(1, laneEnds.length);
+                  return (
+                    <div
+                      key={day}
+                      onDragOver={(event) => event.preventDefault()}
+                      onDrop={(event) => handleCalendarDrop(event, day)}
+                      onPointerDown={(event) => beginCalendarSelection(event, day)}
+                      onPointerMove={(event) => updateCalendarSelection(event, day)}
+                      onPointerUp={(event) => finishCalendarSelection(event, day)}
+                      className="relative h-[1152px] border-l border-[#e7e1f7] bg-white"
+                      style={{
+                        backgroundImage:
+                          "linear-gradient(to bottom, #eeebf4 1px, transparent 1px)",
+                        backgroundSize: "100% 48px",
+                      }}
+                    >
+                      {Array.from({ length: 24 }, (_, hour) => (
+                        <div
+                          key={`${day}-${hour}`}
+                          className="group/hour absolute left-0 right-0 z-[1] h-12"
+                          style={{ top: hour * 48 }}
+                        >
+                          <button
+                            type="button"
+                            aria-label={`Add time on ${day} at ${String(hour).padStart(2, "0")}:00`}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={() =>
+                              onAddCalendarTime(
+                                day,
+                                `${String(hour).padStart(2, "0")}:00`,
+                                `${String(Math.min(23, hour + 1)).padStart(2, "0")}:${hour === 23 ? "59" : "00"}`
+                              )
+                            }
+                            className="absolute right-1 top-1 hidden rounded border border-[#d8cdfa] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#512ed0] shadow-sm group-hover/hour:block focus:block"
+                          >
+                            + Add time
+                          </button>
+                        </div>
+                      ))}
+                      {calendarSelection?.day === day && calendarSelection.end > calendarSelection.start ? (
+                        <div
+                          className="pointer-events-none absolute left-1 right-1 z-20 rounded-md border border-[#613ae5] bg-[#efeaff]/90 px-2 py-1 text-xs font-semibold text-[#512ed0]"
+                          style={{
+                            top: (calendarSelection.start / 60) * 48,
+                            height: Math.max(24, ((calendarSelection.end - calendarSelection.start) / 60) * 48),
+                          }}
+                        >
+                          {timeFromMinutes(calendarSelection.start)}–{timeFromMinutes(calendarSelection.end)}
+                        </div>
+                      ) : null}
+                      {positionedItems.map(({ entry, lane, startMinutes, visibleMinutes }) => {
+                        const top = (startMinutes / 60) * 48;
+                        const height = (visibleMinutes / 60) * 48;
+                        const task = taskMap.get(entry.task);
+                        const project = projectMap.get(entry.project);
+                        return (
+                          <button
+                            key={entry.id}
+                            type="button"
+                            draggable
+                            onDragStart={(event) => {
+                              event.dataTransfer.effectAllowed = "move";
+                              event.dataTransfer.setData("text/plain", entry.id);
+                            }}
+                            onClick={() => onEditEntry(entry)}
+                            title={`${project?.name ?? entry.project} · ${task?.name ?? entry.task} · ${duration(entry.seconds)}. Drag to move this time entry.`}
+                            className={`absolute z-10 overflow-hidden rounded-md border border-[#c2410c] bg-[#f97316] text-left leading-tight text-white shadow-sm hover:bg-[#ea580c] ${
+                              laneCount > 1 ? "px-0.5 py-1 text-[9px]" : "px-2 py-1 text-[11px]"
+                            }`}
+                            style={{
+                              top,
+                              height,
+                              left: `calc(${(lane * 100) / laneCount}% + 2px)`,
+                              width: `calc(${100 / laneCount}% - 4px)`,
+                            }}
+                          >
+                            <span className="flex justify-between gap-1 font-semibold">
+                              {laneCount === 1 ? (
+                                <span className="truncate">
+                                  {project?.name ?? entry.project}
+                                </span>
+                              ) : null}
+                              <span className="shrink-0 font-mono">
+                                {duration(entry.seconds)}
+                              </span>
+                            </span>
+                            {laneCount === 1 ? (
+                              <span className="block truncate">{task?.name ?? entry.task}</span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex items-center justify-between border-t border-[#e7e1f7] bg-[#faf8ff] px-5 py-3 text-sm">
               <span className="font-semibold text-[#29213d]">
-                Range total: <strong className="font-mono">{duration(monthTotal)}</strong>
+                {calendarView === "day" ? "Day total" : calendarView === "five-day" ? "5-day total" : "Week total"}: <strong className="font-mono">{duration(calendarTotal)}</strong>
               </span>
-              <span className="font-medium text-[#4c2cc7]">
-                {weekdayLong(selectedDay)}, {formatDateDMY(selectedDay)} · {duration(dayTotal)}{" "}
-                <span className="text-xs font-normal text-[#625878]">
-                  (Click any date → switches to Day view)
-                </span>
-              </span>
+              <span className="text-xs text-[#625878]">Drag an entry to move it to another day or time.</span>
             </div>
           </>
         ) : null}

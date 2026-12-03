@@ -174,6 +174,7 @@ export interface TimesheetRow {
 export interface ActiveTimer {
   project: string;
   task: string;
+  sourceKey?: string;
   start: number;
   pausedAt: number | null;
   pausedMs: number;
@@ -223,6 +224,7 @@ export interface HiringState {
 }
 
 export interface AppState {
+  lastSavedAt?: string;
   role: Role;
   activeTimer: ActiveTimer | null;
   pendingEntry: PendingTimeEntry | null;

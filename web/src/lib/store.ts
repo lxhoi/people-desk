@@ -18,6 +18,10 @@ export function loadLocalState(): AppState {
       const parsed = JSON.parse(raw) as AppState;
       if (parsed && parsed.hiring && Array.isArray(parsed.projects)) {
         parsed.timesheetRows ??= [];
+        if (!parsed.lastSavedAt) {
+          parsed.lastSavedAt = new Date().toISOString();
+          return saveLocalState(parsed);
+        }
         return parsed;
       }
     }
@@ -30,6 +34,7 @@ export function loadLocalState(): AppState {
 }
 
 export function saveLocalState(next: AppState): AppState {
+  next.lastSavedAt = new Date().toISOString();
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
