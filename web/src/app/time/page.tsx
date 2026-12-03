@@ -88,12 +88,11 @@ function addMinutesToClock(
   return { startTime: fmt(startMins), endTime: fmt(endMins) };
 }
 
-function formatElapsedHMS(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  const h = String(Math.floor(s / 3600)).padStart(2, "0");
-  const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
-  const sec = String(s % 60).padStart(2, "0");
-  return `${h}:${m}:${sec}`;
+function formatElapsedHM(seconds: number): string {
+  const totalMinutes = Math.max(0, Math.floor(seconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = String(totalMinutes % 60).padStart(2, "0");
+  return `${hours}:${minutes}`;
 }
 
 function formatToolbarDayLabel(day: string, today: string): string {
@@ -179,12 +178,6 @@ function TimeTrackingContent() {
   const [deleteConfirmRow, setDeleteConfirmRow] = useState<TimesheetRow | null>(null);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
-  const [timerConflictAlert, setTimerConflictAlert] = useState<string | null>(null);
-  const [statusFeedback, setStatusFeedback] = useState<{
-    message: string;
-    badge: string;
-  } | null>(null);
-
   const [manualOpen, setManualOpen] = useState(false);
   const [over8Warning, setOver8Warning] = useState<{
     source: "Manual";
@@ -215,12 +208,6 @@ function TimeTrackingContent() {
       setRecurringProject(assignedProjects[0].id);
     }
   }, [assignedProjects, recurringProject]);
-
-  useEffect(() => {
-    if (!statusFeedback) return;
-    const timeout = window.setTimeout(() => setStatusFeedback(null), 4000);
-    return () => window.clearTimeout(timeout);
-  }, [statusFeedback]);
 
   useEffect(() => {
     const timer = state.activeTimer;
@@ -258,12 +245,23 @@ function TimeTrackingContent() {
   }, [state.pendingEntry, mutation.mutateAsync]);
 
   const activeTimer = state.activeTimer;
+  const activeTimerDay = activeTimer ? localDayKey(new Date(activeTimer.start)) : "";
+  const previouslyLoggedSeconds = activeTimer
+    ? state.entries
+        .filter(
+          (entry) =>
+            entry.person === CURRENT_USER &&
+            entry.day === activeTimerDay &&
+            entry.project === activeTimer.project &&
+            entry.task === activeTimer.task &&
+            entry.source === "Timer"
+        )
+        .reduce((sum, entry) => sum + entry.seconds, 0)
+    : 0;
 
   const activeElapsedSeconds = activeTimer
-    ? Math.max(
-        0,
-        (nowTick - activeTimer.start - activeTimer.pausedMs) / 1000
-      )
+    ? previouslyLoggedSeconds +
+      Math.max(0, (nowTick - activeTimer.start - activeTimer.pausedMs) / 1000)
     : 0;
 
   const projectTasks = useMemo(
@@ -443,16 +441,13 @@ function TimeTrackingContent() {
       activeTimer &&
       (activeTimer.task !== task.id || activeTimer.sourceKey !== sourceKey)
     ) {
-      setTimerConflictAlert("Stop the current timer before starting another task.");
-      notify("Stop the current timer before starting another task.");
-      return;
+      await handleStopTimer(false);
+      notify("Timer stopped. Time saved. New timer started.");
     }
     if (activeTimer?.task === task.id && activeTimer.sourceKey === sourceKey) {
       await handleStopTimer();
       return;
     }
-    setTimerConflictAlert(null);
-    setStatusFeedback(null);
     const now = Date.now();
     await mutation.mutateAsync((draft) => {
       draft.activeTimer = {
@@ -467,9 +462,8 @@ function TimeTrackingContent() {
     setNowTick(now);
   };
 
-  const handleStopTimer = async () => {
+  const handleStopTimer = async (showSavedToast = true) => {
     if (!activeTimer) return;
-    setTimerConflictAlert(null);
     const end = Date.now();
     const secs = Math.max(
       60,
@@ -477,7 +471,7 @@ function TimeTrackingContent() {
     );
     const day = localDayKey(new Date(activeTimer.start));
     const startTime = clockString(activeTimer.start);
-    const endTime = clockString(activeTimer.start + secs * 1000);
+    const endTime = localDayKey(new Date(end)) === day ? clockString(end) : "23:59";
     const entry = {
       project: activeTimer.project,
       task: activeTimer.task,
@@ -490,24 +484,37 @@ function TimeTrackingContent() {
     await mutation.mutateAsync((draft) => {
       draft.activeTimer = null;
       draft.pendingEntry = null;
-      draft.entries.unshift({
-        id: `entry-${uid().slice(0, 8)}`,
-        day,
-        person: CURRENT_USER,
-        project: entry.project,
-        task: entry.task,
-        startTime: entry.startTime,
-        endTime: entry.endTime,
-        seconds: entry.seconds,
-        source: "Timer",
-      });
+      const previousTimerEntry = draft.entries.find(
+        (item) =>
+          item.person === CURRENT_USER &&
+          item.day === day &&
+          item.project === entry.project &&
+          item.task === entry.task &&
+          item.source === "Timer"
+      );
+      if (previousTimerEntry) {
+        previousTimerEntry.startTime =
+          previousTimerEntry.startTime <= entry.startTime
+            ? previousTimerEntry.startTime
+            : entry.startTime;
+        previousTimerEntry.endTime = entry.endTime;
+        previousTimerEntry.seconds += entry.seconds;
+      } else {
+        draft.entries.unshift({
+          id: `entry-${uid().slice(0, 8)}`,
+          day,
+          person: CURRENT_USER,
+          project: entry.project,
+          task: entry.task,
+          startTime: entry.startTime,
+          endTime: entry.endTime,
+          seconds: entry.seconds,
+          source: "Timer",
+        });
+      }
     });
     setSelectedDay(day);
-    setStatusFeedback({
-      message: "Hours saved against task.",
-      badge: "SAVED TO LOCAL STORE",
-    });
-    notify("Hours saved against task.");
+    if (showSavedToast) notify("Timer stopped. Time saved.");
   };
 
   const commitEntry = async (payload: {
@@ -618,11 +625,7 @@ function TimeTrackingContent() {
     setManualOpen(false);
     const wasEditing = Boolean(editingEntryId);
     setEditingEntryId(null);
-    const msg = wasEditing ? "Time entry updated." : "Hours saved against task.";
-    setStatusFeedback({
-      message: msg,
-      badge: "SAVED TO LOCAL STORE",
-    });
+    const msg = wasEditing ? "Time entry updated." : "Time saved.";
     notify(msg);
   };
 
@@ -784,7 +787,7 @@ function TimeTrackingContent() {
   const manualSpendHours = Math.floor(manualPreviewSecs / 3600);
   const manualSpendMinutes = Math.floor((manualPreviewSecs % 3600) / 60);
 
-  const activeElapsedLabel = formatElapsedHMS(activeElapsedSeconds);
+  const activeElapsedLabel = formatElapsedHM(activeElapsedSeconds);
 
   const isCurrentPeriod =
     period === "day"
@@ -812,38 +815,6 @@ function TimeTrackingContent() {
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">Time tracking</h1>
           </div>
         </header>
-
-        {timerConflictAlert ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f1c4cc] bg-[#fff5f6] px-4 py-3 text-sm text-[#9f2338]"
-          >
-            <span className="font-bold">Alert: {timerConflictAlert}</span>
-            <div className="flex items-center gap-2">
-              <Badge variant="danger">SINGLE ACTIVE TIMER RULE</Badge>
-              <Button size="sm" variant="ghost" onClick={() => setTimerConflictAlert(null)}>
-                Dismiss
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
-        {statusFeedback ? (
-          <div
-            role="status"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#b5e4c9] bg-[#e7f8ef] px-4 py-3 text-sm text-[#176b41]"
-          >
-            <span className="font-semibold">{statusFeedback.message}</span>
-            <div className="flex items-center gap-2">
-              <Badge variant="success">
-                {statusFeedback.badge}
-              </Badge>
-              <Button size="sm" variant="ghost" onClick={() => setStatusFeedback(null)}>
-                Dismiss
-              </Button>
-            </div>
-          </div>
-        ) : null}
 
         {!assignedProjects.length ? (
           <Card>

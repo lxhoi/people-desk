@@ -36,6 +36,11 @@ const duration = (seconds: number) => {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 };
 
+const timerStartedLabel = (timer: ActiveTimer) =>
+  new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(
+    new Date(timer.start)
+  );
+
 const weekdayShort = (day: string) =>
   new Intl.DateTimeFormat("en", { weekday: "short" }).format(new Date(`${day}T12:00:00`));
 
@@ -322,6 +327,11 @@ export function TimesheetView({
       activeTimer?.task === entry.task && activeTimer.sourceKey === sourceKey;
     const startLabel = timerIsActive ? "Stop" : "Start";
     const TimerIcon = timerIsActive ? Square : Play;
+    const timerTitle = timerIsActive && activeTimer
+      ? `Timer started at ${timerStartedLabel(activeTimer)} · elapsed ${activeElapsedLabel}`
+      : activeTimer
+        ? `Start this task. The running timer for ${taskMap.get(activeTimer.task)?.name ?? activeTimer.task} (${activeElapsedLabel}) will stop and save automatically.`
+        : "Start timing this task.";
     return (
       <div
         key={entry.id}
@@ -350,8 +360,9 @@ export function TimesheetView({
         <Button
           size="sm"
           variant={timerIsActive ? "danger" : "default"}
-          disabled={!task || task.status !== "open" || Boolean(activeTimer && !timerIsActive)}
+          disabled={!task || task.status !== "open"}
           aria-label={`${startLabel} ${task?.name ?? "task"}`}
+          title={timerTitle}
           onClick={() => task && onStartTimer(task.id, sourceKey)}
         >
           <TimerIcon className="h-3.5 w-3.5" />
@@ -450,6 +461,11 @@ export function TimesheetView({
                     const sourceKey = `row:${week}:${row.day}:${row.project}:${row.task}`;
                     const timerIsActive =
                       activeTimer?.task === row.task && activeTimer.sourceKey === sourceKey;
+                    const timerTitle = timerIsActive && activeTimer
+                      ? `Timer started at ${timerStartedLabel(activeTimer)} · elapsed ${activeElapsedLabel}`
+                      : activeTimer
+                        ? `Start this task. The running timer for ${taskMap.get(activeTimer.task)?.name ?? activeTimer.task} (${activeElapsedLabel}) will stop and save automatically.`
+                        : "Start timing this task.";
                     return (
                       <div
                         key={`${row.project}:${row.task}`}
@@ -470,11 +486,9 @@ export function TimesheetView({
                         <Button
                           size="sm"
                           variant={timerIsActive ? "danger" : "default"}
-                          disabled={
-                            !task ||
-                            task.status !== "open" ||
-                            Boolean(activeTimer && !timerIsActive)
-                          }
+                          disabled={!task || task.status !== "open"}
+                          aria-label={`${timerIsActive ? "Stop" : "Start"} ${task?.name ?? row.task}`}
+                          title={timerTitle}
                           onClick={() => task && onStartTimer(task.id, sourceKey)}
                         >
                           {timerIsActive ? (
