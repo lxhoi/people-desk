@@ -207,7 +207,7 @@ type Props = {
   onDeleteEntry(entry: TimeEntry): void;
   onChangeRowDate(row: TimesheetRow): void;
   onDeleteRow(row: TimesheetRow): void;
-  onStartTimer(task: string, sourceKey: string): void;
+  onStartTimer(task: string, sourceKey: string, day: string): void;
   onCopyPreviousDay(day: string, week: string): void;
   onCopyPreviousWeek(week: string): void;
   onMoveEntry(entry: TimeEntry, day: string, startTime: string, endTime: string): void;
@@ -238,6 +238,7 @@ export function TimesheetView({
   onMoveEntry,
   onAddCalendarTime,
 }: Props) {
+  const today = dayKey(new Date());
   const week = weekStart(selectedDay);
   const weekEnd = addDays(week, 6);
   const days = Array.from({ length: 7 }, (_, index) => addDays(week, index));
@@ -363,7 +364,7 @@ export function TimesheetView({
           disabled={!task || task.status !== "open"}
           aria-label={`${startLabel} ${task?.name ?? "task"}`}
           title={timerTitle}
-          onClick={() => task && onStartTimer(task.id, sourceKey)}
+          onClick={() => task && onStartTimer(task.id, sourceKey, entry.day)}
         >
           <TimerIcon className="h-3.5 w-3.5" />
           {startLabel}
@@ -489,7 +490,7 @@ export function TimesheetView({
                           disabled={!task || task.status !== "open"}
                           aria-label={`${timerIsActive ? "Stop" : "Start"} ${task?.name ?? row.task}`}
                           title={timerTitle}
-                          onClick={() => task && onStartTimer(task.id, sourceKey)}
+                          onClick={() => task && onStartTimer(task.id, sourceKey, row.day)}
                         >
                           {timerIsActive ? (
                             <>
@@ -581,19 +582,22 @@ export function TimesheetView({
                     </th>
                     {days.map((day) => {
                       const isSelected = day === selectedDay;
+                      const isToday = day === today;
                       return (
-                        <th key={day} className="px-1.5 py-2.5 text-center text-xs font-bold">
+                        <th key={day} className={`px-1.5 py-2.5 text-center text-xs font-bold ${isToday ? "bg-[#f1edff]" : ""}`}>
                           <button
                             type="button"
                             aria-pressed={isSelected}
                             onClick={() => onSelectDay(day)}
                             className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-bold transition-colors ${
-                              isSelected
+                              isToday
+                                ? "bg-[#613ae5] text-white"
+                                : isSelected
                                 ? "bg-[#efeaff] text-[#512ed0]"
                                 : "text-[#625878] hover:bg-[#efeaff]/60 hover:text-[#29213d]"
                             }`}
                           >
-                            {weekdayShort(day)} {formatShortDateDM(day)}
+                            {isToday ? "Today · " : ""}{weekdayShort(day)} {formatShortDateDM(day)}
                           </button>
                         </th>
                       );
@@ -625,11 +629,12 @@ export function TimesheetView({
                           const dayItem = taskEntries.filter((entry) => entry.day === day);
                           const seconds = dayItem.reduce((sum, entry) => sum + entry.seconds, 0);
                           const isSelected = day === selectedDay;
+                          const isToday = day === today;
                           return (
                             <td
                               key={day}
                               className={`px-1.5 py-2.5 text-center ${
-                                isSelected ? "bg-[#faf8ff]" : ""
+                                isToday ? "bg-[#f7f4ff]" : isSelected ? "bg-[#faf8ff]" : ""
                               }`}
                             >
                               <button

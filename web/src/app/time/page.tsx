@@ -33,6 +33,7 @@ import {
 } from "@/lib/utils";
 
 const TARGET_SECONDS = 8 * 3600;
+const DEFAULT_RECURRENCE_DAYS = 28;
 const CURRENT_USER = "linh";
 
 function localDayKey(date = new Date()): string {
@@ -176,6 +177,11 @@ function TimeTrackingContent() {
   const [changeDateValue, setChangeDateValue] = useState<string>(today);
   const [deleteConfirmEntry, setDeleteConfirmEntry] = useState<TimeEntry | null>(null);
   const [deleteConfirmRow, setDeleteConfirmRow] = useState<TimesheetRow | null>(null);
+  const [pastTimerPrompt, setPastTimerPrompt] = useState<{
+    taskId: string;
+    sourceKey: string;
+    day: string;
+  } | null>(null);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
   const [manualOpen, setManualOpen] = useState(false);
@@ -462,6 +468,59 @@ function TimeTrackingContent() {
     setNowTick(now);
   };
 
+  const startPastDateTimer = async (
+    prompt: { taskId: string; sourceKey: string; day: string } | null,
+    switchToToday: boolean
+  ) => {
+    if (!prompt) return;
+    const task = state.tasks.find((item) => item.id === prompt.taskId && !item.deleted);
+    if (!task) return;
+
+    let sourceKey = prompt.sourceKey;
+    if (switchToToday) {
+      const todayEntry = state.entries.find(
+        (entry) =>
+          entry.person === CURRENT_USER &&
+          entry.day === today &&
+          entry.project === task.project &&
+          entry.task === task.id
+      );
+      const week = weekStartKey(today);
+      const todayRow = state.timesheetRows.find(
+        (row) =>
+          row.week === week &&
+          row.day === today &&
+          row.project === task.project &&
+          row.task === task.id
+      );
+
+      if (todayEntry) {
+        sourceKey = `entry:${todayEntry.id}`;
+      } else if (todayRow) {
+        sourceKey = `row:${week}:${today}:${task.project}:${task.id}`;
+      } else {
+        sourceKey = `row:${week}:${today}:${task.project}:${task.id}`;
+        await mutation.mutateAsync((draft) => {
+          if (
+            !draft.timesheetRows.some(
+              (row) =>
+                row.week === week &&
+                row.day === today &&
+                row.project === task.project &&
+                row.task === task.id
+            )
+          ) {
+            draft.timesheetRows.push({ week, day: today, project: task.project, task: task.id });
+          }
+        });
+      }
+    }
+
+    setPastTimerPrompt(null);
+    await handleToggleTimer(task, sourceKey);
+    setSelectedDay(switchToToday ? today : prompt.day);
+  };
+
   const handleStopTimer = async (showSavedToast = true) => {
     if (!activeTimer) return;
     const end = Date.now();
@@ -533,7 +592,10 @@ function TimeTrackingContent() {
     skipNonWorkingDays?: boolean;
   }) => {
     const recurrence = payload.recurrence ?? "none";
-    const recurrenceUntil = recurrence !== "none" ? payload.recurrenceUntil || undefined : undefined;
+    const recurrenceUntil =
+      recurrence !== "none"
+        ? payload.recurrenceUntil || addLocalDays(payload.day, DEFAULT_RECURRENCE_DAYS)
+        : undefined;
     const recurrenceDays = recurrence === "custom" ? payload.recurrenceDays : undefined;
     const recurrenceInterval = recurrence !== "none" ? payload.recurrenceInterval ?? 1 : undefined;
     const skipNonWorkingDays = recurrence !== "none" ? payload.skipNonWorkingDays ?? false : undefined;
@@ -939,9 +1001,14 @@ function TimeTrackingContent() {
                 setChangeDateValue(row.day);
               }}
               onDeleteRow={(row) => setDeleteConfirmRow(row)}
-              onStartTimer={(taskId, sourceKey) => {
+              onStartTimer={(taskId, sourceKey, day) => {
                 const task = state.tasks.find((item) => item.id === taskId && !item.deleted);
-                if (task) void handleToggleTimer(task, sourceKey);
+                if (!task) return;
+                if (day < today && !(activeTimer?.task === taskId && activeTimer.sourceKey === sourceKey)) {
+                  setPastTimerPrompt({ taskId, sourceKey, day });
+                  return;
+                }
+                void handleToggleTimer(task, sourceKey);
               }}
               onCopyPreviousDay={handleCopyPreviousDay}
               onCopyPreviousWeek={handleCopyPreviousWeek}
@@ -1344,9 +1411,9 @@ function TimeTrackingContent() {
                   </div>
                 ) : null}
                 <div className="grid gap-3 sm:grid-cols-[minmax(180px,1fr)_auto] sm:items-end">
-                  <Field label="End date (optional)">
+                  <Field label="End date (optional; blank defaults to 4 weeks)">
                     <Input
-                      aria-label="End date (optional)"
+                      aria-label="End date (optional; blank defaults to 4 weeks)"
                       type="date"
                       min={watchedManualDay || selectedDay}
                       value={watchedRecurrenceUntil}
@@ -1369,11 +1436,11 @@ function TimeTrackingContent() {
                 </div>
                 <div className="rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 py-2.5 text-xs text-[#1e3a8a]">
                   <p className="font-semibold">
-                    Repeats every {watchedRecurrenceInterval} {watchedManualRecurrence === "daily" ? "day(s)" : "week(s)"}, starting {formatDateDMY(watchedManualDay || selectedDay)} — {watchedRecurrenceUntil ? formatDateDMY(watchedRecurrenceUntil) : "no end date"}
+                    Repeats every {watchedRecurrenceInterval} {watchedManualRecurrence === "daily" ? "day(s)" : "week(s)"}, starting {formatDateDMY(watchedManualDay || selectedDay)} — through {watchedRecurrenceUntil ? formatDateDMY(watchedRecurrenceUntil) : `${formatDateDMY(addLocalDays(watchedManualDay || selectedDay, DEFAULT_RECURRENCE_DAYS))} (4-week default)`}
                     {watchedSkipNonWorkingDays ? ", skipping non-working days" : ""}.
                   </p>
                   <p className="mt-2 border-t border-[#bfdbfe] pt-2">
-                    Planned rows are created for matching days through the selected end date.
+                    Planned rows are created for matching days through the end date, or for 4 weeks if left blank.
                   </p>
                 </div>
               </section>
@@ -1512,6 +1579,35 @@ function TimeTrackingContent() {
               <Button type="submit">Move to date</Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(pastTimerPrompt)} onOpenChange={(open) => !open && setPastTimerPrompt(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>This is not today’s timesheet</DialogTitle>
+            <DialogDescription>
+              The timer starts now and is recorded today. Choose whether to keep viewing this past date or switch to today.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:items-stretch">
+            <Button type="button" variant="secondary" onClick={() => setPastTimerPrompt(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void startPastDateTimer(pastTimerPrompt, false)}
+            >
+              Yes, start this timer
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void startPastDateTimer(pastTimerPrompt, true)}
+            >
+              Start timer on today’s date
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
