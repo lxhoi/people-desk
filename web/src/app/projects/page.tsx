@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Check, CornerDownRight, Download, Lock, MoreHorizontal, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -46,11 +46,43 @@ function todayKey() {
 const PROJECT_TABS = ["TASKS", "ACCESS", "STATUS", "FORECAST", "NOTE", "SETTINGS"] as const;
 type ProjectTab = (typeof PROJECT_TABS)[number];
 
+function MultiSelectFilter({ label, options, value, onChange, className = "" }: {
+  label: string;
+  options: string[];
+  value: string[];
+  onChange: (value: string[]) => void;
+  className?: string;
+}) {
+  const summary = value.length === 0 ? `All ${label.toLowerCase()}` : value.length === 1 ? value[0] : `${value.length} selected`;
+  return (
+    <details className={`group relative ${className}`}>
+      <summary aria-label={`Filter by ${label.toLowerCase()}`} className="flex h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-[#dfd8f7] bg-white px-3 text-xs text-[#29213d] hover:bg-[#faf8ff]">
+        <span className="truncate">{summary}</span><span aria-hidden="true">⌄</span>
+      </summary>
+      <div className="absolute left-0 top-10 z-30 grid max-h-64 min-w-full gap-1 overflow-y-auto rounded-lg border border-[#dfd8f7] bg-white p-2 shadow-lg">
+        <div className="flex justify-between gap-4 border-b border-[#eee9fa] pb-1 text-[11px]">
+          <button type="button" className="text-[#5833d8]" onClick={() => onChange(options)}>Select all</button>
+          <button type="button" className="text-[#625878]" onClick={() => onChange([])}>Clear</button>
+        </div>
+        {options.map((option) => (
+          <label key={option} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-[#f4f0ff]">
+            <input type="checkbox" checked={value.includes(option)} onChange={() => onChange(value.includes(option) ? value.filter((item) => item !== option) : [...value, option])} className="h-3.5 w-3.5 accent-[#613ae5]" />
+            <span className="whitespace-nowrap">{option}</span>
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function ProjectsContent() {
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
+  const [isMounted, setIsMounted] = useState(false);
   const [taskPermissionError, setTaskPermissionError] = useState<string | null>(null);
+
+  useEffect(() => setIsMounted(true), []);
 
   const projectDirectory = useMemo(
     () =>
@@ -119,18 +151,19 @@ function ProjectsContent() {
 
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [confirmDeleteTask, setConfirmDeleteTask] = useState<Task | null>(null);
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
-  const [departmentFilter, setDepartmentFilter] = useState("all");
-  const [healthFilter, setHealthFilter] = useState("all");
-  const [billingFilter, setBillingFilter] = useState("all");
-  const [clientFilter, setClientFilter] = useState("all");
-  const [managerFilter, setManagerFilter] = useState("all");
+  const [departmentFilter, setDepartmentFilter] = useState<string[]>([]);
+  const [healthFilter, setHealthFilter] = useState<string[]>([]);
+  const [billingFilter, setBillingFilter] = useState<string[]>([]);
+  const [clientFilter, setClientFilter] = useState<string[]>([]);
+  const [managerFilter, setManagerFilter] = useState<string[]>([]);
   const [appliedFilters, setAppliedFilters] = useState({
-    department: "all",
-    health: "all",
-    billing: "all",
-    client: "all",
-    manager: "all",
+    department: [] as string[],
+    health: [] as string[],
+    billing: [] as string[],
+    client: [] as string[],
+    manager: [] as string[],
   });
   const [sort, setSort] = useState<{ key: "name" | "tracked" | "amount" | "progress"; direction: "asc" | "desc" }>({
     key: "name",
@@ -147,6 +180,7 @@ function ProjectsContent() {
   });
 
   const canManageProjects = state.role === "admin" || state.role === "manager";
+  const canEditTask = (task: Task) => canManageProjects || task.owner === CURRENT_USER;
 
   const openProjectModal = (project?: Project) => {
     setEditingProject(project ?? null);
@@ -218,6 +252,10 @@ function ProjectsContent() {
   };
 
   const handleSaveTask = async (values: z.infer<typeof taskSchema>) => {
+    if (editingTask && !canEditTask(editingTask)) {
+      notify("You can only edit tasks you created.");
+      return;
+    }
     await mutation.mutateAsync((draft) => {
       if (editingTask) {
         const idx = draft.tasks.findIndex((t) => t.id === editingTask.id);
@@ -235,6 +273,11 @@ function ProjectsContent() {
   };
 
   const toggleTaskDone = async (taskId: string) => {
+    const task = state.tasks.find((item) => item.id === taskId);
+    if (!task || !canEditTask(task)) {
+      notify("You can only update tasks you created.");
+      return;
+    }
     await mutation.mutateAsync((draft) => {
       const t = draft.tasks.find((x) => x.id === taskId);
       if (t) t.status = t.status === "done" ? "open" : "done";
@@ -263,6 +306,31 @@ function ProjectsContent() {
     });
     notify(`${deletableIds.size} task(s) deleted.`);
     setSelectedTaskIds(new Set());
+  };
+
+  const handleDeleteTask = async () => {
+    if (!confirmDeleteTask) return;
+    if (confirmDeleteTask.owner !== CURRENT_USER) {
+      const msg = "Cannot delete tasks or sub-tasks created by others.";
+      setTaskPermissionError(msg);
+      notify(msg);
+      setConfirmDeleteTask(null);
+      return;
+    }
+    await mutation.mutateAsync((draft) => {
+      const target = draft.tasks.find((task) => task.id === confirmDeleteTask.id);
+      if (target) target.deleted = true;
+      for (const task of draft.tasks) {
+        if (task.parent === confirmDeleteTask.id) task.deleted = true;
+      }
+    });
+    setSelectedTaskIds((previous) => {
+      const next = new Set(previous);
+      next.delete(confirmDeleteTask.id);
+      return next;
+    });
+    notify(`Task “${confirmDeleteTask.name}” deleted.`);
+    setConfirmDeleteTask(null);
   };
 
   const deleteProjectTaskCount = confirmDeleteProject
@@ -324,13 +392,11 @@ function ProjectsContent() {
       const metrics = projectMetrics.get(project.id);
       if (!metrics) return false;
       if (project.deleted) return false;
-      if (appliedFilters.department !== "all" && project.department !== appliedFilters.department) return false;
-      if (appliedFilters.health !== "all" && project.health !== appliedFilters.health) return false;
-      if (appliedFilters.billing === "invoiced" && !metrics.invoices.length) return false;
-      if (appliedFilters.billing === "not-invoiced" && metrics.invoices.length) return false;
-      if (appliedFilters.client === "__unassigned__" && metrics.invoices.some((invoice) => invoice.recipient.trim())) return false;
-      if (appliedFilters.client !== "all" && appliedFilters.client !== "__unassigned__" && !metrics.invoices.some((invoice) => invoice.recipient === appliedFilters.client)) return false;
-      if (appliedFilters.manager !== "all" && project.lead !== appliedFilters.manager) return false;
+      if (appliedFilters.department.length && !appliedFilters.department.includes(project.department)) return false;
+      if (appliedFilters.health.length && !appliedFilters.health.includes(project.health)) return false;
+      if (appliedFilters.billing.length && !appliedFilters.billing.some((filter) => filter === "Invoiced" ? metrics.invoices.length > 0 : metrics.invoices.length === 0)) return false;
+      if (appliedFilters.client.length && !appliedFilters.client.some((client) => client === "No billed client" ? !metrics.invoices.some((invoice) => invoice.recipient.trim()) : metrics.invoices.some((invoice) => invoice.recipient === client))) return false;
+      if (appliedFilters.manager.length && !appliedFilters.manager.includes(project.lead)) return false;
       return true;
     });
     return filtered.sort((a, b) => {
@@ -379,12 +445,13 @@ function ProjectsContent() {
     URL.revokeObjectURL(url);
   };
 
+  if (!isMounted) return <PageLoadingSkeleton label="Loading projects..." />;
+
   return (
     <>
       <div className="grid gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-[#6c5baa]">Workspace</p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">
               Projects
             </h1>
@@ -397,38 +464,16 @@ function ProjectsContent() {
         <Card className="overflow-visible">
           <div className="flex flex-wrap items-center gap-2 border-b border-[#efeafd] p-3.5">
             <span className="px-1 text-xs font-semibold uppercase tracking-wide text-[#8a8299]">Filter</span>
-            <Select aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)} className="w-44">
-              <option value="all">All departments</option>
-              {[...new Set(activeProjects.map((project) => project.department))].sort().map((department) => <option key={department}>{department}</option>)}
-            </Select>
-            <Select aria-label="Filter by health" value={healthFilter} onChange={(event) => setHealthFilter(event.target.value)} className="w-36">
-              <option value="all">All health</option>
-              <option value="On track">On track</option>
-              <option value="At risk">At risk</option>
-              <option value="Needs review">Needs review</option>
-            </Select>
-            <Select aria-label="Filter by billing" value={billingFilter} onChange={(event) => setBillingFilter(event.target.value)} className="w-36">
-              <option value="all">All billing</option>
-              <option value="invoiced">Invoiced</option>
-              <option value="not-invoiced">Not invoiced</option>
-            </Select>
-            <Select aria-label="Filter by client" value={clientFilter} onChange={(event) => setClientFilter(event.target.value)} className="w-40">
-              <option value="all">All clients</option>
-              {clientOptions.map((client) => <option key={client} value={client}>{client}</option>)}
-              {activeProjects.some((project) => !(projectMetrics.get(project.id)?.invoices.length)) ? <option value="__unassigned__">No billed client</option> : null}
-            </Select>
-            <Select aria-label="Filter by manager" value={managerFilter} onChange={(event) => setManagerFilter(event.target.value)} className="w-40">
-              <option value="all">All managers</option>
-              {managerOptions.map((manager) => <option key={manager} value={manager}>{manager}</option>)}
-            </Select>
+            <MultiSelectFilter label="departments" options={[...new Set(activeProjects.map((project) => project.department))].sort()} value={departmentFilter} onChange={setDepartmentFilter} className="w-44" />
+            <MultiSelectFilter label="health" options={["On track", "At risk", "Needs review"]} value={healthFilter} onChange={setHealthFilter} className="w-36" />
+            <MultiSelectFilter label="billing" options={["Invoiced", "Not invoiced"]} value={billingFilter} onChange={setBillingFilter} className="w-36" />
+            <MultiSelectFilter label="clients" options={[...clientOptions, ...(activeProjects.some((project) => !(projectMetrics.get(project.id)?.invoices.length)) ? ["No billed client"] : [])]} value={clientFilter} onChange={setClientFilter} className="w-40" />
+            <MultiSelectFilter label="managers" options={managerOptions} value={managerFilter} onChange={setManagerFilter} className="w-40" />
             <Button variant="secondary" onClick={applyProjectFilters}>Apply filters</Button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efeafd] px-4 py-3">
             <p className="text-sm text-[#625878]">
               {filteredProjects.length} active project{filteredProjects.length === 1 ? "" : "s"}{" "}
-              <span className="text-xs text-[#8b81a3]">
-                (Checkboxes export CSV only — single-project delete via menu)
-              </span>
             </p>
             <div className="flex items-center gap-2">
               {selectedProjectRows.size > 0 ? <span className="text-xs text-[#625878]">{selectedProjectRows.size} selected</span> : null}
@@ -671,6 +716,7 @@ function ProjectsContent() {
                       <TableBody>
                         {visibleTasks.map(({ task, isSubtask }) => {
                           const canDeleteTask = task.owner === CURRENT_USER;
+                          const canUpdateTask = canEditTask(task);
                           return (
                           <TableRow
                             key={task.id}
@@ -775,17 +821,19 @@ function ProjectsContent() {
                                 <Button
                                   size="sm"
                                   variant="secondary"
+                                  disabled={!canUpdateTask}
+                                  title={!canUpdateTask ? "You can only update tasks you created" : undefined}
                                   onClick={() => toggleTaskDone(task.id)}
                                 >
                                   {task.status === "done" ? "Reopen" : "Complete"}
                                 </Button>
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  onClick={() => openTaskModal(task)}
-                                >
-                                  Edit
-                                </Button>
+                                <details className="group relative">
+                                  <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-[#625878] hover:bg-[#efeafd]" aria-label={`Actions for ${task.name}`}><MoreHorizontal className="h-4 w-4" /></summary>
+                                  <div className="absolute right-0 z-20 mt-1 grid min-w-32 gap-1 rounded-lg border border-[#dfd8f7] bg-white p-1.5 shadow-lg">
+                                    {canUpdateTask ? <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => openTaskModal(task)}>Edit</button> : null}
+                                    {canDeleteTask ? <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs text-[#9f2338] hover:bg-[#fff5f6]" onClick={() => setConfirmDeleteTask(task)}>Delete</button> : null}
+                                  </div>
+                                </details>
                               </div>
                             </TableCell>
                           </TableRow>
@@ -1291,6 +1339,23 @@ function ProjectsContent() {
             <Button variant="danger" onClick={handleDeleteProject}>
               Delete selected project
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(confirmDeleteTask)} onOpenChange={(open) => !open && setConfirmDeleteTask(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete this task?</DialogTitle>
+            <DialogDescription>
+              {confirmDeleteTask?.owner === CURRENT_USER
+                ? `Are you sure you want to delete “${confirmDeleteTask?.name}”${state.tasks.some((task) => !task.deleted && task.parent === confirmDeleteTask?.id) ? " and its sub-task(s)" : ""}?`
+                : "You can only delete tasks and sub-tasks you created."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setConfirmDeleteTask(null)}>Cancel</Button>
+            <Button variant="danger" onClick={handleDeleteTask}>Delete task</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

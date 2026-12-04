@@ -6,13 +6,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  MoreHorizontal,
   Plus,
   Printer,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
@@ -42,7 +43,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAppState } from "@/lib/queries";
+import { useAppMutation, useAppState } from "@/lib/queries";
 import { PEOPLE } from "@/lib/seed";
 import type { Invoice } from "@/lib/types";
 import { formatDateDMY, formatDecimalHours } from "@/lib/utils";
@@ -101,6 +102,7 @@ const PERIOD_LABELS: Record<ReportPeriod, string> = {
 };
 
 const DEFAULT_HOURLY_RATE = 65;
+const CURRENT_USER = "linh";
 
 function dateKey(date: Date) {
   const year = date.getFullYear();
@@ -200,11 +202,16 @@ function ReportsContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { data: state } = useAppState();
+  const mutation = useAppMutation();
   const { notify } = useToast();
+  const canManageProjects = state.role === "admin" || state.role === "manager";
+  const [isMounted, setIsMounted] = useState(false);
   const initialFrom = searchParams.get("from");
   const initialTo = searchParams.get("to");
   const initialPeriod: ReportPeriod = initialFrom && initialTo ? "custom" : "week";
-  const initialAnchor = initialFrom ? atNoon(initialFrom) : new Date();
+  // Keep the server render deterministic. The browser's current date is applied
+  // after hydration so its week range cannot disagree with the server's range.
+  const initialAnchor = initialFrom ? atNoon(initialFrom) : atNoon("2026-12-04");
 
   const [topSection, setTopSection] = useState<TopReportSection>("Time");
   const [period, setPeriod] = useState<ReportPeriod>(initialPeriod);
@@ -223,6 +230,10 @@ function ReportsContent() {
   const [activeProjectsOnly, setActiveProjectsOnly] = useState(false);
   const [sortAsc, setSortAsc] = useState(true);
   const [detailItem, setDetailItem] = useState<{ id: string; name: string } | null>(null);
+  const [selectedReportTaskIds, setSelectedReportTaskIds] = useState<Set<string>>(new Set());
+  const [editItem, setEditItem] = useState<{ kind: "project" | "task"; id: string; name: string } | null>(null);
+  const [deleteProject, setDeleteProject] = useState<{ id: string; name: string } | null>(null);
+  const [deleteTaskIds, setDeleteTaskIds] = useState<string[] | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const [reportName, setReportName] = useState("Weekly report");
@@ -233,6 +244,75 @@ function ReportsContent() {
       ? "personal"
       : "team";
   const [fromDate, toDate] = range;
+
+  const saveReportRowEdit = async () => {
+    if (!editItem || !editItem.name.trim()) return;
+    if (editItem.kind === "project" && !canManageProjects) {
+      notify("Only Admin / HR and Managers can edit projects.");
+      setEditItem(null);
+      return;
+    }
+    if (editItem.kind === "task") {
+      const task = state.tasks.find((item) => item.id === editItem.id);
+      if (state.role === "employee" && task?.owner !== CURRENT_USER) {
+        notify("You can only edit tasks you created.");
+        setEditItem(null);
+        return;
+      }
+    }
+    await mutation.mutateAsync((draft) => {
+      const collection = editItem.kind === "project" ? draft.projects : draft.tasks;
+      const target = collection.find((item) => item.id === editItem.id);
+      if (target) target.name = editItem.name.trim();
+    });
+    notify(`${editItem.kind === "project" ? "Project" : "Task"} updated.`);
+    setEditItem(null);
+  };
+
+  const confirmReportTaskDelete = async () => {
+    if (!deleteTaskIds?.length) return;
+    const ownedIds = new Set(
+      state.tasks.filter((task) => deleteTaskIds.includes(task.id) && task.owner === CURRENT_USER).map((task) => task.id)
+    );
+    await mutation.mutateAsync((draft) => {
+      for (const task of draft.tasks) if (ownedIds.has(task.id)) task.deleted = true;
+    });
+    setSelectedReportTaskIds((previous) => {
+      const next = new Set(previous);
+      for (const id of ownedIds) next.delete(id);
+      return next;
+    });
+    notify(`${ownedIds.size} task(s) deleted.`);
+    setDeleteTaskIds(null);
+  };
+
+  const confirmReportProjectDelete = async () => {
+    if (!deleteProject) return;
+    if (!canManageProjects) {
+      notify("Only Admin / HR and Managers can delete projects.");
+      setDeleteProject(null);
+      return;
+    }
+    await mutation.mutateAsync((draft) => {
+      const project = draft.projects.find((item) => item.id === deleteProject.id);
+      if (project) project.deleted = true;
+      for (const task of draft.tasks) if (task.project === deleteProject.id) task.deleted = true;
+    });
+    notify(`Project “${deleteProject.name}” and its tasks deleted.`);
+    setDeleteProject(null);
+    if (projectFilter === deleteProject.id) selectProjectReport(null);
+  };
+
+  useEffect(() => {
+    if ((initialFrom && initialTo) || period !== "week") return;
+    const currentAnchor = new Date();
+    setAnchor(currentAnchor);
+    setRange(getPeriodRange(period, currentAnchor));
+  }, [initialFrom, initialTo, period]);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const accessibleProjects = useMemo(
     () =>
@@ -862,6 +942,8 @@ function ReportsContent() {
     </Card>
   );
 
+  if (!isMounted) return <PageLoadingSkeleton label="Loading reports..." />;
+
   return (
     <div className="grid gap-5">
       {/* Top Page Title & + New report dropdown */}
@@ -921,7 +1003,7 @@ function ReportsContent() {
                   : "border-transparent font-medium text-[#625878] hover:text-[#29213d]"
               }`}
             >
-              {section}
+              {section === "Invoicing" ? "Invoices" : section}
             </button>
           );
         })}
@@ -1482,6 +1564,7 @@ function ReportsContent() {
                   {projectDetailRows.length > 0 ? (
                     <tfoot>
                       <tr className="border-t border-[#e7e1f7] text-sm font-bold text-[#29213d]">
+                        {reportTab === "Tasks" ? <td className="py-3.5 pr-2" /> : null}
                         <td className="py-3.5 pr-4">Total</td>
                         <td className="px-4 py-3.5 tabular-nums">
                           {formatHoursPlain(summary.totalSeconds)}
@@ -1493,6 +1576,7 @@ function ReportsContent() {
                         <td className="py-3.5 pl-4 text-right tabular-nums">
                           {formatUSD(summary.billableAmount)}
                         </td>
+                        {reportTab === "Projects" || reportTab === "Tasks" ? <td /> : null}
                       </tr>
                     </tfoot>
                   ) : null}
@@ -1608,6 +1692,11 @@ function ReportsContent() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5 pb-2">
+                  {reportTab === "Tasks" && selectedReportTaskIds.size > 0 ? (
+                    <Button size="sm" variant="danger" onClick={() => setDeleteTaskIds([...selectedReportTaskIds])}>
+                      Delete selected ({selectedReportTaskIds.size})
+                    </Button>
+                  ) : null}
                   <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#29213d]">
                     <input
                       type="checkbox"
@@ -1675,6 +1764,14 @@ function ReportsContent() {
                 <table className="w-full min-w-[680px] border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-[#e7e1f7] text-xs font-medium text-[#625878]">
+                      {reportTab === "Tasks" ? (
+                        <th className="w-10 py-3 pr-2 font-medium">
+                          <input type="checkbox" aria-label="Select all tasks created by you"
+                            checked={breakdown.some((item) => taskMap.get(item.id)?.owner === CURRENT_USER) && breakdown.filter((item) => taskMap.get(item.id)?.owner === CURRENT_USER).every((item) => selectedReportTaskIds.has(item.id))}
+                            onChange={(event) => setSelectedReportTaskIds(event.target.checked ? new Set(breakdown.filter((item) => taskMap.get(item.id)?.owner === CURRENT_USER).map((item) => item.id)) : new Set())}
+                            className="h-4 w-4 accent-[#613ae5]" />
+                        </th>
+                      ) : null}
                       <th className="py-3 pr-4 font-medium">
                         <button
                           type="button"
@@ -1693,12 +1790,13 @@ function ReportsContent() {
                       <th className="px-4 py-3 font-medium">Hours</th>
                       <th className="px-4 py-3 text-right font-medium">Billable hours</th>
                       <th className="py-3 pl-4 text-right font-medium">Billable amount</th>
+                      {reportTab === "Projects" || reportTab === "Tasks" ? <th className="w-12 py-3 pl-2 text-right font-medium">Actions</th> : null}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#eeebf4]">
                     {breakdown.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-12 text-center">
+                        <td colSpan={5 + (reportTab === "Tasks" ? 1 : 0) + (reportTab === "Projects" || reportTab === "Tasks" ? 1 : 0)} className="py-12 text-center">
                           <p className="text-sm font-semibold text-[#29213d]">
                             No logged hours in this period.
                           </p>
@@ -1732,6 +1830,16 @@ function ReportsContent() {
                               reportTab === "Projects" ? "cursor-pointer" : ""
                             }`}
                           >
+                            {reportTab === "Tasks" ? (
+                              <td className="py-3.5 pr-2" onClick={(event) => event.stopPropagation()}>
+                                <input type="checkbox" aria-label={`Select ${item.name}`}
+                                  disabled={taskMap.get(item.id)?.owner !== CURRENT_USER}
+                                  title={taskMap.get(item.id)?.owner === CURRENT_USER ? `Select ${item.name}` : "You can only delete tasks created by you"}
+                                  checked={selectedReportTaskIds.has(item.id)}
+                                  onChange={() => setSelectedReportTaskIds((previous) => { const next = new Set(previous); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next; })}
+                                  className="h-4 w-4 accent-[#613ae5] disabled:cursor-not-allowed disabled:opacity-40" />
+                              </td>
+                            ) : null}
                             <td className="py-3.5 pr-4">
                               <button
                                 type="button"
@@ -1793,6 +1901,21 @@ function ReportsContent() {
                             <td className="py-3.5 pl-4 text-right font-medium tabular-nums text-[#29213d]">
                               {formatUSD(item.billableAmount)}
                             </td>
+                            {reportTab === "Projects" || reportTab === "Tasks" ? (
+                              <td className="py-2 pl-2 text-right" onClick={(event) => event.stopPropagation()}>
+                                <details className="group relative inline-block text-left">
+                                  <summary aria-label={`Actions for ${item.name}`} className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-[#625878] hover:bg-[#efeafd]"><MoreHorizontal className="h-4 w-4" /></summary>
+                                  <div className="absolute right-0 z-20 mt-1 grid min-w-32 gap-1 rounded-lg border border-[#dfd8f7] bg-white p-1.5 shadow-lg">
+                                    {reportTab === "Projects" ? (canManageProjects ? <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => setEditItem({ kind: "project", id: item.id, name: item.name })}>Edit</button> : null) : (canManageProjects || taskMap.get(item.id)?.owner === CURRENT_USER ? <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => setEditItem({ kind: "task", id: item.id, name: item.name })}>Edit</button> : null)}
+                                    {reportTab === "Projects" && canManageProjects ? (
+                                      <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs text-[#9f2338] hover:bg-[#fff5f6]" onClick={() => setDeleteProject({ id: item.id, name: item.name })}>Delete</button>
+                                    ) : taskMap.get(item.id)?.owner === CURRENT_USER ? (
+                                      <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs text-[#9f2338] hover:bg-[#fff5f6]" onClick={() => setDeleteTaskIds([item.id])}>Delete</button>
+                                    ) : null}
+                                  </div>
+                                </details>
+                              </td>
+                            ) : null}
                           </tr>
                         );
                       })
@@ -2183,6 +2306,56 @@ function ReportsContent() {
             <Button variant="secondary" onClick={() => setDetailItem(null)}>
               Close
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(editItem)} onOpenChange={(open) => !open && setEditItem(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit {editItem?.kind}</DialogTitle>
+            <DialogDescription>Update the name shown in reports.</DialogDescription>
+          </DialogHeader>
+          <Input aria-label={`${editItem?.kind ?? "Item"} name`} value={editItem?.name ?? ""}
+            onChange={(event) => setEditItem((current) => current ? { ...current, name: event.target.value } : current)} />
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setEditItem(null)}>Cancel</Button>
+            <Button onClick={() => void saveReportRowEdit()} disabled={!editItem?.name.trim()}>Save changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(deleteProject)} onOpenChange={(open) => !open && setDeleteProject(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm project deletion?</DialogTitle>
+            <DialogDescription>
+              {(() => {
+                const count = deleteProject ? state.tasks.filter((task) => !task.deleted && task.project === deleteProject.id).length : 0;
+                return count > 0
+                  ? `Warning: ${count} task(s)/sub-task(s) are inside “${deleteProject?.name}”. Deleting this project will also delete all tasks and sub-tasks under it.`
+                  : `Are you sure you want to delete ${deleteProject?.name}?`;
+              })()}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleteProject(null)}>Cancel and return to Project List</Button>
+            <Button variant="danger" onClick={() => void confirmReportProjectDelete()}>Delete single project</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(deleteTaskIds?.length)} onOpenChange={(open) => !open && setDeleteTaskIds(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete {deleteTaskIds?.length === 1 ? "task" : "selected tasks"}?</DialogTitle>
+            <DialogDescription>
+              Only tasks you created can be deleted. Selected tasks created by others will remain unchanged.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleteTaskIds(null)}>Cancel</Button>
+            <Button variant="danger" onClick={() => void confirmReportTaskDelete()}>Delete task(s)</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

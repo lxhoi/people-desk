@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import React from "react";
+import React, { useEffect } from "react";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,6 +54,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const mutation = useAppMutation();
   const resetMutation = useResetAppState();
   const { notify } = useToast();
+
+  useEffect(() => {
+    const closeOutsideDetails = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      const clickedDetails = target?.closest("details");
+      document.querySelectorAll<HTMLDetailsElement>("details[open]").forEach((details) => {
+        if (details !== clickedDetails && !details.contains(target)) details.open = false;
+      });
+    };
+    document.addEventListener("pointerdown", closeOutsideDetails, true);
+    return () => document.removeEventListener("pointerdown", closeOutsideDetails, true);
+  }, []);
 
   const handleRoleChange = (role: Role) => {
     mutation.mutate((draft) => {
