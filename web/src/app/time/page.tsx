@@ -77,7 +77,7 @@ function addMinutesToClock(
 ): { startTime: string; endTime: string } {
   const [sh, sm] = startTime.split(":").map(Number);
   const safeStart = Number.isNaN(sh) || Number.isNaN(sm) ? 9 * 60 : sh * 60 + sm;
-  const clampedMins = Math.max(1, Math.min(23 * 60 + 59, totalMinutes));
+  const clampedMins = Math.max(0, Math.min(23 * 60 + 59, totalMinutes));
   let startMins = safeStart;
   let endMins = startMins + clampedMins;
   if (endMins > 23 * 60 + 59) {
@@ -87,6 +87,38 @@ function addMinutesToClock(
   const fmt = (m: number) =>
     `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   return { startTime: fmt(startMins), endTime: fmt(endMins) };
+}
+
+function mergeEntryDuration(
+  target: TimeEntry,
+  addedSeconds: number,
+  options?: {
+    notes?: string;
+    recurrence?: RecurrenceOption;
+    recurrenceDays?: number[];
+    recurrenceUntil?: string;
+    recurrenceInterval?: number;
+    skipNonWorkingDays?: boolean;
+  }
+) {
+  target.seconds += addedSeconds;
+  const totalMinutes = Math.max(1, Math.round(target.seconds / 60));
+  const { startTime, endTime } = addMinutesToClock(target.startTime, totalMinutes);
+  target.startTime = startTime;
+  target.endTime = endTime;
+  if (options?.notes) {
+    target.notes =
+      target.notes && target.notes !== options.notes
+        ? `${target.notes}\n${options.notes}`
+        : options.notes;
+  }
+  if (options?.recurrence && options.recurrence !== "none") {
+    target.recurrence = options.recurrence;
+    target.recurrenceDays = options.recurrenceDays;
+    target.recurrenceUntil = options.recurrenceUntil;
+    target.recurrenceInterval = options.recurrenceInterval;
+    target.skipNonWorkingDays = options.skipNonWorkingDays;
+  }
 }
 
 function formatElapsedHM(seconds: number): string {
@@ -204,14 +236,26 @@ function TimeTrackingContent() {
   } | null>(null);
 
   useEffect(() => {
-    if (!selectedProject && assignedProjects.length) {
+    if (
+      assignedProjects.length &&
+      (!selectedProject || !assignedProjects.some((p) => p.id === selectedProject))
+    ) {
       setSelectedProject(assignedProjects[0].id);
+    } else if (!assignedProjects.length && selectedProject) {
+      setSelectedProject("");
     }
   }, [assignedProjects, selectedProject]);
 
   useEffect(() => {
-    if (!recurringProject && assignedProjects.length) {
+    if (
+      assignedProjects.length &&
+      (!recurringProject || !assignedProjects.some((p) => p.id === recurringProject))
+    ) {
       setRecurringProject(assignedProjects[0].id);
+      setRecurringTask("");
+    } else if (!assignedProjects.length && recurringProject) {
+      setRecurringProject("");
+      setRecurringTask("");
     }
   }, [assignedProjects, recurringProject]);
 
@@ -235,33 +279,57 @@ function TimeTrackingContent() {
     void mutation.mutateAsync((draft) => {
       const pending = draft.pendingEntry;
       if (!pending) return;
-      draft.entries.unshift({
-        id: `entry-${uid().slice(0, 8)}`,
-        day: pending.day,
-        person: CURRENT_USER,
-        project: pending.project,
-        task: pending.task,
-        startTime: pending.startTime,
-        endTime: pending.endTime,
-        seconds: pending.seconds,
-        source: "Timer",
-      });
+      const sameTaskEntry = draft.entries.find(
+        (entry) =>
+          entry.person === CURRENT_USER &&
+          entry.day === pending.day &&
+          entry.project === pending.project &&
+          entry.task === pending.task
+      );
+      if (sameTaskEntry) {
+        mergeEntryDuration(sameTaskEntry, pending.seconds);
+      } else {
+        draft.entries.unshift({
+          id: `entry-${uid().slice(0, 8)}`,
+          day: pending.day,
+          person: CURRENT_USER,
+          project: pending.project,
+          task: pending.task,
+          startTime: pending.startTime,
+          endTime: pending.endTime,
+          seconds: pending.seconds,
+          source: "Timer",
+        });
+      }
       draft.pendingEntry = null;
     });
   }, [state.pendingEntry, mutation.mutateAsync]);
 
   const activeTimer = state.activeTimer;
   const activeTimerDay = activeTimer ? localDayKey(new Date(activeTimer.start)) : "";
+  const activeSourceEntryId = activeTimer?.sourceKey?.startsWith("entry:")
+    ? activeTimer.sourceKey.slice("entry:".length)
+    : null;
+  const activeSourceEntry = activeSourceEntryId
+    ? state.entries.find(
+        (entry) =>
+          entry.id === activeSourceEntryId &&
+          entry.person === CURRENT_USER &&
+          entry.day === activeTimerDay
+      )
+    : undefined;
   const previouslyLoggedSeconds = activeTimer
-    ? state.entries
-        .filter(
-          (entry) =>
-            entry.person === CURRENT_USER &&
-            entry.day === activeTimerDay &&
-            entry.project === activeTimer.project &&
-            entry.task === activeTimer.task
-        )
-        .reduce((sum, entry) => sum + entry.seconds, 0)
+    ? activeSourceEntry
+      ? activeSourceEntry.seconds
+      : state.entries
+          .filter(
+            (entry) =>
+              entry.person === CURRENT_USER &&
+              entry.day === activeTimerDay &&
+              entry.project === activeTimer.project &&
+              entry.task === activeTimer.task
+          )
+          .reduce((sum, entry) => sum + entry.seconds, 0)
     : 0;
 
   const activeElapsedSeconds = activeTimer
@@ -302,10 +370,16 @@ function TimeTrackingContent() {
     startTime = "09:00",
     endTime = "12:00"
   ) => {
-    const targetProject = project || selectedProject || assignedProjects[0]?.id || "";
+    const preferredProject = project || selectedProject;
+    const targetProject = assignedProjects.some((p) => p.id === preferredProject)
+      ? preferredProject
+      : assignedProjects[0]?.id ?? "";
     const choices = state.tasks.filter((item) => !item.deleted && item.project === targetProject);
     const targetTask =
-      task || choices.find((item) => item.status === "open")?.id || choices[0]?.id || "";
+      (task && choices.some((item) => item.id === task) ? task : "") ||
+      choices.find((item) => item.status === "open")?.id ||
+      choices[0]?.id ||
+      "";
     if (!targetProject) {
       notify("Select an assigned project before logging time.");
       return;
@@ -444,12 +518,12 @@ function TimeTrackingContent() {
   const handleToggleTimer = async (task: Task, sourceKey: string) => {
     if (
       activeTimer &&
-      (activeTimer.task !== task.id || activeTimer.project !== task.project)
+      (activeTimer.task !== task.id || activeTimer.sourceKey !== sourceKey)
     ) {
       await handleStopTimer(false);
       notify("Timer stopped. Time saved. New timer started.");
     }
-    if (activeTimer?.task === task.id && activeTimer.project === task.project) {
+    if (activeTimer?.task === task.id && activeTimer.sourceKey === sourceKey) {
       await handleStopTimer();
       return;
     }
@@ -529,39 +603,54 @@ function TimeTrackingContent() {
     );
     const day = localDayKey(new Date(activeTimer.start));
     const startTime = clockString(activeTimer.start);
-    const endTime = localDayKey(new Date(end)) === day ? clockString(end) : "23:59";
+    const rawEndTime = localDayKey(new Date(end)) === day ? clockString(end) : "23:59";
+    const resolvedEndTime =
+      rawEndTime > startTime
+        ? rawEndTime
+        : rawEndTime === startTime
+          ? addMinutesToClock(startTime, Math.max(1, Math.round(secs / 60))).endTime
+          : "23:59";
     const entry = {
       project: activeTimer.project,
       task: activeTimer.task,
       day,
       startTime,
-      endTime: endTime > startTime ? endTime : "23:59",
+      endTime: resolvedEndTime,
       seconds: secs,
       source: "Timer" as const,
     };
+    const sourceEntryId = activeTimer.sourceKey?.startsWith("entry:")
+      ? activeTimer.sourceKey.slice("entry:".length)
+      : null;
     await mutation.mutateAsync((draft) => {
       draft.activeTimer = null;
       draft.pendingEntry = null;
-      const taskEntries = draft.entries.filter(
-        (item) =>
-          item.person === CURRENT_USER &&
-          item.day === day &&
-          item.project === entry.project &&
-          item.task === entry.task
-      );
-      const previousTaskEntry =
-        taskEntries.find((item) => item.source === "Manual") ?? taskEntries[0];
-      if (previousTaskEntry) {
-        previousTaskEntry.seconds =
-          taskEntries.reduce((sum, item) => sum + item.seconds, 0) + entry.seconds;
-        previousTaskEntry.startTime =
-          [...taskEntries.map((item) => item.startTime), entry.startTime].sort()[0];
-        const endTimes = [...taskEntries.map((item) => item.endTime), entry.endTime].sort();
-        previousTaskEntry.endTime = endTimes[endTimes.length - 1];
-        const duplicateIds = new Set(taskEntries.map((item) => item.id));
-        draft.entries = draft.entries.filter(
-          (item) => !duplicateIds.has(item.id) || item.id === previousTaskEntry.id
+      const previousEntry =
+        (sourceEntryId
+          ? draft.entries.find(
+              (item) =>
+                item.id === sourceEntryId &&
+                item.person === CURRENT_USER &&
+                item.day === day
+            )
+          : undefined) ??
+        draft.entries.find(
+          (item) =>
+            item.person === CURRENT_USER &&
+            item.day === day &&
+            item.project === entry.project &&
+            item.task === entry.task
         );
+      if (previousEntry) {
+        previousEntry.startTime =
+          previousEntry.startTime <= entry.startTime
+            ? previousEntry.startTime
+            : entry.startTime;
+        previousEntry.endTime =
+          previousEntry.endTime >= entry.endTime
+            ? previousEntry.endTime
+            : entry.endTime;
+        previousEntry.seconds += entry.seconds;
       } else {
         draft.entries.unshift({
           id: `entry-${uid().slice(0, 8)}`,
@@ -604,11 +693,34 @@ function TimeTrackingContent() {
     const recurrenceInterval = recurrence !== "none" ? payload.recurrenceInterval ?? 1 : undefined;
     const skipNonWorkingDays = recurrence !== "none" ? payload.skipNonWorkingDays ?? false : undefined;
 
+    let mergedExisting = false;
     await mutation.mutateAsync((draft) => {
       const existing = editingEntryId
         ? draft.entries.find((entry) => entry.id === editingEntryId)
         : null;
-      if (existing) {
+      const sameTaskEntry = draft.entries.find(
+        (entry) =>
+          entry.id !== editingEntryId &&
+          entry.person === CURRENT_USER &&
+          entry.day === payload.day &&
+          entry.project === payload.project &&
+          entry.task === payload.task
+      );
+      if (existing && sameTaskEntry) {
+        mergeEntryDuration(sameTaskEntry, payload.seconds, {
+          notes: payload.notes,
+          recurrence,
+          recurrenceDays,
+          recurrenceUntil,
+          recurrenceInterval,
+          skipNonWorkingDays,
+        });
+        draft.entries = draft.entries.filter((entry) => entry.id !== editingEntryId);
+        if (draft.activeTimer?.sourceKey === `entry:${editingEntryId}`) {
+          draft.activeTimer.sourceKey = `entry:${sameTaskEntry.id}`;
+        }
+        mergedExisting = true;
+      } else if (existing) {
         Object.assign(existing, {
           day: payload.day,
           project: payload.project,
@@ -623,6 +735,16 @@ function TimeTrackingContent() {
           recurrenceInterval,
           skipNonWorkingDays,
         });
+      } else if (sameTaskEntry) {
+        mergeEntryDuration(sameTaskEntry, payload.seconds, {
+          notes: payload.notes,
+          recurrence,
+          recurrenceDays,
+          recurrenceUntil,
+          recurrenceInterval,
+          skipNonWorkingDays,
+        });
+        mergedExisting = true;
       } else {
         draft.entries.unshift({
           id: `entry-${uid().slice(0, 8)}`,
@@ -691,7 +813,11 @@ function TimeTrackingContent() {
     setManualOpen(false);
     const wasEditing = Boolean(editingEntryId);
     setEditingEntryId(null);
-    const msg = wasEditing ? "Time entry updated." : "Time saved.";
+    const msg = mergedExisting
+      ? "Time added to existing entry."
+      : wasEditing
+        ? "Time entry updated."
+        : "Time saved.";
     notify(msg);
   };
 
@@ -1020,9 +1146,32 @@ function TimeTrackingContent() {
                 void mutation.mutateAsync((draft) => {
                   const target = draft.entries.find((item) => item.id === entry.id);
                   if (target) {
-                    target.day = day;
-                    target.startTime = startTime;
-                    target.endTime = endTime;
+                    const existingOnTargetDay = draft.entries.find(
+                      (item) =>
+                        item.id !== entry.id &&
+                        item.person === CURRENT_USER &&
+                        item.day === day &&
+                        item.project === target.project &&
+                        item.task === target.task
+                    );
+                    if (existingOnTargetDay) {
+                      mergeEntryDuration(existingOnTargetDay, target.seconds, {
+                        notes: target.notes,
+                        recurrence: target.recurrence,
+                        recurrenceDays: target.recurrenceDays,
+                        recurrenceUntil: target.recurrenceUntil,
+                        recurrenceInterval: target.recurrenceInterval,
+                        skipNonWorkingDays: target.skipNonWorkingDays,
+                      });
+                      draft.entries = draft.entries.filter((item) => item.id !== entry.id);
+                      if (draft.activeTimer?.sourceKey === `entry:${entry.id}`) {
+                        draft.activeTimer.sourceKey = `entry:${existingOnTargetDay.id}`;
+                      }
+                    } else {
+                      target.day = day;
+                      target.startTime = startTime;
+                      target.endTime = endTime;
+                    }
                   }
                   for (const row of draft.timesheetRows) {
                     if (
@@ -1276,6 +1425,7 @@ function TimeTrackingContent() {
                   min={0}
                   max={23}
                   aria-label="Time spent hours"
+                  invalid={Boolean(manualForm.formState.errors.endTime)}
                   value={manualSpendHours}
                   onChange={(event) => {
                     const nextHours = Math.max(0, Math.min(23, Number(event.target.value) || 0));
@@ -1295,6 +1445,7 @@ function TimeTrackingContent() {
                   max={59}
                   step={5}
                   aria-label="Time spent minutes"
+                  invalid={Boolean(manualForm.formState.errors.endTime)}
                   value={manualSpendMinutes}
                   onChange={(event) => {
                     const nextMins = Math.max(0, Math.min(59, Number(event.target.value) || 0));
@@ -1307,6 +1458,11 @@ function TimeTrackingContent() {
                   }}
                 />
               </Field>
+              {manualForm.formState.errors.endTime?.message ? (
+                <p className="text-xs font-semibold text-[#b4233b] sm:col-span-2">
+                  {manualForm.formState.errors.endTime.message}
+                </p>
+              ) : null}
             </div>
             <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#29213d]">
               <input
@@ -1314,8 +1470,13 @@ function TimeTrackingContent() {
                 checked={watchedManualRecurrence !== "none"}
                 onChange={(event) => {
                   const next = event.target.checked ? "daily" : "none";
-                  manualForm.setValue("recurrence", next);
-                  if (event.target.checked) manualForm.setValue("recurrenceInterval", 1);
+                  manualForm.setValue("recurrence", next, { shouldValidate: true });
+                  if (event.target.checked) {
+                    manualForm.setValue("recurrenceInterval", 1);
+                  } else {
+                    manualForm.setValue("recurrenceUntil", "", { shouldValidate: true });
+                    manualForm.clearErrors("recurrenceUntil");
+                  }
                 }}
                 className="h-4 w-4 accent-[#613ae5]"
               />
@@ -1415,14 +1576,20 @@ function TimeTrackingContent() {
                   </div>
                 ) : null}
                 <div className="grid gap-3 sm:grid-cols-[minmax(180px,1fr)_auto] sm:items-end">
-                  <Field label="End date (optional; blank defaults to 4 weeks)">
+                  <Field
+                    label="End date (optional; blank defaults to 4 weeks)"
+                    error={manualForm.formState.errors.recurrenceUntil?.message}
+                  >
                     <Input
                       aria-label="End date (optional; blank defaults to 4 weeks)"
                       type="date"
                       min={watchedManualDay || selectedDay}
+                      invalid={Boolean(manualForm.formState.errors.recurrenceUntil)}
                       value={watchedRecurrenceUntil}
                       onChange={(event) =>
-                        manualForm.setValue("recurrenceUntil", event.target.value)
+                        manualForm.setValue("recurrenceUntil", event.target.value, {
+                          shouldValidate: true,
+                        })
                       }
                     />
                   </Field>
@@ -1532,27 +1699,89 @@ function TimeTrackingContent() {
             onSubmit={async (event) => {
               event.preventDefault();
               if (!changeDateTarget || !changeDateValue) return;
+              let mergedExisting = false;
               await mutation.mutateAsync((draft) => {
                 if (changeDateTarget.kind === "entry") {
-                  const target = draft.entries.find((e) => e.id === changeDateTarget.entry.id);
-                  if (target) target.day = changeDateValue;
-                } else {
-                  const target = draft.timesheetRows.find(
-                    (r) =>
-                      r.week === changeDateTarget.row.week &&
-                      r.day === changeDateTarget.row.day &&
-                      r.project === changeDateTarget.row.project &&
-                      r.task === changeDateTarget.row.task
-                  );
+                  const movedId = changeDateTarget.entry.id;
+                  const target = draft.entries.find((e) => e.id === movedId);
                   if (target) {
-                    target.day = changeDateValue;
-                    target.week = weekStartKey(changeDateValue);
+                    const existingOnTargetDay = draft.entries.find(
+                      (e) =>
+                        e.id !== movedId &&
+                        e.person === CURRENT_USER &&
+                        e.day === changeDateValue &&
+                        e.project === target.project &&
+                        e.task === target.task
+                    );
+                    if (existingOnTargetDay) {
+                      mergeEntryDuration(existingOnTargetDay, target.seconds, {
+                        notes: target.notes,
+                        recurrence: target.recurrence,
+                        recurrenceDays: target.recurrenceDays,
+                        recurrenceUntil: target.recurrenceUntil,
+                        recurrenceInterval: target.recurrenceInterval,
+                        skipNonWorkingDays: target.skipNonWorkingDays,
+                      });
+                      draft.entries = draft.entries.filter((e) => e.id !== movedId);
+                      if (draft.activeTimer?.sourceKey === `entry:${movedId}`) {
+                        draft.activeTimer.sourceKey = `entry:${existingOnTargetDay.id}`;
+                      }
+                      mergedExisting = true;
+                    } else {
+                      target.day = changeDateValue;
+                    }
+                  }
+                } else {
+                  const movedRow = changeDateTarget.row;
+                  const targetWeek = weekStartKey(changeDateValue);
+                  const duplicateRowExists =
+                    draft.timesheetRows.some(
+                      (r) =>
+                        r !== movedRow &&
+                        r.week === targetWeek &&
+                        r.day === changeDateValue &&
+                        r.project === movedRow.project &&
+                        r.task === movedRow.task
+                    ) ||
+                    draft.entries.some(
+                      (e) =>
+                        e.person === CURRENT_USER &&
+                        e.day === changeDateValue &&
+                        e.project === movedRow.project &&
+                        e.task === movedRow.task
+                    );
+                  if (duplicateRowExists) {
+                    draft.timesheetRows = draft.timesheetRows.filter(
+                      (r) =>
+                        !(
+                          r.week === movedRow.week &&
+                          r.day === movedRow.day &&
+                          r.project === movedRow.project &&
+                          r.task === movedRow.task
+                        )
+                    );
+                  } else {
+                    const target = draft.timesheetRows.find(
+                      (r) =>
+                        r.week === movedRow.week &&
+                        r.day === movedRow.day &&
+                        r.project === movedRow.project &&
+                        r.task === movedRow.task
+                    );
+                    if (target) {
+                      target.day = changeDateValue;
+                      target.week = targetWeek;
+                    }
                   }
                 }
               });
               const movedDay = changeDateValue;
               setChangeDateTarget(null);
-              notify(`Moved to ${formatDateDMY(movedDay)}.`);
+              notify(
+                mergedExisting
+                  ? `Merged into existing entry on ${formatDateDMY(movedDay)}.`
+                  : `Moved to ${formatDateDMY(movedDay)}.`
+              );
             }}
             className="grid gap-3.5"
           >
@@ -1663,13 +1892,19 @@ function TimeTrackingContent() {
               onClick={async () => {
                 if (deleteConfirmEntry) {
                   const id = deleteConfirmEntry.id;
+                  const sourceKey = `entry:${id}`;
                   await mutation.mutateAsync((draft) => {
                     draft.entries = draft.entries.filter((e) => e.id !== id);
+                    if (draft.activeTimer?.sourceKey === sourceKey) {
+                      draft.activeTimer = null;
+                      draft.pendingEntry = null;
+                    }
                   });
                   setDeleteConfirmEntry(null);
                   notify("Time entry deleted.");
                 } else if (deleteConfirmRow) {
                   const row = deleteConfirmRow;
+                  const sourceKey = `row:${row.week}:${row.day}:${row.project}:${row.task}`;
                   await mutation.mutateAsync((draft) => {
                     draft.timesheetRows = draft.timesheetRows.filter(
                       (r) =>
@@ -1680,6 +1915,10 @@ function TimeTrackingContent() {
                           r.task === row.task
                         )
                     );
+                    if (draft.activeTimer?.sourceKey === sourceKey) {
+                      draft.activeTimer = null;
+                      draft.pendingEntry = null;
+                    }
                   });
                   setDeleteConfirmRow(null);
                   notify("Planned row removed.");

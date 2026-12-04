@@ -307,12 +307,18 @@ export function TimesheetView({
     const selection = dragStartRef.current;
     if (!selection || selection.day !== day) return;
     const end = minuteAtPointer(event);
-    const startMinute = Math.floor(Math.min(selection.minutes, end) / 15) * 15;
-    const endMinute = Math.max(startMinute + 15, Math.ceil(Math.max(selection.minutes, end) / 15) * 15);
+    const startMinute = Math.min(
+      1425,
+      Math.floor(Math.min(selection.minutes, end) / 15) * 15
+    );
+    const endMinute = Math.min(
+      1439,
+      Math.max(startMinute + 15, Math.ceil(Math.max(selection.minutes, end) / 15) * 15)
+    );
     dragStartRef.current = null;
     setCalendarSelection(null);
-    if (endMinute - startMinute < 15) return;
-    onAddCalendarTime(day, timeFromMinutes(startMinute), timeFromMinutes(Math.min(1439, endMinute)));
+    if (endMinute - startMinute < 14) return;
+    onAddCalendarTime(day, timeFromMinutes(startMinute), timeFromMinutes(endMinute));
   };
   const taskRows = new Map<string, { project: string; task: string }>();
   for (const entry of weekEntries)
@@ -320,19 +326,34 @@ export function TimesheetView({
   for (const row of rows.filter((item) => item.week === week))
     taskRows.set(`${row.project}:${row.task}`, { project: row.project, task: row.task });
 
+  const timerButtonTitle = (
+    task: Task | undefined,
+    timerIsActive: boolean
+  ): string => {
+    if (!task) return "This task is no longer available.";
+    if (task.status !== "open") return "Completed tasks cannot be timed with the timer.";
+    if (timerIsActive && activeTimer) {
+      return `Timer started at ${timerStartedLabel(activeTimer)} · elapsed ${activeElapsedLabel}`;
+    }
+    if (activeTimer) {
+      return `Start this task. The running timer for ${
+        taskMap.get(activeTimer.task)?.name ?? activeTimer.task
+      } (${activeElapsedLabel}) will stop and save automatically.`;
+    }
+    return "Start timing this task.";
+  };
+
   const entryRow = (entry: TimeEntry) => {
     const task = taskMap.get(entry.task);
     const project = projectMap.get(entry.project);
     const sourceKey = `entry:${entry.id}`;
     const timerIsActive =
-      activeTimer?.task === entry.task && activeTimer.project === entry.project;
+      activeTimer?.task === entry.task && activeTimer.sourceKey === sourceKey;
+    const activeTimerDay = activeTimer ? dayKey(new Date(activeTimer.start)) : "";
+    const isSameDayActive = timerIsActive && entry.day === activeTimerDay;
     const startLabel = timerIsActive ? "Stop" : "Start";
     const TimerIcon = timerIsActive ? Square : Play;
-    const timerTitle = timerIsActive && activeTimer
-      ? `Timer started at ${timerStartedLabel(activeTimer)} · elapsed ${activeElapsedLabel}`
-      : activeTimer
-        ? `Start this task. The running timer for ${taskMap.get(activeTimer.task)?.name ?? activeTimer.task} (${activeElapsedLabel}) will stop and save automatically.`
-        : "Start timing this task.";
+    const timerTitle = timerButtonTitle(task, timerIsActive);
     return (
       <div
         key={entry.id}
@@ -356,7 +377,18 @@ export function TimesheetView({
           </p>
         </div>
         <strong className="min-w-16 text-right font-mono tabular-nums text-[#29213d]">
-          {timerIsActive ? activeElapsedLabel : duration(entry.seconds)}
+          {isSameDayActive ? (
+            activeElapsedLabel
+          ) : timerIsActive ? (
+            <>
+              <span>{duration(entry.seconds)}</span>
+              <span className="block text-[10px] font-medium text-[#512ed0]">
+                +{activeElapsedLabel} today
+              </span>
+            </>
+          ) : (
+            duration(entry.seconds)
+          )}
         </strong>
         <Button
           size="sm"
@@ -461,12 +493,8 @@ export function TimesheetView({
                     const project = projectMap.get(row.project);
                     const sourceKey = `row:${week}:${row.day}:${row.project}:${row.task}`;
                     const timerIsActive =
-                      activeTimer?.task === row.task && activeTimer.project === row.project;
-                    const timerTitle = timerIsActive && activeTimer
-                      ? `Timer started at ${timerStartedLabel(activeTimer)} · elapsed ${activeElapsedLabel}`
-                      : activeTimer
-                        ? `Start this task. The running timer for ${taskMap.get(activeTimer.task)?.name ?? activeTimer.task} (${activeElapsedLabel}) will stop and save automatically.`
-                        : "Start timing this task.";
+                      activeTimer?.task === row.task && activeTimer.sourceKey === sourceKey;
+                    const timerTitle = timerButtonTitle(task, timerIsActive);
                     return (
                       <div
                         key={`${row.project}:${row.task}`}

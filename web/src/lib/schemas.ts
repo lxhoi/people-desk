@@ -85,10 +85,17 @@ export const manualTimeEntrySchema = z
     message: "End time must be after start time",
     path: ["endTime"],
   })
-  .refine((data) => !data.recurrenceUntil || data.recurrenceUntil >= data.day, {
-    message: "End date must be on or after the start date",
-    path: ["recurrenceUntil"],
-  });
+  .refine(
+    (data) =>
+      !data.recurrence ||
+      data.recurrence === "none" ||
+      !data.recurrenceUntil ||
+      data.recurrenceUntil >= data.day,
+    {
+      message: "End date must be on or after the start date",
+      path: ["recurrenceUntil"],
+    }
+  );
 
 export const leaveRequestSchema = z
   .object({
