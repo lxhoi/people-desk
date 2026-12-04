@@ -214,6 +214,8 @@ function TimeTrackingContent() {
     sourceKey: string;
     day: string;
   } | null>(null);
+  const [startTimerDialogDay, setStartTimerDialogDay] = useState<string | null>(null);
+  const [startTimerTaskId, setStartTimerTaskId] = useState("");
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
   const [manualOpen, setManualOpen] = useState(false);
@@ -515,20 +517,20 @@ function TimeTrackingContent() {
     notify(`Copied ${additions.length} project/task rows from last week.`);
   };
 
-  const handleToggleTimer = async (task: Task, sourceKey: string) => {
+  const handleToggleTimer = async (task: Task, sourceKey: string): Promise<boolean> => {
     if (
       activeTimer &&
       (activeTimer.task !== task.id || activeTimer.sourceKey !== sourceKey)
     ) {
-      await handleStopTimer(false);
+      if (!(await handleStopTimer(false))) return false;
       notify("Timer stopped. Time saved. New timer started.");
     }
     if (activeTimer?.task === task.id && activeTimer.sourceKey === sourceKey) {
-      await handleStopTimer();
-      return;
+      return handleStopTimer();
     }
     const now = Date.now();
-    await mutation.mutateAsync((draft) => {
+    try {
+      await mutation.mutateAsync((draft) => {
       draft.activeTimer = {
         project: task.project,
         task: task.id,
@@ -537,8 +539,68 @@ function TimeTrackingContent() {
         pausedAt: null,
         pausedMs: 0,
       };
-    });
+      });
+    } catch {
+      notify("Could not start timer. Check browser storage and try again.");
+      return false;
+    }
     setNowTick(now);
+    return true;
+  };
+
+  const requestTimerAction = (taskId: string, sourceKey: string, day: string) => {
+    if (activeTimer?.task === taskId && activeTimer.sourceKey === sourceKey) {
+      void handleStopTimer();
+      return;
+    }
+    const task = state.tasks.find((item) => item.id === taskId && !item.deleted);
+    if (!task || task.status !== "open") {
+      notify("This task is no longer available for tracking.");
+      return;
+    }
+    if (day !== today) {
+      setPastTimerPrompt({ taskId, sourceKey, day });
+      return;
+    }
+    void handleToggleTimer(task, sourceKey);
+  };
+
+  const startTimerForDay = (day: string) => {
+    const choices = state.tasks.filter(
+      (task) => !task.deleted && task.status === "open" && assignedProjects.some((p) => p.id === task.project)
+    );
+    if (!choices.length) {
+      notify("Create an open task in an assigned project before starting a timer.");
+      return;
+    }
+    setStartTimerTaskId(choices[0].id);
+    setStartTimerDialogDay(day);
+  };
+
+  const confirmStartTimerForDay = async () => {
+    if (!startTimerDialogDay) return;
+    const task = state.tasks.find((item) => item.id === startTimerTaskId && !item.deleted && item.status === "open");
+    if (!task) {
+      notify("Choose an open task before starting the timer.");
+      return;
+    }
+    const day = startTimerDialogDay;
+    const week = weekStartKey(day);
+    const entry = state.entries.find((item) => item.person === CURRENT_USER && item.day === day && item.project === task.project && item.task === task.id);
+    const row = state.timesheetRows.find((item) => item.week === week && item.day === day && item.project === task.project && item.task === task.id);
+    const sourceKey = entry ? `entry:${entry.id}` : `row:${week}:${day}:${task.project}:${task.id}`;
+    if (!entry && !row) {
+      try {
+        await mutation.mutateAsync((draft) => {
+          draft.timesheetRows.push({ week, day, project: task.project, task: task.id });
+        });
+      } catch {
+        notify("Could not prepare this day for tracking. Check browser storage and try again.");
+        return;
+      }
+    }
+    setStartTimerDialogDay(null);
+    requestTimerAction(task.id, sourceKey, day);
   };
 
   const startPastDateTimer = async (
@@ -547,7 +609,11 @@ function TimeTrackingContent() {
   ) => {
     if (!prompt) return;
     const task = state.tasks.find((item) => item.id === prompt.taskId && !item.deleted);
-    if (!task) return;
+    if (!task || task.status !== "open") {
+      setPastTimerPrompt(null);
+      notify("This task is no longer available for tracking.");
+      return;
+    }
 
     let sourceKey = prompt.sourceKey;
     if (switchToToday) {
@@ -573,29 +639,33 @@ function TimeTrackingContent() {
         sourceKey = `row:${week}:${today}:${task.project}:${task.id}`;
       } else {
         sourceKey = `row:${week}:${today}:${task.project}:${task.id}`;
-        await mutation.mutateAsync((draft) => {
-          if (
-            !draft.timesheetRows.some(
-              (row) =>
-                row.week === week &&
-                row.day === today &&
-                row.project === task.project &&
-                row.task === task.id
-            )
-          ) {
-            draft.timesheetRows.push({ week, day: today, project: task.project, task: task.id });
-          }
-        });
+        try {
+          await mutation.mutateAsync((draft) => {
+            if (
+              !draft.timesheetRows.some(
+                (row) =>
+                  row.week === week &&
+                  row.day === today &&
+                  row.project === task.project &&
+                  row.task === task.id
+              )
+            ) {
+              draft.timesheetRows.push({ week, day: today, project: task.project, task: task.id });
+            }
+          });
+        } catch {
+          notify("Could not prepare today's timesheet. Check browser storage and try again.");
+          return;
+        }
       }
     }
 
     setPastTimerPrompt(null);
-    await handleToggleTimer(task, sourceKey);
-    setSelectedDay(switchToToday ? today : prompt.day);
+    if (await handleToggleTimer(task, sourceKey)) setSelectedDay(switchToToday ? today : prompt.day);
   };
 
   const handleStopTimer = async (showSavedToast = true) => {
-    if (!activeTimer) return;
+    if (!activeTimer) return true;
     const end = Date.now();
     const secs = Math.max(
       60,
@@ -622,7 +692,8 @@ function TimeTrackingContent() {
     const sourceEntryId = activeTimer.sourceKey?.startsWith("entry:")
       ? activeTimer.sourceKey.slice("entry:".length)
       : null;
-    await mutation.mutateAsync((draft) => {
+    try {
+      await mutation.mutateAsync((draft) => {
       draft.activeTimer = null;
       draft.pendingEntry = null;
       const previousEntry =
@@ -664,9 +735,14 @@ function TimeTrackingContent() {
           source: "Timer",
         });
       }
-    });
+      });
+    } catch {
+      notify("Could not save the timer. Your timer is still running; check browser storage and try again.");
+      return false;
+    }
     setSelectedDay(day);
     if (showSavedToast) notify("Timer stopped. Time saved.");
+    return true;
   };
 
   const commitEntry = async (payload: {
@@ -694,7 +770,8 @@ function TimeTrackingContent() {
     const skipNonWorkingDays = recurrence !== "none" ? payload.skipNonWorkingDays ?? false : undefined;
 
     let mergedExisting = false;
-    await mutation.mutateAsync((draft) => {
+    try {
+      await mutation.mutateAsync((draft) => {
       const existing = editingEntryId
         ? draft.entries.find((entry) => entry.id === editingEntryId)
         : null;
@@ -807,7 +884,11 @@ function TimeTrackingContent() {
         }
       }
       draft.pendingEntry = null;
-    });
+      });
+    } catch {
+      notify("Could not save this time entry. Check browser storage and try again.");
+      return;
+    }
     setSelectedDay(payload.day);
     setOver8Warning(null);
     setManualOpen(false);
@@ -981,6 +1062,25 @@ function TimeTrackingContent() {
 
   const activeElapsedLabel = formatElapsedHM(activeElapsedSeconds);
 
+  const restoreOver8Entry = () => {
+    if (!over8Warning) return;
+    const copy = over8Warning;
+    setOver8Warning(null);
+    manualForm.reset({
+      project: copy.project,
+      task: copy.task,
+      day: copy.day,
+      startTime: copy.startTime,
+      endTime: copy.endTime,
+      notes: copy.notes ?? "",
+      recurrence: copy.recurrence ?? "none",
+      recurrenceUntil: copy.recurrenceUntil ?? "",
+      recurrenceInterval: copy.recurrenceInterval ?? 1,
+      skipNonWorkingDays: copy.skipNonWorkingDays ?? false,
+    });
+    setManualOpen(true);
+  };
+
   const isCurrentPeriod =
     period === "day"
       ? selectedDay === today
@@ -1131,15 +1231,8 @@ function TimeTrackingContent() {
                 setChangeDateValue(row.day);
               }}
               onDeleteRow={(row) => setDeleteConfirmRow(row)}
-              onStartTimer={(taskId, sourceKey, day) => {
-                const task = state.tasks.find((item) => item.id === taskId && !item.deleted);
-                if (!task) return;
-                if (day < today && !(activeTimer?.task === taskId && activeTimer.sourceKey === sourceKey)) {
-                  setPastTimerPrompt({ taskId, sourceKey, day });
-                  return;
-                }
-                void handleToggleTimer(task, sourceKey);
-              }}
+              onStartTimer={requestTimerAction}
+              onStartTimerForDay={startTimerForDay}
               onCopyPreviousDay={handleCopyPreviousDay}
               onCopyPreviousWeek={handleCopyPreviousWeek}
               onMoveEntry={(entry, day, startTime, endTime) => {
@@ -1376,6 +1469,13 @@ function TimeTrackingContent() {
                 })}
               </Select>
             </Field>
+            {!state.tasks.some(
+              (task) => !task.deleted && assignedProjects.some((project) => project.id === task.project)
+            ) ? (
+              <p className="-mt-2 rounded-lg bg-[#f5f2fc] px-3 py-2 text-xs text-[#625878]">
+                There are no tasks in your assigned projects yet. <Link className="font-semibold text-[#613ae5] underline" href="/projects">Create a task in Projects &amp; tasks</Link>, then return here to log time.
+              </p>
+            ) : null}
             <Field label="Project" error={manualForm.formState.errors.project?.message}>
               <Select
                 invalid={Boolean(manualForm.formState.errors.project)}
@@ -1634,7 +1734,7 @@ function TimeTrackingContent() {
       </Dialog>
 
       {/* Over 8h Warning Modal */}
-      <Dialog open={Boolean(over8Warning)} onOpenChange={(o) => !o && setOver8Warning(null)}>
+      <Dialog open={Boolean(over8Warning)} onOpenChange={(o) => !o && restoreOver8Entry()}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Over-8h daily total warning</DialogTitle>
@@ -1655,24 +1755,7 @@ function TimeTrackingContent() {
           <DialogFooter>
             <Button
               variant="secondary"
-              onClick={() => {
-                if (!over8Warning) return;
-                const copy = over8Warning;
-                setOver8Warning(null);
-                manualForm.reset({
-                  project: copy.project,
-                  task: copy.task,
-                  day: copy.day,
-                  startTime: copy.startTime,
-                  endTime: copy.endTime,
-                  notes: copy.notes ?? "",
-                  recurrence: copy.recurrence ?? "none",
-                  recurrenceUntil: copy.recurrenceUntil ?? "",
-                  recurrenceInterval: copy.recurrenceInterval ?? 1,
-                  skipNonWorkingDays: copy.skipNonWorkingDays ?? false,
-                });
-                setManualOpen(true);
-              }}
+              onClick={restoreOver8Entry}
             >
               No — Correct entry
             </Button>
@@ -1815,12 +1898,36 @@ function TimeTrackingContent() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={Boolean(startTimerDialogDay)} onOpenChange={(open) => !open && setStartTimerDialogDay(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Start a timer</DialogTitle>
+            <DialogDescription>
+              Choose an open task. A planned row will be added for {startTimerDialogDay ? formatDateDMY(startTimerDialogDay) : "this day"}; time is recorded when you stop the timer.
+            </DialogDescription>
+          </DialogHeader>
+          <Field label="Task">
+            <Select value={startTimerTaskId} onChange={(event) => setStartTimerTaskId(event.target.value)}>
+              {assignedProjects.map((project) => {
+                const options = state.tasks.filter((task) => !task.deleted && task.status === "open" && task.project === project.id);
+                if (!options.length) return null;
+                return <optgroup key={project.id} label={project.name}>{options.map((task) => <option key={task.id} value={task.id}>{task.name}</option>)}</optgroup>;
+              })}
+            </Select>
+          </Field>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setStartTimerDialogDay(null)}>Cancel</Button>
+            <Button onClick={() => void confirmStartTimerForDay()}>Start timer</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={Boolean(pastTimerPrompt)} onOpenChange={(open) => !open && setPastTimerPrompt(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>This is not today’s timesheet</DialogTitle>
             <DialogDescription>
-              The timer starts now and is recorded today. Choose whether to keep viewing this past date or switch to today.
+              The timer starts now and is recorded today. Choose whether to keep viewing this date or switch to today.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col gap-2 sm:flex-col sm:items-stretch">

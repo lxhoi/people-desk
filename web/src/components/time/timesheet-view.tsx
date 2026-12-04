@@ -208,6 +208,7 @@ type Props = {
   onChangeRowDate(row: TimesheetRow): void;
   onDeleteRow(row: TimesheetRow): void;
   onStartTimer(task: string, sourceKey: string, day: string): void;
+  onStartTimerForDay(day: string): void;
   onCopyPreviousDay(day: string, week: string): void;
   onCopyPreviousWeek(week: string): void;
   onMoveEntry(entry: TimeEntry, day: string, startTime: string, endTime: string): void;
@@ -233,6 +234,7 @@ export function TimesheetView({
   onChangeRowDate,
   onDeleteRow,
   onStartTimer,
+  onStartTimerForDay,
   onCopyPreviousDay,
   onCopyPreviousWeek,
   onMoveEntry,
@@ -393,10 +395,10 @@ export function TimesheetView({
         <Button
           size="sm"
           variant={timerIsActive ? "danger" : "default"}
-          disabled={!task || task.status !== "open"}
+          disabled={!timerIsActive && (!task || task.status !== "open")}
           aria-label={`${startLabel} ${task?.name ?? "task"}`}
           title={timerTitle}
-          onClick={() => task && onStartTimer(task.id, sourceKey, entry.day)}
+          onClick={() => (task || timerIsActive) && onStartTimer(entry.task, sourceKey, entry.day)}
         >
           <TimerIcon className="h-3.5 w-3.5" />
           {startLabel}
@@ -515,10 +517,10 @@ export function TimesheetView({
                         <Button
                           size="sm"
                           variant={timerIsActive ? "danger" : "default"}
-                          disabled={!task || task.status !== "open"}
+                          disabled={!timerIsActive && (!task || task.status !== "open")}
                           aria-label={`${timerIsActive ? "Stop" : "Start"} ${task?.name ?? row.task}`}
                           title={timerTitle}
-                          onClick={() => task && onStartTimer(task.id, sourceKey, row.day)}
+                          onClick={() => (task || timerIsActive) && onStartTimer(row.task, sourceKey, row.day)}
                         >
                           {timerIsActive ? (
                             <>
@@ -583,8 +585,12 @@ export function TimesheetView({
               <div className="grid justify-items-center gap-3 px-6 py-12 text-center">
                 <Badge variant="muted">EMPTY DAY STATE · 0:00 LOGGED</Badge>
                 <p className="text-base font-semibold text-[#29213d]">
-                  No time entries on this day. Track time to add the first task.
+                  No time entries on this day. Track time manually or start a timer.
                 </p>
+                <Button size="sm" variant="secondary" onClick={() => onStartTimerForDay(selectedDay)}>
+                  <Play className="h-3.5 w-3.5" />
+                  Start timer
+                </Button>
                 <div className="mt-1 flex flex-wrap justify-center gap-2.5">
                   <Button onClick={onAddRow}>+ Track time</Button>
                   <Button

@@ -29,7 +29,11 @@ export function loadLocalState(): AppState {
     // Fallback to initial seed
   }
   const initial = createInitialState();
-  saveLocalState(initial);
+  try {
+    saveLocalState(initial);
+  } catch {
+    // Keep the demo usable; mutations will surface a persistence error if storage stays unavailable.
+  }
   return initial;
 }
 
@@ -38,8 +42,11 @@ export function saveLocalState(next: AppState): AppState {
   if (typeof window !== "undefined") {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage quota errors in demo mode
+    } catch (error) {
+      throw new Error(
+        "Could not save to this browser's storage. Free up space or allow site storage, then try again.",
+        { cause: error }
+      );
     }
   }
   return next;
