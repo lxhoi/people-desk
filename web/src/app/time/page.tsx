@@ -259,8 +259,7 @@ function TimeTrackingContent() {
             entry.person === CURRENT_USER &&
             entry.day === activeTimerDay &&
             entry.project === activeTimer.project &&
-            entry.task === activeTimer.task &&
-            entry.source === "Timer"
+            entry.task === activeTimer.task
         )
         .reduce((sum, entry) => sum + entry.seconds, 0)
     : 0;
@@ -445,12 +444,12 @@ function TimeTrackingContent() {
   const handleToggleTimer = async (task: Task, sourceKey: string) => {
     if (
       activeTimer &&
-      (activeTimer.task !== task.id || activeTimer.sourceKey !== sourceKey)
+      (activeTimer.task !== task.id || activeTimer.project !== task.project)
     ) {
       await handleStopTimer(false);
       notify("Timer stopped. Time saved. New timer started.");
     }
-    if (activeTimer?.task === task.id && activeTimer.sourceKey === sourceKey) {
+    if (activeTimer?.task === task.id && activeTimer.project === task.project) {
       await handleStopTimer();
       return;
     }
@@ -543,21 +542,26 @@ function TimeTrackingContent() {
     await mutation.mutateAsync((draft) => {
       draft.activeTimer = null;
       draft.pendingEntry = null;
-      const previousTimerEntry = draft.entries.find(
+      const taskEntries = draft.entries.filter(
         (item) =>
           item.person === CURRENT_USER &&
           item.day === day &&
           item.project === entry.project &&
-          item.task === entry.task &&
-          item.source === "Timer"
+          item.task === entry.task
       );
-      if (previousTimerEntry) {
-        previousTimerEntry.startTime =
-          previousTimerEntry.startTime <= entry.startTime
-            ? previousTimerEntry.startTime
-            : entry.startTime;
-        previousTimerEntry.endTime = entry.endTime;
-        previousTimerEntry.seconds += entry.seconds;
+      const previousTaskEntry =
+        taskEntries.find((item) => item.source === "Manual") ?? taskEntries[0];
+      if (previousTaskEntry) {
+        previousTaskEntry.seconds =
+          taskEntries.reduce((sum, item) => sum + item.seconds, 0) + entry.seconds;
+        previousTaskEntry.startTime =
+          [...taskEntries.map((item) => item.startTime), entry.startTime].sort()[0];
+        const endTimes = [...taskEntries.map((item) => item.endTime), entry.endTime].sort();
+        previousTaskEntry.endTime = endTimes[endTimes.length - 1];
+        const duplicateIds = new Set(taskEntries.map((item) => item.id));
+        draft.entries = draft.entries.filter(
+          (item) => !duplicateIds.has(item.id) || item.id === previousTaskEntry.id
+        );
       } else {
         draft.entries.unshift({
           id: `entry-${uid().slice(0, 8)}`,
