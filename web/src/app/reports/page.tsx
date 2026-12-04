@@ -1,6 +1,17 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import {
+  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Plus,
+  Printer,
+  Trash2,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { Suspense, useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
@@ -15,6 +26,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
 import {
@@ -27,11 +44,51 @@ import {
 } from "@/components/ui/table";
 import { useAppState } from "@/lib/queries";
 import { PEOPLE } from "@/lib/seed";
+import type { Invoice } from "@/lib/types";
 import { formatDateDMY, formatDecimalHours } from "@/lib/utils";
 
 type ReportPeriod = "week" | "semimonth" | "month" | "quarter" | "year" | "all" | "custom";
+type TopReportSection =
+  | "Time"
+  | "Profitability"
+  | "Activity log"
+  | "Contractor"
+  | "Invoicing"
+  | "Saved reports";
 type ReportTab = "Clients" | "Projects" | "Tasks" | "Teammates";
+type ProjectDetailTab = "Tasks" | "Teammates";
 type ReportKind = "custom" | "time" | "expense";
+
+const SEGMENT_COLORS = [
+  "#613ae5",
+  "#10b981",
+  "#f59e0b",
+  "#0ea5e9",
+  "#ec4899",
+  "#8b5cf6",
+];
+
+interface SavedReportRecord {
+  id: string;
+  name: string;
+  period: ReportPeriod;
+  from: string;
+  to: string;
+  tab: ReportTab;
+  kind: ReportKind;
+  savedAt: string;
+}
+
+const TOP_SECTIONS: TopReportSection[] = [
+  "Time",
+  "Profitability",
+  "Activity log",
+  "Contractor",
+  "Invoicing",
+  "Saved reports",
+];
+
+const BREAKDOWN_TABS: ReportTab[] = ["Clients", "Projects", "Tasks", "Teammates"];
 
 const PERIOD_LABELS: Record<ReportPeriod, string> = {
   week: "Week",
@@ -42,6 +99,8 @@ const PERIOD_LABELS: Record<ReportPeriod, string> = {
   all: "All time",
   custom: "Custom",
 };
+
+const DEFAULT_HOURLY_RATE = 65;
 
 function dateKey(date: Date) {
   const year = date.getFullYear();
@@ -66,14 +125,24 @@ function getPeriodRange(period: ReportPeriod, anchor: Date): [string, string] {
   }
   if (period === "semimonth") {
     const first = anchor.getDate() <= 15;
-    return [dateKey(new Date(year, month, first ? 1 : 16)), dateKey(new Date(year, first ? month : month + 1, first ? 15 : 0))];
+    return [
+      dateKey(new Date(year, month, first ? 1 : 16)),
+      dateKey(new Date(year, first ? month : month + 1, first ? 15 : 0)),
+    ];
   }
-  if (period === "month") return [dateKey(new Date(year, month, 1)), dateKey(new Date(year, month + 1, 0))];
+  if (period === "month") {
+    return [dateKey(new Date(year, month, 1)), dateKey(new Date(year, month + 1, 0))];
+  }
   if (period === "quarter") {
     const firstMonth = Math.floor(month / 3) * 3;
-    return [dateKey(new Date(year, firstMonth, 1)), dateKey(new Date(year, firstMonth + 3, 0))];
+    return [
+      dateKey(new Date(year, firstMonth, 1)),
+      dateKey(new Date(year, firstMonth + 3, 0)),
+    ];
   }
-  if (period === "year") return [dateKey(new Date(year, 0, 1)), dateKey(new Date(year, 11, 31))];
+  if (period === "year") {
+    return [dateKey(new Date(year, 0, 1)), dateKey(new Date(year, 11, 31))];
+  }
   return ["", ""];
 }
 
@@ -88,10 +157,47 @@ function movePeriodAnchor(period: ReportPeriod, anchor: Date, direction: -1 | 1)
 }
 
 function dateLabel(value: string) {
-  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(atNoon(value));
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(atNoon(value));
+}
+
+function shortDayMonth(value: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+  }).format(atNoon(value));
+}
+
+function formatHoursPlain(seconds: number) {
+  return (Math.max(0, seconds) / 3600).toFixed(2);
+}
+
+function formatUSD(amount: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+function readSavedReports(): SavedReportRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return JSON.parse(
+      window.localStorage.getItem("peopledesk-saved-reports") || "[]"
+    ) as SavedReportRecord[];
+  } catch {
+    return [];
+  }
 }
 
 function ReportsContent() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const { data: state } = useAppState();
   const { notify } = useToast();
@@ -99,80 +205,482 @@ function ReportsContent() {
   const initialTo = searchParams.get("to");
   const initialPeriod: ReportPeriod = initialFrom && initialTo ? "custom" : "week";
   const initialAnchor = initialFrom ? atNoon(initialFrom) : new Date();
+
+  const [topSection, setTopSection] = useState<TopReportSection>("Time");
   const [period, setPeriod] = useState<ReportPeriod>(initialPeriod);
   const [anchor, setAnchor] = useState(initialAnchor);
   const [range, setRange] = useState<[string, string]>(() =>
-    initialFrom && initialTo ? [initialFrom, initialTo] : getPeriodRange("week", initialAnchor)
+    initialFrom && initialTo
+      ? [initialFrom, initialTo]
+      : getPeriodRange("week", initialAnchor)
   );
   const [reportTab, setReportTab] = useState<ReportTab>("Projects");
+  const [projectDetailTab, setProjectDetailTab] = useState<ProjectDetailTab>("Tasks");
+  const [expandedDetailIds, setExpandedDetailIds] = useState<Set<string>>(new Set());
+  const [projectSortAsc, setProjectSortAsc] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [reportKind, setReportKind] = useState<ReportKind>("custom");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeProjectsOnly, setActiveProjectsOnly] = useState(false);
+  const [sortAsc, setSortAsc] = useState(true);
   const [detailItem, setDetailItem] = useState<{ id: string; name: string } | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const [reportName, setReportName] = useState("Weekly report");
-  const [projectFilter] = useState(searchParams.get("project") || "all");
-  const effectiveScope = state.role === "employee" || searchParams.get("scope") === "personal" ? "personal" : "team";
+  const [savedReports, setSavedReports] = useState<SavedReportRecord[]>([]);
+  const projectFilter = searchParams.get("project") || "all";
+  const effectiveScope =
+    state.role === "employee" || searchParams.get("scope") === "personal"
+      ? "personal"
+      : "team";
   const [fromDate, toDate] = range;
 
-  const filteredEntries = useMemo(
-    () => state.entries.filter((entry) => {
-      if (effectiveScope === "personal" && entry.person !== "linh") return false;
-      if (projectFilter !== "all" && entry.project !== projectFilter) return false;
-      if (fromDate && entry.day < fromDate) return false;
-      if (toDate && entry.day > toDate) return false;
-      return true;
-    }),
-    [state.entries, effectiveScope, projectFilter, fromDate, toDate]
+  const accessibleProjects = useMemo(
+    () =>
+      state.projects.filter(
+        (p) => !p.deleted && (state.role !== "employee" || p.members.includes("linh"))
+      ),
+    [state.projects, state.role]
   );
 
-  const breakdown = useMemo(() => {
-    const groups = new Map<string, { name: string; seconds: number }>();
+  const projectMap = useMemo(
+    () => new Map(state.projects.map((p) => [p.id, p])),
+    [state.projects]
+  );
+  const selectedProject =
+    projectFilter !== "all" ? projectMap.get(projectFilter) ?? null : null;
+
+  const selectProjectReport = (projectId: string | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (projectId) {
+      params.set("project", projectId);
+    } else {
+      params.delete("project");
+    }
+    const query = params.toString();
+    setTopSection("Time");
+    setReportKind("custom");
+    setExpandedDetailIds(new Set());
+    router.push(query ? `${pathname}?${query}` : pathname);
+  };
+  const taskMap = useMemo(
+    () => new Map(state.tasks.map((t) => [t.id, t])),
+    [state.tasks]
+  );
+  const projectInvoiceMap = useMemo(() => {
+    const map = new Map<string, Invoice>();
+    for (const inv of state.invoices) {
+      if (!map.has(inv.project)) map.set(inv.project, inv);
+    }
+    return map;
+  }, [state.invoices]);
+
+  const filteredEntries = useMemo(
+    () =>
+      state.entries.filter((entry) => {
+        if (effectiveScope === "personal" && entry.person !== "linh") return false;
+        if (projectFilter !== "all" && entry.project !== projectFilter) return false;
+        if (fromDate && entry.day < fromDate) return false;
+        if (toDate && entry.day > toDate) return false;
+        if (activeProjectsOnly) {
+          const project = projectMap.get(entry.project);
+          if (!project || project.deleted) return false;
+        }
+        return true;
+      }),
+    [state.entries, effectiveScope, projectFilter, fromDate, toDate, activeProjectsOnly, projectMap]
+  );
+
+  const summary = useMemo(() => {
+    let totalSeconds = 0;
+    let billableSeconds = 0;
+    let nonBillableSeconds = 0;
+    let billableAmount = 0;
+
     for (const entry of filteredEntries) {
-      const project = state.projects.find((item) => item.id === entry.project);
-      const task = state.tasks.find((item) => item.id === entry.task);
-      const invoice = state.invoices.find((item) => item.project === entry.project);
+      const project = projectMap.get(entry.project);
+      const isBillable = project?.billable !== false;
+      const rate = projectInvoiceMap.get(entry.project)?.rate ?? DEFAULT_HOURLY_RATE;
+      totalSeconds += entry.seconds;
+      if (isBillable) {
+        billableSeconds += entry.seconds;
+        billableAmount += (entry.seconds / 3600) * rate;
+      } else {
+        nonBillableSeconds += entry.seconds;
+      }
+    }
+
+    const invoicedInRange = state.invoices
+      .filter((inv) => {
+        if (projectFilter !== "all" && inv.project !== projectFilter) return false;
+        if (fromDate && inv.date < fromDate) return false;
+        if (toDate && inv.date > toDate) return false;
+        if (activeProjectsOnly) {
+          const project = projectMap.get(inv.project);
+          if (!project || project.deleted) return false;
+        }
+        return true;
+      })
+      .reduce((sum, inv) => sum + inv.amount, 0);
+
+    const uninvoicedAmount = Math.max(0, billableAmount - invoicedInRange);
+    const billablePercent =
+      totalSeconds > 0 ? Math.round((billableSeconds / totalSeconds) * 100) : 0;
+
+    return {
+      totalSeconds,
+      billableSeconds,
+      nonBillableSeconds,
+      billableAmount,
+      uninvoicedAmount,
+      billablePercent,
+    };
+  }, [
+    filteredEntries,
+    projectMap,
+    projectInvoiceMap,
+    state.invoices,
+    projectFilter,
+    fromDate,
+    toDate,
+    activeProjectsOnly,
+  ]);
+
+  const breakdown = useMemo(() => {
+    const groups = new Map<
+      string,
+      {
+        name: string;
+        secondary: string;
+        seconds: number;
+        billableSeconds: number;
+        billableAmount: number;
+      }
+    >();
+
+    if (reportTab === "Projects" && !selectedProject) {
+      for (const project of accessibleProjects) {
+        const invoice = projectInvoiceMap.get(project.id);
+        groups.set(project.id, {
+          name: project.name,
+          secondary: invoice?.recipient ?? "No client assigned",
+          seconds: 0,
+          billableSeconds: 0,
+          billableAmount: 0,
+        });
+      }
+    }
+
+    for (const entry of filteredEntries) {
+      const project = projectMap.get(entry.project);
+      const task = taskMap.get(entry.task);
+      const invoice = projectInvoiceMap.get(entry.project);
+      const isBillable = project?.billable !== false;
+      const rate = invoice?.rate ?? DEFAULT_HOURLY_RATE;
+
       let id = entry.project;
       let name = project?.name ?? entry.project;
+      let secondary = invoice?.recipient ?? "No client assigned";
+
       if (reportTab === "Clients") {
         id = invoice?.recipient ?? "unassigned-client";
         name = invoice?.recipient ?? "No client assigned";
+        secondary = project?.name ?? entry.project;
       } else if (reportTab === "Tasks") {
         id = entry.task;
         name = task?.name ?? entry.task;
+        secondary = project?.name ?? entry.project;
       } else if (reportTab === "Teammates") {
         id = entry.person;
         name = PEOPLE[entry.person] ?? entry.person;
+        secondary = project?.name ?? entry.project;
       }
-      const group = groups.get(id) ?? { name, seconds: 0 };
-      group.seconds += entry.seconds;
-      groups.set(id, group);
+
+      const current = groups.get(id) ?? {
+        name,
+        secondary,
+        seconds: 0,
+        billableSeconds: 0,
+        billableAmount: 0,
+      };
+      current.seconds += entry.seconds;
+      if (isBillable) {
+        current.billableSeconds += entry.seconds;
+        current.billableAmount += (entry.seconds / 3600) * rate;
+      }
+      if (
+        (reportTab === "Clients" || reportTab === "Teammates") &&
+        project?.name &&
+        !current.secondary.includes(project.name)
+      ) {
+        current.secondary = `${current.secondary}, ${project.name}`;
+      }
+      groups.set(id, current);
     }
+
     return [...groups.entries()]
-      .map(([id, item]) => ({ id, ...item }))
-      .sort((a, b) => b.seconds - a.seconds);
-  }, [filteredEntries, reportTab, state.projects, state.tasks, state.invoices]);
+      .filter(([, item]) => !(reportTab === "Projects" && activeProjectsOnly && item.seconds === 0))
+      .map(([id, item]) => ({
+        id,
+        ...item,
+        billablePct:
+          item.seconds > 0 ? Math.round((item.billableSeconds / item.seconds) * 100) : 0,
+      }))
+      .sort((a, b) => (sortAsc ? a.name.localeCompare(b.name) : b.seconds - a.seconds));
+  }, [
+    filteredEntries,
+    reportTab,
+    selectedProject,
+    accessibleProjects,
+    activeProjectsOnly,
+    projectMap,
+    taskMap,
+    projectInvoiceMap,
+    sortAsc,
+  ]);
 
   const maxSeconds = Math.max(1, ...breakdown.map((item) => item.seconds));
-  const totalSeconds = filteredEntries.reduce((sum, entry) => sum + entry.seconds, 0);
+
+  const selectedProjectRate = selectedProject
+    ? projectInvoiceMap.get(selectedProject.id)?.rate ?? DEFAULT_HOURLY_RATE
+    : DEFAULT_HOURLY_RATE;
+  const selectedProjectClient = selectedProject
+    ? projectInvoiceMap.get(selectedProject.id)?.recipient ?? "No client assigned"
+    : "No client assigned";
+
+  const projectDetailRows = useMemo(() => {
+    if (!selectedProject) return [];
+    const isBillable = selectedProject.billable !== false;
+
+    type DetailSubTask = {
+      id: string;
+      name: string;
+      seconds: number;
+      billableSeconds: number;
+      billableAmount: number;
+      billablePct: number;
+    };
+
+    type DetailGroup = {
+      id: string;
+      name: string;
+      seconds: number;
+      billableSeconds: number;
+      billableAmount: number;
+      entries: typeof filteredEntries;
+      subTasks: DetailSubTask[];
+    };
+
+    const groups = new Map<string, DetailGroup>();
+
+    if (projectDetailTab === "Tasks") {
+      const projectTasks = state.tasks.filter(
+        (task) => !task.deleted && task.project === selectedProject.id
+      );
+      const activeTaskIds = new Set(projectTasks.map((task) => task.id));
+      const rootTasks = projectTasks.filter(
+        (task) => !task.parent || !activeTaskIds.has(task.parent)
+      );
+      const subTasksByParent = new Map<string, typeof projectTasks>();
+      const parentBySubTaskId = new Map<string, string>();
+
+      for (const task of projectTasks) {
+        if (task.parent && activeTaskIds.has(task.parent)) {
+          const children = subTasksByParent.get(task.parent) ?? [];
+          children.push(task);
+          subTasksByParent.set(task.parent, children);
+          parentBySubTaskId.set(task.id, task.parent);
+        }
+      }
+
+      const taskMetrics = new Map<
+        string,
+        {
+          seconds: number;
+          billableSeconds: number;
+          billableAmount: number;
+          entries: typeof filteredEntries;
+        }
+      >();
+
+      for (const entry of filteredEntries) {
+        if (entry.project !== selectedProject.id) continue;
+        const current = taskMetrics.get(entry.task) ?? {
+          seconds: 0,
+          billableSeconds: 0,
+          billableAmount: 0,
+          entries: [],
+        };
+        current.seconds += entry.seconds;
+        if (isBillable) {
+          current.billableSeconds += entry.seconds;
+          current.billableAmount += (entry.seconds / 3600) * selectedProjectRate;
+        }
+        current.entries.push(entry);
+        taskMetrics.set(entry.task, current);
+      }
+
+      for (const root of rootTasks) {
+        const direct = taskMetrics.get(root.id) ?? {
+          seconds: 0,
+          billableSeconds: 0,
+          billableAmount: 0,
+          entries: [],
+        };
+        const childTasks = subTasksByParent.get(root.id) ?? [];
+        const subTasks: DetailSubTask[] = childTasks.map((child) => {
+          const m = taskMetrics.get(child.id) ?? {
+            seconds: 0,
+            billableSeconds: 0,
+            billableAmount: 0,
+            entries: [],
+          };
+          return {
+            id: child.id,
+            name: child.name,
+            seconds: m.seconds,
+            billableSeconds: m.billableSeconds,
+            billableAmount: m.billableAmount,
+            billablePct:
+              m.seconds > 0 ? Math.round((m.billableSeconds / m.seconds) * 100) : 0,
+          };
+        });
+
+        const totalSeconds =
+          direct.seconds + subTasks.reduce((sum, st) => sum + st.seconds, 0);
+        const totalBillableSeconds =
+          direct.billableSeconds +
+          subTasks.reduce((sum, st) => sum + st.billableSeconds, 0);
+        const totalBillableAmount =
+          direct.billableAmount +
+          subTasks.reduce((sum, st) => sum + st.billableAmount, 0);
+        const combinedEntries = [
+          ...direct.entries,
+          ...childTasks.flatMap((child) => taskMetrics.get(child.id)?.entries ?? []),
+        ];
+
+        groups.set(root.id, {
+          id: root.id,
+          name: root.name,
+          seconds: totalSeconds,
+          billableSeconds: totalBillableSeconds,
+          billableAmount: totalBillableAmount,
+          entries: combinedEntries,
+          subTasks,
+        });
+      }
+
+      // Preserve entries referencing a deleted or missing task so totals reconcile
+      for (const [taskId, metrics] of taskMetrics.entries()) {
+        const resolvedRootId = parentBySubTaskId.get(taskId) ?? taskId;
+        if (!groups.has(resolvedRootId)) {
+          groups.set(taskId, {
+            id: taskId,
+            name: taskMap.get(taskId)?.name ?? taskId,
+            seconds: metrics.seconds,
+            billableSeconds: metrics.billableSeconds,
+            billableAmount: metrics.billableAmount,
+            entries: metrics.entries,
+            subTasks: [],
+          });
+        }
+      }
+    } else {
+      for (const memberId of selectedProject.members) {
+        groups.set(memberId, {
+          id: memberId,
+          name: PEOPLE[memberId] ?? memberId,
+          seconds: 0,
+          billableSeconds: 0,
+          billableAmount: 0,
+          entries: [],
+          subTasks: [],
+        });
+      }
+
+      for (const entry of filteredEntries) {
+        if (entry.project !== selectedProject.id) continue;
+        const id = entry.person;
+        const name = PEOPLE[entry.person] ?? entry.person;
+        const current = groups.get(id) ?? {
+          id,
+          name,
+          seconds: 0,
+          billableSeconds: 0,
+          billableAmount: 0,
+          entries: [],
+          subTasks: [],
+        };
+        current.seconds += entry.seconds;
+        if (isBillable) {
+          current.billableSeconds += entry.seconds;
+          current.billableAmount += (entry.seconds / 3600) * selectedProjectRate;
+        }
+        current.entries.push(entry);
+        groups.set(id, current);
+      }
+    }
+
+    return [...groups.values()]
+      .map((item) => ({
+        ...item,
+        billablePct:
+          item.seconds > 0 ? Math.round((item.billableSeconds / item.seconds) * 100) : 0,
+      }))
+      .sort((a, b) =>
+        projectSortAsc
+          ? a.seconds - b.seconds || a.name.localeCompare(b.name)
+          : b.seconds - a.seconds || a.name.localeCompare(b.name)
+      );
+  }, [
+    selectedProject,
+    projectDetailTab,
+    state.tasks,
+    filteredEntries,
+    taskMap,
+    selectedProjectRate,
+    projectSortAsc,
+  ]);
+
+  const maxProjectDetailSeconds = Math.max(
+    1,
+    ...projectDetailRows.map((row) => row.seconds)
+  );
+
   const csvData = useMemo(() => {
     const header = ["Date", "Person", "Project", "Task", "Time", "Duration(h)", "Source"];
     const rows = filteredEntries.map((entry) => {
-      const project = state.projects.find((item) => item.id === entry.project)?.name ?? entry.project;
-      const task = state.tasks.find((item) => item.id === entry.task)?.name ?? entry.task;
-      return [formatDateDMY(entry.day), PEOPLE[entry.person] ?? entry.person, project, task, `${entry.startTime}-${entry.endTime}`, (entry.seconds / 3600).toFixed(2), entry.source]
-        .map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(",");
+      const project = projectMap.get(entry.project)?.name ?? entry.project;
+      const task = taskMap.get(entry.task)?.name ?? entry.task;
+      return [
+        formatDateDMY(entry.day),
+        PEOPLE[entry.person] ?? entry.person,
+        project,
+        task,
+        `${entry.startTime}-${entry.endTime}`,
+        (entry.seconds / 3600).toFixed(2),
+        entry.source,
+      ]
+        .map((cell) => `"${String(cell).replaceAll('"', '""')}"`)
+        .join(",");
     });
-    return `data:text/csv;charset=utf-8,${encodeURIComponent([header.join(","), ...rows].join("\n"))}`;
-  }, [filteredEntries, state.projects, state.tasks]);
+    return `data:text/csv;charset=utf-8,${encodeURIComponent(
+      [header.join(","), ...rows].join("\n")
+    )}`;
+  }, [filteredEntries, projectMap, taskMap]);
 
   const setPeriodRange = (nextPeriod: ReportPeriod, nextAnchor = anchor) => {
     setPeriod(nextPeriod);
     setAnchor(nextAnchor);
-    if (nextPeriod !== "all" && nextPeriod !== "custom") setRange(getPeriodRange(nextPeriod, nextAnchor));
+    if (nextPeriod !== "all" && nextPeriod !== "custom") {
+      setRange(getPeriodRange(nextPeriod, nextAnchor));
+    }
     if (nextPeriod === "all") {
       const days = state.entries.map((entry) => entry.day).sort();
-      setRange(days.length ? [days[0], days[days.length - 1]] : [dateKey(new Date()), dateKey(new Date())]);
+      setRange(
+        days.length
+          ? [days[0], days[days.length - 1]]
+          : [dateKey(new Date()), dateKey(new Date())]
+      );
     }
   };
 
@@ -182,14 +690,23 @@ function ReportsContent() {
     setPeriodRange(period, nextAnchor);
   };
 
-  const periodHeading = period === "all"
-    ? "All time"
-    : period === "custom"
-      ? "Custom range"
-      : `${period === "week" && dateKey(anchor) === dateKey(new Date()) ? "This week" : PERIOD_LABELS[period]} ${dateLabel(fromDate)} – ${dateLabel(toDate)}`;
+  const periodHeading =
+    period === "all"
+      ? "All time"
+      : period === "custom"
+        ? fromDate && toDate
+          ? `${shortDayMonth(fromDate)} – ${dateLabel(toDate)}`
+          : "Custom range"
+        : period === "week"
+          ? `${
+              dateKey(anchor) === dateKey(new Date()) ? "This week" : "Week"
+            } ${shortDayMonth(fromDate)} – ${dateLabel(toDate)}`
+          : `${PERIOD_LABELS[period]} ${shortDayMonth(fromDate)} – ${dateLabel(toDate)}`;
 
   const copyFilteredLink = async () => {
-    const url = `${window.location.origin}/reports?scope=${effectiveScope}&project=${encodeURIComponent(projectFilter)}&from=${fromDate}&to=${toDate}`;
+    const url = `${window.location.origin}/reports?scope=${effectiveScope}&project=${encodeURIComponent(
+      projectFilter
+    )}&from=${fromDate}&to=${toDate}`;
     try {
       await navigator.clipboard.writeText(url);
       setExportNotice("Report link copied to clipboard.");
@@ -201,189 +718,1472 @@ function ReportsContent() {
   };
 
   const saveReport = () => {
-    const saved = JSON.parse(window.localStorage.getItem("peopledesk-saved-reports") || "[]") as Array<Record<string, string>>;
-    saved.push({ id: crypto.randomUUID(), name: reportName.trim() || "Untitled report", period, from: fromDate, to: toDate, tab: reportTab, kind: reportKind, savedAt: new Date().toISOString() });
-    window.localStorage.setItem("peopledesk-saved-reports", JSON.stringify(saved));
+    const saved = readSavedReports();
+    const next: SavedReportRecord[] = [
+      ...saved,
+      {
+        id: crypto.randomUUID(),
+        name: reportName.trim() || "Untitled report",
+        period,
+        from: fromDate,
+        to: toDate,
+        tab: reportTab,
+        kind: reportKind,
+        savedAt: new Date().toISOString(),
+      },
+    ];
+    window.localStorage.setItem("peopledesk-saved-reports", JSON.stringify(next));
+    setSavedReports(next);
     setSaveOpen(false);
     notify("Report saved.");
   };
 
-  const detailEntries = detailItem ? filteredEntries.filter((entry) => {
-    if (reportTab === "Projects") return entry.project === detailItem.id;
-    if (reportTab === "Tasks") return entry.task === detailItem.id;
-    if (reportTab === "Teammates") return entry.person === detailItem.id;
-    const invoice = state.invoices.find((item) => item.project === entry.project);
-    return (invoice?.recipient ?? "unassigned-client") === detailItem.id;
-  }) : [];
+  const detailEntries = detailItem
+    ? filteredEntries.filter((entry) => {
+        if (reportTab === "Projects") return entry.project === detailItem.id;
+        if (reportTab === "Tasks") return entry.task === detailItem.id;
+        if (reportTab === "Teammates") return entry.person === detailItem.id;
+        const invoice = projectInvoiceMap.get(entry.project);
+        return (invoice?.recipient ?? "unassigned-client") === detailItem.id;
+      })
+    : [];
 
-  return (
-    <div className="grid gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#29213d]">Reports</h1>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor="report-period">Report period</label>
-            <select
-              id="report-period"
-              aria-label="Report period"
-              value={period}
-              onChange={(event) => setPeriodRange(event.target.value as ReportPeriod)}
-              className="h-10 rounded-xl border border-[#cfc7e8] bg-white px-4 text-sm font-semibold text-[#29213d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"
+  const secondaryColumnLabel =
+    reportTab === "Projects"
+      ? "Clients"
+      : reportTab === "Clients"
+        ? "Projects"
+        : "Projects";
+
+  // SVG donut geometry
+  const donutRadius = 25;
+  const donutCircumference = 2 * Math.PI * donutRadius;
+  const billableStrokeDash = (summary.billablePercent / 100) * donutCircumference;
+
+  const renderDetailedEntriesTable = () => (
+    <Card className="shadow-[0_2px_10px_rgba(41,33,61,0.03)]">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-[#eee9fa] py-4">
+        <div className="flex items-center gap-3">
+          <CardTitle className="text-base">
+            Time entries · {formatDecimalHours(summary.totalSeconds)}
+          </CardTitle>
+          {reportKind === "time" && topSection === "Time" ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setReportKind("custom")}
             >
-              {Object.entries(PERIOD_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-            <div className="flex h-10 items-center gap-1 rounded-xl border border-[#cfc7e8] bg-white px-1.5">
-              <Button aria-label="Previous period" variant="ghost" size="icon" onClick={() => shiftPeriod(-1)} disabled={period === "all" || period === "custom"}>‹</Button>
-              <span className="min-w-52 px-2 text-center text-sm font-semibold text-[#29213d]">{periodHeading}</span>
-              <Button aria-label="Next period" variant="ghost" size="icon" onClick={() => shiftPeriod(1)} disabled={period === "all" || period === "custom"}>›</Button>
-            </div>
-          </div>
-          {period === "custom" ? (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Input type="date" aria-label="From date" value={fromDate} onChange={(event) => setRange([event.target.value, toDate])} className="w-40" />
-              <span className="text-sm text-[#625878]">to</span>
-              <Input type="date" aria-label="To date" value={toDate} onChange={(event) => setRange([fromDate, event.target.value])} className="w-40" />
-            </div>
+              ← Back to summary
+            </Button>
           ) : null}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="secondary" onClick={() => setExportNotice(`CSV exported (${filteredEntries.length} rows).`)}>
-            <a download={`report-${fromDate}-to-${toDate}.csv`} href={csvData}>Export CSV</a>
+        <div className="flex items-center gap-2">
+          <Button
+            asChild
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              setExportNotice(`CSV exported (${filteredEntries.length} rows).`)
+            }
+          >
+            <a download={`report-${fromDate}-to-${toDate}.csv`} href={csvData}>
+              Export CSV
+            </a>
           </Button>
-          <Button variant="secondary" onClick={copyFilteredLink}>Copy filtered link</Button>
-          <Button variant="secondary" onClick={() => setSaveOpen(true)}>Save report</Button>
-          <div className="relative">
-            <Button aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>＋ New report <span aria-hidden="true">⌄</span></Button>
-            {menuOpen ? (
-              <div className="absolute right-0 z-20 mt-2 w-52 rounded-xl border border-[#dfd8f7] bg-white p-1.5 shadow-xl">
-                {([
-                  ["custom", "Custom report"],
-                  ["time", "Detailed time"],
-                  ["expense", "Detailed expense"],
-                ] as const).map(([kind, label]) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    className={`block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:bg-[#f4f0ff] ${reportKind === kind ? "bg-[#f4f0ff] text-[#4c2cc7]" : "text-[#29213d]"}`}
-                    onClick={() => { setReportKind(kind); setMenuOpen(false); }}
-                  >{label}</button>
-                ))}
-              </div>
-            ) : null}
-          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label="Print detailed report"
+            onClick={() => window.print()}
+          >
+            <Printer className="h-4 w-4" />
+          </Button>
         </div>
+      </CardHeader>
+      {filteredEntries.length === 0 ? (
+        <CardContent className="grid justify-items-center gap-2 py-12 text-center">
+          <Badge variant="muted">0 MATCHING ENTRIES</Badge>
+          <p className="text-sm font-semibold text-[#29213d]">
+            No logged hours in this period.
+          </p>
+          <p className="text-xs text-[#625878]">
+            Choose another period to view time entries.
+          </p>
+        </CardContent>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>Person</TableHead>
+              <TableHead>Task</TableHead>
+              <TableHead>Time</TableHead>
+              <TableHead>Source</TableHead>
+              <TableHead className="text-right">Duration</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredEntries.map((entry) => {
+              const project = projectMap.get(entry.project);
+              const task = taskMap.get(entry.task);
+              return (
+                <TableRow key={entry.id}>
+                  <TableCell className="whitespace-nowrap">
+                    {formatDateDMY(entry.day)}
+                  </TableCell>
+                  <TableCell className="font-semibold">
+                    {PEOPLE[entry.person] ?? entry.person}
+                  </TableCell>
+                  <TableCell>
+                    <p className="font-medium text-[#29213d]">
+                      {task?.name ?? entry.task}
+                    </p>
+                    <p className="text-xs text-[#625878]">
+                      {project?.name ?? entry.project}
+                    </p>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">
+                    {entry.startTime}–{entry.endTime}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={entry.source === "Manual" ? "warning" : "default"}>
+                      {entry.source}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right font-mono font-semibold tabular-nums">
+                    {formatHoursPlain(entry.seconds)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      )}
+    </Card>
+  );
+
+  return (
+    <div className="grid gap-5">
+      {/* Top Page Title & + New report dropdown */}
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold tracking-tight text-[#29213d]">Reports</h1>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button>
+              <Plus className="h-4 w-4" />
+              New report
+              <ChevronDown className="h-3.5 w-3.5 opacity-85" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            {(
+              [
+                ["custom", "Custom report"],
+                ["time", "Detailed time"],
+                ["expense", "Detailed expense"],
+              ] as const
+            ).map(([kind, label]) => (
+              <DropdownMenuItem
+                key={kind}
+                onSelect={() => {
+                  setTopSection("Time");
+                  setReportKind(kind);
+                }}
+                className={reportKind === kind ? "bg-[#f4f0ff] text-[#4c2cc7]" : undefined}
+              >
+                {label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
 
+      {/* Top Navigation Tabs */}
+      <nav
+        aria-label="Report sections"
+        className="flex flex-wrap items-center gap-6 border-b border-[#e7e1f7]"
+      >
+        {TOP_SECTIONS.map((section) => {
+          const active = topSection === section;
+          return (
+            <button
+              key={section}
+              type="button"
+              onClick={() => {
+                setTopSection(section);
+                if (section === "Saved reports") {
+                  setSavedReports(readSavedReports());
+                }
+              }}
+              className={`cursor-pointer border-b-2 pb-2.5 text-sm transition-colors ${
+                active
+                  ? "border-[#613ae5] font-semibold text-[#29213d]"
+                  : "border-transparent font-medium text-[#625878] hover:text-[#29213d]"
+              }`}
+            >
+              {section}
+            </button>
+          );
+        })}
+      </nav>
+
       {exportNotice ? (
-        <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-[#b5e4c9] bg-[#e7f8ef] px-4 py-3 text-sm text-[#176b41]">
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[#b5e4c9] bg-[#e7f8ef] px-4 py-2.5 text-sm text-[#176b41]"
+        >
           <span className="font-semibold">{exportNotice}</span>
-          <Button size="sm" variant="ghost" onClick={() => setExportNotice(null)}>Dismiss</Button>
+          <Button size="sm" variant="ghost" onClick={() => setExportNotice(null)}>
+            Dismiss
+          </Button>
         </div>
       ) : null}
 
-      {reportKind === "expense" ? (
-        <Card><CardContent className="grid justify-items-center gap-2 px-8 py-14 text-center">
-          <Badge variant="muted">DETAILED EXPENSE</Badge>
-          <h2 className="text-lg font-bold text-[#29213d]">No expense data available</h2>
-          <p className="max-w-md text-sm text-[#625878]">Expense reports will appear here when expense tracking is available in PeopleDesk.</p>
-        </CardContent></Card>
-      ) : (
-        <>
-          {reportKind === "custom" ? (
-            <Card>
-              <CardHeader className="flex-wrap border-b border-[#eee9fa] pb-0">
-                <div className="flex flex-wrap gap-6" role="tablist" aria-label="Report breakdown">
-                  {(["Clients", "Projects", "Tasks", "Teammates"] as const).map((tab) => (
+      {/* Period Picker & Save Report Row */}
+      {topSection !== "Saved reports" ? (
+        <div className="grid gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="report-period">
+                Report period
+              </label>
+              <select
+                id="report-period"
+                aria-label="Report period"
+                value={period}
+                onChange={(event) => setPeriodRange(event.target.value as ReportPeriod)}
+                className="h-9 rounded-lg border border-[#dfd8f7] bg-white px-3 text-sm font-medium text-[#29213d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"
+              >
+                {Object.entries(PERIOD_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+
+              <div className="inline-flex h-9 items-center overflow-hidden rounded-lg border border-[#dfd8f7] bg-white">
+                <button
+                  type="button"
+                  aria-label="Previous period"
+                  disabled={period === "all" || period === "custom"}
+                  onClick={() => shiftPeriod(-1)}
+                  className="inline-flex h-full w-8 cursor-pointer items-center justify-center text-[#625878] transition-colors hover:bg-[#f4f0ff] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="inline-flex items-center gap-1.5 border-x border-[#e7e1f7] px-3 text-xs font-medium text-[#29213d]">
+                  <Calendar className="h-3.5 w-3.5 text-[#625878]" />
+                  {periodHeading}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next period"
+                  disabled={period === "all" || period === "custom"}
+                  onClick={() => shiftPeriod(1)}
+                  className="inline-flex h-full w-8 cursor-pointer items-center justify-center text-[#625878] transition-colors hover:bg-[#f4f0ff] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              className="h-9 rounded-lg px-3.5 font-medium"
+              onClick={() => setSaveOpen(true)}
+            >
+              Save report
+            </Button>
+          </div>
+
+          {period === "custom" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                type="date"
+                aria-label="From date"
+                value={fromDate}
+                onChange={(event) => setRange([event.target.value, toDate])}
+                className="w-40"
+              />
+              <span className="text-sm text-[#625878]">to</span>
+              <Input
+                type="date"
+                aria-label="To date"
+                value={toDate}
+                onChange={(event) => setRange([fromDate, event.target.value])}
+                className="w-40"
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Main Content per Top Section */}
+      {topSection === "Time" ? (
+        reportKind === "expense" ? (
+          <Card>
+            <CardContent className="grid justify-items-center gap-2.5 px-8 py-14 text-center">
+              <Badge variant="muted">DETAILED EXPENSE</Badge>
+              <h2 className="text-lg font-bold text-[#29213d]">No expense data available</h2>
+              <p className="max-w-md text-sm text-[#625878]">
+                Expense reports will appear here when expense tracking is available in PeopleDesk.
+              </p>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="mt-1"
+                onClick={() => setReportKind("custom")}
+              >
+                ← Back to time summary
+              </Button>
+            </CardContent>
+          </Card>
+        ) : reportKind === "time" ? (
+          renderDetailedEntriesTable()
+        ) : selectedProject ? (
+          <>
+            {/* Project Detail Breadcrumb & Heading */}
+            <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[#625878]">
+                  <button
+                    type="button"
+                    onClick={() => selectProjectReport(null)}
+                    className="cursor-pointer text-[#5833d8] hover:text-[#4c2cc7] hover:underline"
+                  >
+                    Time report
+                  </button>
+                  <span>/</span>
+                  <span className="text-[#5833d8]">{selectedProjectClient}</span>
+                </div>
+                <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#29213d]">
+                  {selectedProject.name}
+                </h2>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-8 rounded-lg text-xs font-medium"
+                onClick={() => setNotesOpen(true)}
+              >
+                View project notes
+              </Button>
+            </div>
+
+            {/* Project Detail 4-column KPI Summary Card */}
+            <Card className="px-7 py-6">
+              <div className="grid gap-6 md:grid-cols-[1fr_1.55fr_1fr_1fr] md:items-start">
+                <div>
+                  <p className="text-xs font-medium text-[#625878]">Total hours</p>
+                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#29213d] tabular-nums">
+                    {formatHoursPlain(summary.totalSeconds)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setPeriodRange("all")}
+                    className="mt-1 cursor-pointer text-xs font-medium text-[#5833d8] hover:text-[#4c2cc7] hover:underline"
+                  >
+                    See full project report
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-5">
+                  <div className="relative grid h-16 w-16 shrink-0 place-items-center">
+                    <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r={donutRadius}
+                        fill="none"
+                        stroke={summary.totalSeconds > 0 ? "#d8cdfa" : "#e7e1f7"}
+                        strokeWidth="10"
+                      />
+                      {summary.billablePercent > 0 ? (
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r={donutRadius}
+                          fill="none"
+                          stroke="#613ae5"
+                          strokeWidth="10"
+                          strokeDasharray={`${billableStrokeDash} ${donutCircumference}`}
+                        />
+                      ) : null}
+                    </svg>
+                    <span className="absolute text-xs font-bold text-[#29213d] tabular-nums">
+                      {summary.billablePercent}%
+                    </span>
+                  </div>
+
+                  <div className="grid min-w-[165px] gap-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="flex items-center gap-2 font-medium text-[#29213d]">
+                        <span className="h-3 w-3 rounded-[3px] bg-[#613ae5]" />
+                        Billable
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#29213d]">
+                        {formatHoursPlain(summary.billableSeconds)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="flex items-center gap-2 font-medium text-[#29213d]">
+                        <span className="h-3 w-3 rounded-[3px] bg-[#d8cdfa]" />
+                        Non-billable
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#29213d]">
+                        {formatHoursPlain(summary.nonBillableSeconds)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-[#625878]">Billable amount</p>
+                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#29213d] tabular-nums">
+                    {formatUSD(summary.billableAmount)}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-[#625878]">Uninvoiced amount</p>
+                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#29213d] tabular-nums">
+                    {formatUSD(summary.uninvoicedAmount)}
+                  </p>
+                  <Link
+                    href={`/invoices?project=${encodeURIComponent(
+                      selectedProject.id
+                    )}&from=${fromDate}&to=${toDate}`}
+                    className="mt-1 inline-block text-xs font-medium text-[#5833d8] hover:text-[#4c2cc7] hover:underline"
+                  >
+                    New invoice
+                  </Link>
+                </div>
+              </div>
+            </Card>
+
+            {/* Project Detail Breakdown Card (Tasks / Teammates) */}
+            <Card className="px-6 pt-3 pb-1">
+              <div className="flex flex-wrap items-center gap-6 border-b border-[#e7e1f7]">
+                {(["Tasks", "Teammates"] as const).map((tab) => {
+                  const active = projectDetailTab === tab;
+                  return (
                     <button
                       key={tab}
                       type="button"
-                      role="tab"
-                      aria-selected={reportTab === tab}
-                      onClick={() => setReportTab(tab)}
-                      className={`border-b-2 px-1 pb-3 text-sm font-semibold transition-colors ${reportTab === tab ? "border-[#613ae5] text-[#29213d]" : "border-transparent text-[#716985] hover:text-[#29213d]"}`}
-                    >{tab}</button>
-                  ))}
+                      onClick={() => {
+                        setProjectDetailTab(tab);
+                        setExpandedDetailIds(new Set());
+                      }}
+                      className={`cursor-pointer border-b-2 pb-2.5 text-sm transition-colors ${
+                        active
+                          ? "border-[#613ae5] font-semibold text-[#29213d]"
+                          : "border-transparent font-medium text-[#625878] hover:text-[#29213d]"
+                      }`}
+                    >
+                      {tab}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Segmented Stacked Bar + Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-4 py-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex h-6 w-64 overflow-hidden rounded-md bg-[#efeaff]">
+                    {summary.totalSeconds > 0
+                      ? projectDetailRows
+                          .filter((row) => row.seconds > 0)
+                          .map((row, idx) => (
+                            <div
+                              key={row.id}
+                              title={`${row.name}: ${formatHoursPlain(row.seconds)}h`}
+                              style={{
+                                width: `${(row.seconds / summary.totalSeconds) * 100}%`,
+                                backgroundColor:
+                                  SEGMENT_COLORS[idx % SEGMENT_COLORS.length],
+                              }}
+                              className="h-full transition-all"
+                            />
+                          ))
+                      : null}
+                  </div>
+                  <span className="text-xs text-[#625878]">
+                    Breakdown of {projectDetailTab.toLowerCase()} sorted by hours.
+                  </span>
                 </div>
-              </CardHeader>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="h-8 rounded-lg text-xs font-medium"
+                    onClick={() => setReportKind("time")}
+                  >
+                    Detailed report
+                  </Button>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="h-8 rounded-lg text-xs font-medium"
+                      >
+                        Export
+                        <ChevronDown className="h-3.5 w-3.5 text-[#625878]" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <a
+                          download={`report-${selectedProject.id}-${fromDate}-to-${toDate}.csv`}
+                          href={csvData}
+                          onClick={() =>
+                            setExportNotice(
+                              `CSV exported (${filteredEntries.length} rows).`
+                            )
+                          }
+                        >
+                          Export CSV
+                        </a>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void copyFilteredLink()}>
+                        Copy filtered link
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <Button
+                    size="icon"
+                    variant="secondary"
+                    aria-label="Print project report"
+                    className="h-8 w-8 rounded-lg"
+                    onClick={() => window.print()}
+                  >
+                    <Printer className="h-3.5 w-3.5 text-[#625878]" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Project Detail Breakdown Table */}
+              <div className="overflow-x-auto bg-white">
+                <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-y border-[#e7e1f7] text-xs font-medium text-[#625878]">
+                      <th className="py-3 pr-4 font-medium">Name</th>
+                      <th className="px-4 py-3 font-medium">
+                        <button
+                          type="button"
+                          onClick={() => setProjectSortAsc((prev) => !prev)}
+                          className="inline-flex cursor-pointer items-center gap-1 hover:text-[#29213d]"
+                        >
+                          Hours
+                          {projectSortAsc ? (
+                            <ChevronDown className="h-3.5 w-3.5" />
+                          ) : (
+                            <ChevronUp className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </th>
+                      <th className="px-4 py-3 text-right font-medium">Billable hours</th>
+                      <th className="px-4 py-3 text-right font-medium">Rate</th>
+                      <th className="py-3 pl-4 text-right font-medium">Billable amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#eeebf4]">
+                    {projectDetailRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-12 text-center">
+                          <p className="text-sm font-semibold text-[#29213d]">
+                            No {projectDetailTab.toLowerCase()} in this project yet.
+                          </p>
+                        </td>
+                      </tr>
+                    ) : (
+                      projectDetailRows.map((row, idx) => {
+                        const isExpanded = expandedDetailIds.has(row.id);
+                        const color = SEGMENT_COLORS[idx % SEGMENT_COLORS.length];
+                        const barWidthPct =
+                          row.seconds > 0
+                            ? Math.max(4, Math.round((row.seconds / maxProjectDetailSeconds) * 100))
+                            : 0;
+                        return (
+                          <React.Fragment key={row.id}>
+                            <tr className="hover:bg-[#faf8ff]">
+                              <td className="py-3.5 pr-4">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setExpandedDetailIds((prev) => {
+                                      const next = new Set(prev);
+                                      if (next.has(row.id)) next.delete(row.id);
+                                      else next.add(row.id);
+                                      return next;
+                                    });
+                                  }}
+                                  className="inline-flex cursor-pointer items-center gap-2 font-medium text-[#29213d] hover:text-[#5833d8]"
+                                >
+                                  {isExpanded ? (
+                                    <ChevronDown className="h-3.5 w-3.5 text-[#625878]" />
+                                  ) : (
+                                    <ChevronRight className="h-3.5 w-3.5 text-[#625878]" />
+                                  )}
+                                  <span
+                                    className="h-3 w-3 shrink-0 rounded-[3px]"
+                                    style={{ backgroundColor: color }}
+                                  />
+                                  <span>{row.name}</span>
+                                </button>
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <div className="flex items-center gap-3">
+                                  <span className="min-w-12 font-medium tabular-nums text-[#5833d8]">
+                                    {formatHoursPlain(row.seconds)}
+                                  </span>
+                                  <div className="h-3.5 w-32 overflow-hidden rounded-full bg-[#efeaff]">
+                                    {barWidthPct > 0 ? (
+                                      <div
+                                        className="h-full rounded-full bg-[#613ae5]"
+                                        style={{ width: `${barWidthPct}%` }}
+                                      />
+                                    ) : null}
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3.5 text-right tabular-nums text-[#29213d]">
+                                <span className="font-medium">
+                                  {formatHoursPlain(row.billableSeconds)}
+                                </span>
+                                <span className="ml-1.5 text-xs text-[#625878]">
+                                  ({row.billablePct}%)
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5 text-right tabular-nums text-[#625878]">
+                                {selectedProject.billable === false
+                                  ? "—"
+                                  : formatUSD(selectedProjectRate)}
+                              </td>
+                              <td className="py-3.5 pl-4 text-right font-medium tabular-nums text-[#29213d]">
+                                {formatUSD(row.billableAmount)}
+                              </td>
+                            </tr>
+                            {isExpanded ? (
+                              projectDetailTab === "Tasks" ? (
+                                row.subTasks.length === 0 ? (
+                                  <tr className="bg-[#faf8ff]">
+                                    <td colSpan={5} className="px-10 py-3">
+                                      <p className="text-xs text-[#625878]">
+                                        No sub-tasks in this task.
+                                      </p>
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  row.subTasks.map((subTask) => {
+                                    const subBarWidthPct =
+                                      subTask.seconds > 0
+                                        ? Math.max(
+                                            4,
+                                            Math.round(
+                                              (subTask.seconds / maxProjectDetailSeconds) * 100
+                                            )
+                                          )
+                                        : 0;
+                                    return (
+                                      <tr
+                                        key={subTask.id}
+                                        className="bg-[#faf8ff] hover:bg-[#f4f0ff]"
+                                      >
+                                        <td className="py-2.5 pr-4 pl-10">
+                                          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#29213d]">
+                                            <span
+                                              className="h-2 w-2 shrink-0 rounded-full opacity-75"
+                                              style={{ backgroundColor: color }}
+                                            />
+                                            <span>{subTask.name}</span>
+                                          </div>
+                                        </td>
+                                        <td className="px-4 py-2.5">
+                                          <div className="flex items-center gap-3">
+                                            <span className="min-w-12 text-xs font-medium tabular-nums text-[#5833d8]">
+                                              {formatHoursPlain(subTask.seconds)}
+                                            </span>
+                                            <div className="h-2.5 w-32 overflow-hidden rounded-full bg-[#efeaff]">
+                                              {subBarWidthPct > 0 ? (
+                                                <div
+                                                  className="h-full rounded-full bg-[#8f72f0]"
+                                                  style={{ width: `${subBarWidthPct}%` }}
+                                                />
+                                              ) : null}
+                                            </div>
+                                          </div>
+                                        </td>
+                                        <td className="px-4 py-2.5 text-right text-xs tabular-nums text-[#29213d]">
+                                          <span className="font-medium">
+                                            {formatHoursPlain(subTask.billableSeconds)}
+                                          </span>
+                                          <span className="ml-1.5 text-[#625878]">
+                                            ({subTask.billablePct}%)
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-2.5 text-right text-xs tabular-nums text-[#625878]">
+                                          {selectedProject.billable === false
+                                            ? "—"
+                                            : formatUSD(selectedProjectRate)}
+                                        </td>
+                                        <td className="py-2.5 pl-4 text-right text-xs font-medium tabular-nums text-[#29213d]">
+                                          {formatUSD(subTask.billableAmount)}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })
+                                )
+                              ) : (
+                                <tr className="bg-[#faf8ff]">
+                                  <td colSpan={5} className="px-8 py-3">
+                                    {row.entries.length === 0 ? (
+                                      <p className="text-xs text-[#625878]">
+                                        No time entries logged in this period.
+                                      </p>
+                                    ) : (
+                                      <div className="grid gap-1.5 text-xs">
+                                        {row.entries.map((entry) => (
+                                          <div
+                                            key={entry.id}
+                                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e7e1f7] bg-white px-3 py-2"
+                                          >
+                                            <div className="flex flex-wrap items-center gap-3">
+                                              <span className="font-medium text-[#29213d]">
+                                                {formatDateDMY(entry.day)}
+                                              </span>
+                                              <span className="text-[#625878]">
+                                                {taskMap.get(entry.task)?.name ?? entry.task}
+                                              </span>
+                                              <span className="font-mono text-[#8b81a3]">
+                                                {entry.startTime}–{entry.endTime}
+                                              </span>
+                                            </div>
+                                            <span className="font-mono font-semibold text-[#5833d8]">
+                                              {formatHoursPlain(entry.seconds)}
+                                            </span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </td>
+                                </tr>
+                              )
+                            ) : null}
+                          </React.Fragment>
+                        );
+                      })
+                    )}
+                  </tbody>
+                  {projectDetailRows.length > 0 ? (
+                    <tfoot>
+                      <tr className="border-t border-[#e7e1f7] text-sm font-bold text-[#29213d]">
+                        <td className="py-3.5 pr-4">Total</td>
+                        <td className="px-4 py-3.5 tabular-nums">
+                          {formatHoursPlain(summary.totalSeconds)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right tabular-nums">
+                          {formatHoursPlain(summary.billableSeconds)}
+                        </td>
+                        <td className="px-4 py-3.5" />
+                        <td className="py-3.5 pl-4 text-right tabular-nums">
+                          {formatUSD(summary.billableAmount)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  ) : null}
+                </table>
+              </div>
             </Card>
-          ) : null}
+          </>
+        ) : (
+          <>
+            {/* 4-column KPI Summary Card */}
+            <Card className="px-7 py-6">
+              <div className="grid gap-6 md:grid-cols-[1fr_1.55fr_1fr_1fr] md:items-center">
+                <div>
+                  <p className="text-xs font-medium text-[#625878]">Total hours</p>
+                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#29213d] tabular-nums">
+                    {formatHoursPlain(summary.totalSeconds)}
+                  </p>
+                </div>
 
-          {filteredEntries.length === 0 ? (
-            <Card><CardContent className="grid justify-items-center gap-3 px-8 py-12 text-center">
-              <Badge variant="muted">0 MATCHING ENTRIES</Badge>
-              <h2 className="text-lg font-bold text-[#29213d]">No logged hours in this period.</h2>
-              <p className="text-sm text-[#625878]">Choose another period to view report data.</p>
-            </CardContent></Card>
+                <div className="flex flex-wrap items-center gap-5">
+                  <div className="relative grid h-16 w-16 shrink-0 place-items-center">
+                    <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r={donutRadius}
+                        fill="none"
+                        stroke={summary.totalSeconds > 0 ? "#d8cdfa" : "#e7e1f7"}
+                        strokeWidth="10"
+                      />
+                      {summary.billablePercent > 0 ? (
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r={donutRadius}
+                          fill="none"
+                          stroke="#613ae5"
+                          strokeWidth="10"
+                          strokeDasharray={`${billableStrokeDash} ${donutCircumference}`}
+                        />
+                      ) : null}
+                    </svg>
+                    <span className="absolute text-xs font-bold text-[#29213d] tabular-nums">
+                      {summary.billablePercent}%
+                    </span>
+                  </div>
+
+                  <div className="grid min-w-[165px] gap-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="flex items-center gap-2 font-medium text-[#29213d]">
+                        <span className="h-3 w-3 rounded-[3px] bg-[#613ae5]" />
+                        Billable
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#29213d]">
+                        {formatHoursPlain(summary.billableSeconds)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="flex items-center gap-2 font-medium text-[#29213d]">
+                        <span className="h-3 w-3 rounded-[3px] bg-[#d8cdfa]" />
+                        Non-billable
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#29213d]">
+                        {formatHoursPlain(summary.nonBillableSeconds)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-[#625878]">Billable amount</p>
+                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#29213d] tabular-nums">
+                    {formatUSD(summary.billableAmount)}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-[#625878]">Uninvoiced amount</p>
+                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#29213d] tabular-nums">
+                    {formatUSD(summary.uninvoicedAmount)}
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            {/* Breakdown Sub-tabs + Table Actions + Breakdown Table */}
+            <Card className="px-6 pt-3 pb-1">
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#e7e1f7]">
+                <div
+                  className="flex flex-wrap items-center gap-6"
+                  role="tablist"
+                  aria-label="Report breakdown"
+                >
+                  {BREAKDOWN_TABS.map((tab) => {
+                    const active = reportTab === tab;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setReportTab(tab)}
+                        className={`cursor-pointer border-b-2 pb-2.5 text-sm transition-colors ${
+                          active
+                            ? "border-[#613ae5] font-semibold text-[#29213d]"
+                            : "border-transparent font-medium text-[#625878] hover:text-[#29213d]"
+                        }`}
+                      >
+                        {tab}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 pb-2">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#29213d]">
+                    <input
+                      type="checkbox"
+                      checked={activeProjectsOnly}
+                      onChange={(event) => setActiveProjectsOnly(event.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-[#cfc7e8] accent-[#613ae5]"
+                    />
+                    Active projects only
+                  </label>
+
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="h-8 rounded-lg text-xs font-medium"
+                    onClick={() => setReportKind("time")}
+                  >
+                    Detailed report
+                  </Button>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="h-8 rounded-lg text-xs font-medium"
+                      >
+                        Export
+                        <ChevronDown className="h-3.5 w-3.5 text-[#625878]" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <a
+                          download={`report-${fromDate}-to-${toDate}.csv`}
+                          href={csvData}
+                          onClick={() =>
+                            setExportNotice(
+                              `CSV exported (${filteredEntries.length} rows).`
+                            )
+                          }
+                        >
+                          Export CSV
+                        </a>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void copyFilteredLink()}>
+                        Copy filtered link
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <Button
+                    size="icon"
+                    variant="secondary"
+                    aria-label="Print report"
+                    className="h-8 w-8 rounded-lg"
+                    onClick={() => window.print()}
+                  >
+                    <Printer className="h-3.5 w-3.5 text-[#625878]" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Breakdown Table */}
+              <div className="overflow-x-auto bg-white">
+                <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-[#e7e1f7] text-xs font-medium text-[#625878]">
+                      <th className="py-3 pr-4 font-medium">
+                        <button
+                          type="button"
+                          onClick={() => setSortAsc((prev) => !prev)}
+                          className="inline-flex cursor-pointer items-center gap-1 hover:text-[#29213d]"
+                        >
+                          Name
+                          {sortAsc ? (
+                            <ChevronDown className="h-3.5 w-3.5" />
+                          ) : (
+                            <ChevronUp className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </th>
+                      <th className="px-4 py-3 font-medium">{secondaryColumnLabel}</th>
+                      <th className="px-4 py-3 font-medium">Hours</th>
+                      <th className="px-4 py-3 text-right font-medium">Billable hours</th>
+                      <th className="py-3 pl-4 text-right font-medium">Billable amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#eeebf4]">
+                    {breakdown.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-12 text-center">
+                          <p className="text-sm font-semibold text-[#29213d]">
+                            No logged hours in this period.
+                          </p>
+                          <p className="mt-1 text-xs text-[#625878]">
+                            Choose another period or log time to view breakdown data.
+                          </p>
+                        </td>
+                      </tr>
+                    ) : (
+                      breakdown.map((item) => {
+                        const barWidthPct =
+                          item.seconds > 0
+                            ? Math.max(4, Math.round((item.seconds / maxSeconds) * 100))
+                            : 0;
+                        const handleOpenBreakdown = () => {
+                          if (reportTab === "Projects") {
+                            selectProjectReport(item.id);
+                          } else {
+                            setDetailItem({ id: item.id, name: item.name });
+                          }
+                        };
+                        return (
+                          <tr
+                            key={item.id}
+                            onClick={
+                              reportTab === "Projects"
+                                ? () => selectProjectReport(item.id)
+                                : undefined
+                            }
+                            className={`hover:bg-[#faf8ff] ${
+                              reportTab === "Projects" ? "cursor-pointer" : ""
+                            }`}
+                          >
+                            <td className="py-3.5 pr-4">
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  handleOpenBreakdown();
+                                }}
+                                className="cursor-pointer font-medium text-[#5833d8] hover:text-[#4c2cc7] hover:underline"
+                              >
+                                {item.name}
+                              </button>
+                            </td>
+                            <td className="px-4 py-3.5 text-sm">
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  if (reportTab === "Projects") {
+                                    setDetailItem({ id: item.id, name: item.name });
+                                  } else {
+                                    handleOpenBreakdown();
+                                  }
+                                }}
+                                className="cursor-pointer text-left text-[#5833d8] hover:text-[#4c2cc7] hover:underline"
+                              >
+                                {item.secondary}
+                              </button>
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <div className="flex items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    handleOpenBreakdown();
+                                  }}
+                                  className="min-w-12 cursor-pointer text-left font-medium tabular-nums text-[#5833d8] hover:text-[#4c2cc7] hover:underline"
+                                >
+                                  {formatHoursPlain(item.seconds)}
+                                </button>
+                                <div className="h-3.5 w-32 overflow-hidden rounded-full bg-[#efeaff]">
+                                  {barWidthPct > 0 ? (
+                                    <div
+                                      className="h-full rounded-full bg-[#613ae5]"
+                                      style={{ width: `${barWidthPct}%` }}
+                                    />
+                                  ) : null}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5 text-right tabular-nums text-[#29213d]">
+                              <span className="font-medium">
+                                {formatHoursPlain(item.billableSeconds)}
+                              </span>
+                              <span className="ml-1.5 text-xs text-[#625878]">
+                                ({item.billablePct}%)
+                              </span>
+                            </td>
+                            <td className="py-3.5 pl-4 text-right font-medium tabular-nums text-[#29213d]">
+                              {formatUSD(item.billableAmount)}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                  {breakdown.length > 0 ? (
+                    <tfoot>
+                      <tr className="border-t border-[#e7e1f7] text-sm font-bold text-[#29213d]">
+                        <td className="py-3.5 pr-4">Total</td>
+                        <td className="px-4 py-3.5" />
+                        <td className="px-4 py-3.5 tabular-nums">
+                          {formatHoursPlain(summary.totalSeconds)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right tabular-nums">
+                          {formatHoursPlain(summary.billableSeconds)}
+                        </td>
+                        <td className="py-3.5 pl-4 text-right tabular-nums">
+                          {formatUSD(summary.billableAmount)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  ) : null}
+                </table>
+              </div>
+            </Card>
+          </>
+        )
+      ) : null}
+
+      {topSection === "Profitability" ? (
+        <Card>
+          <CardHeader className="border-b border-[#eee9fa] py-4">
+            <CardTitle className="text-base">Project profitability</CardTitle>
+          </CardHeader>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Project</TableHead>
+                <TableHead>Client</TableHead>
+                <TableHead>Health</TableHead>
+                <TableHead className="text-right">Logged hours</TableHead>
+                <TableHead className="text-right">Billable amount</TableHead>
+                <TableHead className="text-right">Invoiced</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {state.projects
+                .filter((p) => !p.deleted)
+                .map((project) => {
+                  const projectEntries = filteredEntries.filter(
+                    (e) => e.project === project.id
+                  );
+                  const secs = projectEntries.reduce((sum, e) => sum + e.seconds, 0);
+                  const inv = projectInvoiceMap.get(project.id);
+                  const rate = inv?.rate ?? DEFAULT_HOURLY_RATE;
+                  const amount =
+                    project.billable === false ? 0 : (secs / 3600) * rate;
+                  const invoicedTotal = state.invoices
+                    .filter((i) => i.project === project.id)
+                    .reduce((sum, i) => sum + i.amount, 0);
+                  return (
+                    <TableRow key={project.id}>
+                      <TableCell className="font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => selectProjectReport(project.id)}
+                          className="cursor-pointer text-[#5833d8] hover:text-[#4c2cc7] hover:underline"
+                        >
+                          {project.name}
+                        </button>
+                      </TableCell>
+                      <TableCell className="text-[#625878]">
+                        {inv?.recipient ?? "No client assigned"}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            project.health === "On track"
+                              ? "default"
+                              : project.health === "At risk"
+                                ? "warning"
+                                : "muted"
+                          }
+                        >
+                          {project.health}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">
+                        {formatHoursPlain(secs)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium tabular-nums">
+                        {formatUSD(amount)}
+                      </TableCell>
+                      <TableCell className="text-right font-medium tabular-nums">
+                        {formatUSD(invoicedTotal)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+            </TableBody>
+          </Table>
+        </Card>
+      ) : null}
+
+      {topSection === "Activity log" ? renderDetailedEntriesTable() : null}
+
+      {topSection === "Contractor" ? (
+        <Card>
+          <CardHeader className="border-b border-[#eee9fa] py-4">
+            <CardTitle className="text-base">Teammates & contractors</CardTitle>
+          </CardHeader>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Person</TableHead>
+                <TableHead className="text-right">Entries</TableHead>
+                <TableHead className="text-right">Hours</TableHead>
+                <TableHead className="text-right">Billable amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Object.entries(PEOPLE).map(([id, fullName]) => {
+                const personEntries = filteredEntries.filter((e) => e.person === id);
+                const secs = personEntries.reduce((sum, e) => sum + e.seconds, 0);
+                const amount = personEntries.reduce((sum, e) => {
+                  const project = projectMap.get(e.project);
+                  if (project?.billable === false) return sum;
+                  const rate = projectInvoiceMap.get(e.project)?.rate ?? DEFAULT_HOURLY_RATE;
+                  return sum + (e.seconds / 3600) * rate;
+                }, 0);
+                return (
+                  <TableRow key={id}>
+                    <TableCell className="font-semibold">{fullName}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {personEntries.length}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">
+                      {formatHoursPlain(secs)}
+                    </TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">
+                      {formatUSD(amount)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Card>
+      ) : null}
+
+      {topSection === "Invoicing" ? (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between border-b border-[#eee9fa] py-4">
+            <CardTitle className="text-base">Invoicing overview</CardTitle>
+            <Button asChild size="sm">
+              <Link href="/invoices">Manage invoices</Link>
+            </Button>
+          </CardHeader>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Invoice</TableHead>
+                <TableHead>Client</TableHead>
+                <TableHead>Project</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {state.invoices.map((inv) => (
+                <TableRow key={inv.id}>
+                  <TableCell className="font-mono text-xs font-semibold">
+                    {inv.number}
+                  </TableCell>
+                  <TableCell>{inv.recipient}</TableCell>
+                  <TableCell className="text-[#625878]">
+                    {projectMap.get(inv.project)?.name ?? inv.project}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        inv.status === "Paid"
+                          ? "default"
+                          : inv.status === "Overdue"
+                            ? "warning"
+                            : "muted"
+                      }
+                    >
+                      {inv.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">
+                    {formatUSD(inv.amount)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      ) : null}
+
+      {topSection === "Saved reports" ? (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between border-b border-[#eee9fa] py-4">
+            <CardTitle className="text-base">Saved reports</CardTitle>
+            <Button size="sm" onClick={() => setSaveOpen(true)}>
+              Save current report
+            </Button>
+          </CardHeader>
+          {savedReports.length === 0 ? (
+            <CardContent className="grid justify-items-center gap-2 py-12 text-center">
+              <Badge variant="muted">NO SAVED REPORTS</Badge>
+              <p className="text-sm font-semibold text-[#29213d]">
+                Save a report configuration for quick access later.
+              </p>
+            </CardContent>
           ) : (
-            <>
-              {reportKind === "custom" ? (
-                <Card>
-                  <CardHeader><CardTitle>Hours by {reportTab.toLowerCase()}</CardTitle></CardHeader>
-                  <CardContent className="grid gap-3">
-                    {breakdown.map((item) => (
-                      <div key={item.id} className="grid gap-1.5">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-semibold text-[#29213d]">{item.name}</span>
-                          <div className="flex items-center gap-3">
-                            <span className="font-mono font-semibold text-[#4c2cc7]">{formatDecimalHours(item.seconds)}</span>
-                            <Button size="sm" variant="link" onClick={() => setDetailItem({ id: item.id, name: item.name })}>View details</Button>
-                          </div>
-                        </div>
-                        <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#efeaff]">
-                          <div className="h-full rounded-full bg-[#613ae5]" style={{ width: `${(item.seconds / maxSeconds) * 100}%` }} />
-                        </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Report name</TableHead>
+                  <TableHead>Range</TableHead>
+                  <TableHead>Breakdown</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {savedReports.map((saved) => (
+                  <TableRow key={saved.id}>
+                    <TableCell className="font-semibold">{saved.name}</TableCell>
+                    <TableCell className="text-xs text-[#625878]">
+                      {saved.from && saved.to
+                        ? `${formatDateDMY(saved.from)} – ${formatDateDMY(saved.to)}`
+                        : PERIOD_LABELS[saved.period]}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="muted">{saved.tab}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            setPeriod(saved.period);
+                            if (saved.from && saved.to) {
+                              setRange([saved.from, saved.to]);
+                              setAnchor(atNoon(saved.from));
+                            }
+                            setReportTab(saved.tab);
+                            setReportKind(saved.kind);
+                            setTopSection("Time");
+                            notify(`Loaded "${saved.name}".`);
+                          }}
+                        >
+                          Open
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Delete ${saved.name}`}
+                          onClick={() => {
+                            const next = savedReports.filter((r) => r.id !== saved.id);
+                            window.localStorage.setItem(
+                              "peopledesk-saved-reports",
+                              JSON.stringify(next)
+                            );
+                            setSavedReports(next);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4 text-[#9f2338]" />
+                        </Button>
                       </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              ) : null}
-
-              <Card>
-                <CardHeader><CardTitle>Time entries {reportKind === "time" ? `· ${formatDecimalHours(totalSeconds)}` : ""}</CardTitle></CardHeader>
-                <Table>
-                  <TableHeader><TableRow>
-                    <TableHead>Date</TableHead><TableHead>Person</TableHead><TableHead>Task</TableHead><TableHead>Time</TableHead><TableHead>Source</TableHead><TableHead className="text-right">Duration</TableHead>
-                  </TableRow></TableHeader>
-                  <TableBody>{filteredEntries.map((entry) => {
-                    const project = state.projects.find((item) => item.id === entry.project);
-                    const task = state.tasks.find((item) => item.id === entry.task);
-                    return <TableRow key={entry.id}>
-                      <TableCell className="whitespace-nowrap">{formatDateDMY(entry.day)}</TableCell>
-                      <TableCell className="font-semibold">{PEOPLE[entry.person] ?? entry.person}</TableCell>
-                      <TableCell><p className="font-medium">{task?.name ?? entry.task}</p><p className="text-xs text-[#625878]">{project?.name ?? entry.project}</p></TableCell>
-                      <TableCell className="font-mono text-xs">{entry.startTime}–{entry.endTime}</TableCell>
-                      <TableCell><Badge variant={entry.source === "Manual" ? "warning" : "default"}>{entry.source}</Badge></TableCell>
-                      <TableCell className="text-right font-mono font-semibold">{formatDecimalHours(entry.seconds)}</TableCell>
-                    </TableRow>;
-                  })}</TableBody>
-                </Table>
-              </Card>
-            </>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
-        </>
-      )}
+        </Card>
+      ) : null}
 
+      {/* Save Report Modal */}
       <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
         <DialogContent className="w-[min(480px,calc(100vw-28px))]">
-          <DialogHeader><DialogTitle>Save report</DialogTitle><DialogDescription>Save this report setup in this browser for quick access later.</DialogDescription></DialogHeader>
-          <Input aria-label="Report name" autoFocus value={reportName} onChange={(event) => setReportName(event.target.value)} placeholder="Report name" />
-          <DialogFooter><Button variant="secondary" onClick={() => setSaveOpen(false)}>Cancel</Button><Button onClick={saveReport}>Save report</Button></DialogFooter>
+          <DialogHeader>
+            <DialogTitle>Save report</DialogTitle>
+            <DialogDescription>
+              Save this report setup in this browser for quick access later.
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            aria-label="Report name"
+            autoFocus
+            value={reportName}
+            onChange={(event) => setReportName(event.target.value)}
+            placeholder="Report name"
+          />
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setSaveOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={saveReport}>Save report</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(detailItem)} onOpenChange={(open) => !open && setDetailItem(null)}>
+      {/* Project Notes Modal */}
+      <Dialog open={notesOpen} onOpenChange={setNotesOpen}>
+        <DialogContent className="w-[min(520px,calc(100vw-28px))]">
+          <DialogHeader>
+            <DialogTitle>{selectedProject?.name ?? "Project"} · Notes</DialogTitle>
+            <DialogDescription>
+              {selectedProject?.department} · Manager: {selectedProject?.lead}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3 text-sm">
+            <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-3.5 text-[#29213d]">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[#625878]">
+                Project notes & description
+              </p>
+              <p className="mt-1 whitespace-pre-wrap">
+                {selectedProject?.note ||
+                  selectedProject?.description ||
+                  "No project notes added yet."}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-lg border border-[#e7e1f7] px-3 py-2">
+                <span className="text-[#625878]">Health</span>
+                <p className="mt-0.5 font-semibold text-[#29213d]">{selectedProject?.health}</p>
+              </div>
+              <div className="rounded-lg border border-[#e7e1f7] px-3 py-2">
+                <span className="text-[#625878]">Phase</span>
+                <p className="mt-0.5 font-semibold text-[#29213d]">{selectedProject?.phase}</p>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setNotesOpen(false)}>
+              Close
+            </Button>
+            <Button asChild>
+              <Link href="/projects">Open in Projects</Link>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Breakdown Detail Modal */}
+      <Dialog
+        open={Boolean(detailItem)}
+        onOpenChange={(open) => !open && setDetailItem(null)}
+      >
         <DialogContent className="w-[min(720px,calc(100vw-28px))]">
           <DialogHeader>
-            <DialogTitle>{reportTab} · {detailItem?.name}</DialogTitle>
-            <DialogDescription>{formatDateDMY(fromDate)} to {formatDateDMY(toDate)} · {detailEntries.length} time {detailEntries.length === 1 ? "entry" : "entries"}</DialogDescription>
+            <DialogTitle>
+              {reportTab} · {detailItem?.name}
+            </DialogTitle>
+            <DialogDescription>
+              {formatDateDMY(fromDate)} to {formatDateDMY(toDate)} · {detailEntries.length}{" "}
+              time {detailEntries.length === 1 ? "entry" : "entries"}
+            </DialogDescription>
           </DialogHeader>
-          <Table><TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Person</TableHead><TableHead>Task</TableHead><TableHead className="text-right">Duration</TableHead></TableRow></TableHeader>
-            <TableBody>{detailEntries.map((entry) => <TableRow key={entry.id}>
-              <TableCell>{formatDateDMY(entry.day)}</TableCell><TableCell>{PEOPLE[entry.person] ?? entry.person}</TableCell><TableCell>{state.tasks.find((task) => task.id === entry.task)?.name ?? entry.task}</TableCell><TableCell className="text-right font-mono font-semibold text-[#4c2cc7]">{formatDecimalHours(entry.seconds)}</TableCell>
-            </TableRow>)}</TableBody>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Person</TableHead>
+                <TableHead>Task</TableHead>
+                <TableHead className="text-right">Duration</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {detailEntries.map((entry) => (
+                <TableRow key={entry.id}>
+                  <TableCell>{formatDateDMY(entry.day)}</TableCell>
+                  <TableCell>{PEOPLE[entry.person] ?? entry.person}</TableCell>
+                  <TableCell>{taskMap.get(entry.task)?.name ?? entry.task}</TableCell>
+                  <TableCell className="text-right font-mono font-semibold text-[#4c2cc7]">
+                    {formatHoursPlain(entry.seconds)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
           </Table>
-          <DialogFooter><Button variant="secondary" onClick={() => setDetailItem(null)}>Close</Button></DialogFooter>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDetailItem(null)}>
+              Close
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
