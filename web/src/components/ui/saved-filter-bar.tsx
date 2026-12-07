@@ -29,7 +29,7 @@ const BUILT_IN_VIEWS: Record<string, SavedView[]> = {
   jobs: [
     { id: "my-jobs", name: "My Jobs", clauses: [], owner: "system", creator: "System" },
   ],
-  candidates: [{ id: "my-jobs", name: "My Jobs", clauses: [], owner: "system", creator: "System" }],
+  candidates: [{ id: "my-candidates", name: "My Candidates", clauses: [], owner: "system", creator: "System" }],
   leave: [{ id: "my-jobs", name: "My Jobs", clauses: [], owner: "system", creator: "System" }],
 };
 
