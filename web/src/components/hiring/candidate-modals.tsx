@@ -60,16 +60,17 @@ export function CandidateProfileDialog({
 }) {
   if (!candidate) return null;
   const profile = getCandidateProfile(candidate, job);
-  const resumeHref = `data:text/plain;charset=utf-8,${encodeURIComponent(
+  const resumeHref = candidate.cvFileData ?? `data:text/plain;charset=utf-8,${encodeURIComponent(
     buildResumeText(candidate, job)
   )}`;
+  const resumeFileName = candidate.cvFileName ?? `${candidate.id}-resume.txt`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[min(920px,calc(100vw-28px))]">
         <DialogHeader>
           <DialogTitle>{candidate.name}</DialogTitle>
-          <DialogDescription>Candidate profile · demo resume</DialogDescription>
+          <DialogDescription>Candidate profile · {candidate.cvFileName ? "uploaded resume" : "sample resume"}</DialogDescription>
         </DialogHeader>
 
         <article className="grid gap-4 text-sm text-[#29213d]">
@@ -81,18 +82,19 @@ export function CandidateProfileDialog({
               {initials(candidate.name)}
             </div>
             <div>
-              <p className="text-base font-bold text-[#4c2cc7]">{profile.headline}</p>
+              <p className="text-base font-bold text-[#4c2cc7]">{candidate.cvFileName ? "Applicant" : profile.headline}</p>
               <p className="text-xs text-[#625878]">
-                {candidate.email} · {profile.location}
+                {candidate.email}{candidate.cvFileName ? "" : ` · ${profile.location}`}
               </p>
             </div>
           </header>
 
           <section className="border-t border-[#efeafd] pt-3">
             <h3 className="mb-1 font-bold">Professional summary</h3>
-            <p className="text-[#4a4160]">{profile.summary}</p>
+            <p className="text-[#4a4160]">{candidate.cv || (candidate.cvFileName ? "Resume uploaded. Download it to review the candidate’s experience." : profile.summary)}</p>
           </section>
 
+          {!candidate.cvFileName ? <>
           <section className="border-t border-[#efeafd] pt-3">
             <h3 className="mb-2 font-bold">Core skills</h3>
             <div className="flex flex-wrap gap-1.5">
@@ -129,6 +131,7 @@ export function CandidateProfileDialog({
             <h3 className="mb-1 font-bold">Portfolio</h3>
             <p className="text-[#4c2cc7]">{profile.portfolio}</p>
           </section>
+          </> : null}
 
           <section className="border-t border-[#efeafd] pt-3">
             <h3 className="mb-1 font-bold">Application</h3>
@@ -145,8 +148,8 @@ export function CandidateProfileDialog({
             Cancel
           </Button>
           <Button asChild variant="secondary">
-            <a download={`${candidate.id}-resume.txt`} href={resumeHref}>
-              Download
+            <a download={resumeFileName} href={resumeHref}>
+              Download resume
             </a>
           </Button>
         </DialogFooter>
@@ -273,8 +276,12 @@ export function AcceptNextStageDialog({
     : false;
   const targetStage = liveCandidate ? liveCandidate.stages[targetStageIndex] : null;
   const [stageKind, setStageKind] = useState<StageKind>(targetStage?.kind ?? "review");
-  const [stagePassed, setStagePassed] = useState<"yes" | "no">("yes");
-  const [selectedTestId, setSelectedTestId] = useState<string>("");
+  const [stagePassed, setStagePassed] = useState<"yes" | "no">(
+    activeMode === "current" && liveCandidate?.tests[targetStageIndex]?.result === "Failed" ? "no" : "yes"
+  );
+  const [selectedTestId, setSelectedTestId] = useState<string>(
+    () => state.hiring.tests.find((test) => test.status === "published")?.id ?? ""
+  );
   const [hireTemplate, setHireTemplate] = useState<"offer" | "welcome">("offer");
   const [hireNotes, setHireNotes] = useState("");
 
@@ -282,6 +289,7 @@ export function AcceptNextStageDialog({
     resolver: zodResolver(evaluateStageSchema),
     defaultValues: { rating: "meets", notes: "" },
   });
+  const resetReviewForm = reviewForm.reset;
 
   const interviewForm = useForm<z.infer<typeof scheduleInterviewSchema>>({
     resolver: zodResolver(scheduleInterviewSchema),
@@ -291,41 +299,34 @@ export function AcceptNextStageDialog({
       second: "",
     },
   });
+  const resetInterviewForm = interviewForm.reset;
 
   useEffect(() => {
-    if (!open || !liveCandidate) return;
-    setActiveMode(mode);
-    setConfirmHireStep(false);
-    const idx =
-      mode === "current"
-        ? liveCandidate.stage
-        : Math.min(liveCandidate.stage + 1, liveCandidate.stages.length - 1);
-    const target = liveCandidate.stages[idx];
-    setStageKind(target?.kind ?? "review");
-    setStagePassed("yes");
-    const published = state.hiring.tests.filter((t) => t.status === "published");
-    setSelectedTestId(published[0]?.id ?? "");
+    if (!open) return;
     const tomorrow = new Date(Date.now() + 86400000);
     const dayAfter = new Date(Date.now() + 2 * 86400000);
-    const fmt = (d: Date) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-        d.getDate()
-      ).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(
-        d.getMinutes()
+    const formatInputDate = (date: Date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+        date.getDate()
+      ).padStart(2, "0")}T${String(date.getHours()).padStart(2, "0")}:${String(
+        date.getMinutes()
       ).padStart(2, "0")}`;
-    reviewForm.reset({ rating: "meets", notes: "" });
-    interviewForm.reset({
+    resetReviewForm({ rating: "meets", notes: "" });
+    resetInterviewForm({
       interviewer: "Hiring Manager",
-      first: fmt(tomorrow),
-      second: fmt(dayAfter),
+      first: formatInputDate(tomorrow),
+      second: formatInputDate(dayAfter),
     });
-    setHireNotes("");
-  }, [open, mode, liveCandidate?.id, liveCandidate?.stage]);
+  }, [open, liveCandidate?.id, liveCandidate?.stage, resetInterviewForm, resetReviewForm]);
 
   if (!liveCandidate) return null;
 
   const workflow = state.hiring.workflows.find((w) => w.id === job?.workflow);
   const publishedTests = state.hiring.tests.filter((t) => t.status === "published");
+  const isReschedulingInterview =
+    activeMode === "current" &&
+    targetStage?.kind === "interview" &&
+    liveCandidate.interviews[targetStageIndex]?.status === "Change requested";
 
   const handleToggleTestStatus = async (test: Assessment) => {
     await mutation.mutateAsync((draft) => {
@@ -479,7 +480,7 @@ export function AcceptNextStageDialog({
         date: new Date().toISOString(),
         message:
           activeMode === "current"
-            ? `Interview scheduled for ${target.stages[destStage].name} with ${values.interviewer}.`
+            ? `${isReschedulingInterview ? "Interview rescheduled" : "Interview scheduled"} for ${target.stages[destStage].name} with ${values.interviewer}.`
             : `${prevName} → ${target.stages[destStage].name}. Interview scheduled with ${values.interviewer}.`,
       });
       queueCandidateEmail(draft, target, "invite");
@@ -530,7 +531,13 @@ export function AcceptNextStageDialog({
         ) : (
           <div className="grid gap-4">
             <DialogHeader>
-              <DialogTitle>Load the next stage from this JD’s workflow</DialogTitle>
+              <DialogTitle>
+                {isReschedulingInterview
+                  ? "Offer new interview times"
+                  : activeMode === "current"
+                    ? "Review current stage"
+                    : "Load the next stage from this JD’s workflow"}
+              </DialogTitle>
               <DialogDescription>
                 {liveCandidate.name} · {job?.title} · {workflow?.name ?? "JD workflow"}
               </DialogDescription>
@@ -745,7 +752,9 @@ export function AcceptNextStageDialog({
                   <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit">Send interview invitation</Button>
+                  <Button type="submit">
+                    {isReschedulingInterview ? "Send updated interview times" : "Send interview invitation"}
+                  </Button>
                 </DialogFooter>
               </form>
             ) : null}
@@ -845,7 +854,6 @@ export function JobFormDialog({
 
   useEffect(() => {
     if (!open) return;
-    setStageError("");
     const wf =
       state.hiring.workflows.find((w) => w.id === job?.workflow) ?? state.hiring.workflows[0];
     const stages = job?.stages ?? wf?.stages ?? [];
@@ -906,7 +914,7 @@ export function JobFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) setStageError(""); onOpenChange(next); }}>
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
           <DialogHeader>
@@ -1004,7 +1012,6 @@ export function WorkflowFormDialog({
 
   useEffect(() => {
     if (!open) return;
-    setStageError("");
     reset({
       name: workflow?.name ?? "",
       stagesText: (workflow?.stages ?? []).map((s) => `${s.name} | ${s.kind} | ${s.criteria}`).join("\n"),
@@ -1030,7 +1037,7 @@ export function WorkflowFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) setStageError(""); onOpenChange(next); }}>
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
           <DialogHeader>
@@ -1080,7 +1087,6 @@ export function AssessmentFormDialog({
 
   useEffect(() => {
     if (!open) return;
-    setQError("");
     reset({
       title: assessment?.title ?? "",
       minutes: assessment?.minutes ?? 30,
@@ -1122,7 +1128,7 @@ export function AssessmentFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) setQError(""); onOpenChange(next); }}>
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
           <DialogHeader>

@@ -209,6 +209,11 @@ function PipelineContent() {
                   <Button size="sm" onClick={() => setAcceptOpen(true)}>
                     Accept
                   </Button>
+                  {selected.interviews[selected.stage]?.status === "Change requested" ? (
+                    <Button size="sm" variant="secondary" onClick={() => setAcceptOpen(true)}>
+                      Respond to schedule request
+                    </Button>
+                  ) : null}
                   <Button size="sm" variant="danger" onClick={() => setDeclineOpen(true)}>
                     Decline
                   </Button>
@@ -218,6 +223,15 @@ function PipelineContent() {
             <CardContent className="grid gap-3 text-sm">
               <p className="text-[#4a4160]">{selected.cv}</p>
               <p className="text-[#4a4160]">{selected.answer}</p>
+              {selected.cvFileData && selected.cvFileName ? (
+                <a
+                  href={selected.cvFileData}
+                  download={selected.cvFileName}
+                  className="w-fit text-xs font-semibold text-[#613ae5] underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"
+                >
+                  Download uploaded resume
+                </a>
+              ) : null}
               <div className="pt-2">
                 <Link
                   href={`/candidate-portal?token=${encodeURIComponent(selected.token)}`}
@@ -345,6 +359,7 @@ function PipelineContent() {
       ) : null}
 
       <AcceptNextStageDialog
+        key={`${selected?.id ?? "none"}:${acceptOpen}`}
         candidate={selected}
         job={job}
         mode="current"

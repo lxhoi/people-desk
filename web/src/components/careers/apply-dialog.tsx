@@ -22,11 +22,14 @@ import type { Job } from "@/lib/types";
 import { uid } from "@/lib/utils";
 import Link from "next/link";
 
-type ApplicationForm = z.infer<typeof applicationSchema>;
+type ApplicationForm = z.input<typeof applicationSchema>;
+type ApplicationFormOutput = z.output<typeof applicationSchema>;
 
 export function ApplyDialog({ job }: { job: Job }) {
   const [open, setOpen] = useState(false);
   const [portalToken, setPortalToken] = useState<string | null>(null);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [resumeError, setResumeError] = useState("");
   const mutation = useAppMutation();
   const { notify } = useToast();
 
@@ -35,12 +38,28 @@ export function ApplyDialog({ job }: { job: Job }) {
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<ApplicationForm>({
+  } = useForm<ApplicationForm, unknown, ApplicationFormOutput>({
     resolver: zodResolver(applicationSchema),
     defaultValues: { name: "", email: "", cv: "", answer: "" },
   });
 
-  const onSubmit = async (values: ApplicationForm) => {
+  const onSubmit = async (values: ApplicationFormOutput) => {
+    if (!resumeFile) {
+      setResumeError("Upload your resume to apply.");
+      return;
+    }
+    let resumeData: string;
+    try {
+      resumeData = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Could not read the resume file."));
+        reader.readAsDataURL(resumeFile);
+      });
+    } catch {
+      setResumeError("Could not read that file. Please choose it again.");
+      return;
+    }
     const id = `candidate-${uid().slice(0, 8)}`;
     const token = `demo-${id}-candidate-link`;
     const now = new Date().toISOString();
@@ -50,7 +69,10 @@ export function ApplyDialog({ job }: { job: Job }) {
         job: job.id,
         name: values.name,
         email: values.email,
-        cv: values.cv,
+        cv: values.cv || "",
+        cvFileName: resumeFile.name,
+        cvFileType: resumeFile.type,
+        cvFileData: resumeData,
         answer: values.answer,
         token,
         stages: job.stages.map((s, idx) => ({ ...s, id: `stage-${idx}` })),
@@ -66,6 +88,8 @@ export function ApplyDialog({ job }: { job: Job }) {
     });
     setPortalToken(token);
     reset();
+    setResumeFile(null);
+    setResumeError("");
     notify("Application submitted!");
   };
 
@@ -74,7 +98,11 @@ export function ApplyDialog({ job }: { job: Job }) {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setPortalToken(null);
+        if (!next) {
+          setPortalToken(null);
+          setResumeFile(null);
+          setResumeError("");
+        }
       }}
     >
       <DialogTrigger asChild>
@@ -121,14 +149,39 @@ export function ApplyDialog({ job }: { job: Job }) {
             <Field label="Email address" error={errors.email?.message}>
               <Input type="email" placeholder="you@example.com" {...register("email")} />
             </Field>
-            <Field label="Experience summary / CV highlights" error={errors.cv?.message}>
+            <Field label="Resume (PDF or Word, up to 2 MB)" error={resumeError}>
+              <Input
+                type="file"
+                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                aria-label="Upload resume"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  if (file && !/\.(pdf|doc|docx)$/i.test(file.name)) {
+                    setResumeFile(null);
+                    setResumeError("Upload a PDF or Word document.");
+                    event.target.value = "";
+                    return;
+                  }
+                  if (file && file.size > 2 * 1024 * 1024) {
+                    setResumeFile(null);
+                    setResumeError("Choose a file smaller than 2 MB.");
+                    event.target.value = "";
+                    return;
+                  }
+                  setResumeFile(file);
+                  setResumeError(file ? "" : "Upload your resume to apply.");
+                }}
+              />
+              {resumeFile ? <span className="text-xs font-normal text-[#625878]">{resumeFile.name}</span> : null}
+            </Field>
+            <Field label="Experience summary / CV highlights (optional)" error={errors.cv?.message}>
               <Textarea
                 rows={3}
                 placeholder="Summarize your relevant experience, key projects, and skills..."
                 {...register("cv")}
               />
             </Field>
-            <Field label="Why are you interested in this role?" error={errors.answer?.message}>
+            <Field label="Why are you interested in this role? (optional)" error={errors.answer?.message}>
               <Textarea
                 rows={3}
                 placeholder="Share what excites you about this team and role..."

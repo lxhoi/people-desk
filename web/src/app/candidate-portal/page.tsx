@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { Field, Select, Textarea } from "@/components/ui/input";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { OUTCOME_LABELS } from "@/lib/seed";
 import { formatDateTime } from "@/lib/utils";
+
+const EMPTY_ANSWERS: string[] = [];
 
 function CandidatePortalContent() {
   const searchParams = useSearchParams();
@@ -21,10 +23,72 @@ function CandidatePortalContent() {
 
   const candidate = state.hiring.applications.find((a) => a.token === token);
   const job = candidate ? state.hiring.jobs.find((j) => j.id === candidate.job) : null;
+  const assignedTest = candidate?.tests[candidate.stage];
+  const candidateId = candidate?.id ?? "";
+  const candidateStage = candidate?.stage ?? -1;
+  const candidateKey = `${candidateId}:${candidateStage}`;
 
-  const [answers, setAnswers] = useState<string[]>([]);
+  const [answerState, setAnswerState] = useState<{ key: string; values: string[] } | null>(null);
   const [selectedSlot, setSelectedSlot] = useState("");
   const [changeReason, setChangeReason] = useState("");
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const storedAnswers = assignedTest?.draft ?? assignedTest?.answers ?? EMPTY_ANSWERS;
+  const answers = answerState?.key === candidateKey ? answerState.values : storedAnswers;
+  const answersRef = useRef<string[]>(storedAnswers);
+  const submittedTestRef = useRef("");
+  const submitAssessmentRef = useRef<((finalAnswers: string[]) => Promise<void>) | null>(null);
+
+  const submitAssessment = async (finalAnswers: string[]) => {
+    if (!candidateId) return;
+    const testKey = `${candidateId}:${candidateStage}`;
+    if (submittedTestRef.current === testKey) return;
+    submittedTestRef.current = testKey;
+    await mutation.mutateAsync((draft) => {
+      const target = draft.hiring.applications.find((a) => a.id === candidateId);
+      const test = target?.stage === candidateStage ? target.tests[target.stage] : undefined;
+      if (!target || !test || !test.started || test.submitted) return;
+      test.answers = (test.questions ?? []).map((_, idx) => finalAnswers[idx] ?? "");
+      test.draft = test.answers;
+      test.submitted = new Date().toISOString();
+      test.result = "Pending review";
+      const timedOut = Date.now() >= (test.expires ?? test.started + (test.minutes ?? 30) * 60_000);
+      target.events.unshift({
+        date: test.submitted,
+        message: timedOut
+          ? "Assessment time expired; saved answers submitted automatically."
+          : "Assessment submitted.",
+      });
+    });
+    notify("Assessment submitted!");
+  };
+
+  useEffect(() => {
+    submitAssessmentRef.current = submitAssessment;
+  });
+
+  useEffect(() => {
+    answersRef.current = storedAnswers;
+  }, [storedAnswers]);
+
+  useEffect(() => {
+    submittedTestRef.current = "";
+  }, [candidateKey, assignedTest?.started, assignedTest?.submitted]);
+
+  useEffect(() => {
+    if (!assignedTest?.started || assignedTest.submitted) {
+      return;
+    }
+    const deadline = assignedTest.expires ?? assignedTest.started + (assignedTest.minutes ?? 30) * 60_000;
+    const updateRemainingTime = () => {
+      const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setRemainingSeconds(seconds);
+      if (seconds === 0 && submitAssessmentRef.current) {
+        void submitAssessmentRef.current(answersRef.current);
+      }
+    };
+    const timer = window.setInterval(updateRemainingTime, 1000);
+    return () => window.clearInterval(timer);
+  }, [assignedTest?.expires, assignedTest?.minutes, assignedTest?.started, assignedTest?.submitted]);
 
   if (!candidate) {
     return (
@@ -45,30 +109,24 @@ function CandidatePortalContent() {
   }
 
   const currentStage = candidate.stages[candidate.stage];
-  const test = candidate.tests[candidate.stage];
+  const test = assignedTest;
   const interview = candidate.interviews[candidate.stage];
 
   const handleStartTest = async () => {
     await mutation.mutateAsync((draft) => {
       const target = draft.hiring.applications.find((a) => a.id === candidate.id);
-      if (!target?.tests[target.stage]) return;
-      target.tests[target.stage].started = Date.now();
+      const test = target?.tests[target.stage];
+      if (!test || test.started || test.submitted) return;
+      test.started = Date.now();
+      test.expires = test.started + (test.minutes ?? 30) * 60_000;
+      test.draft = test.draft ?? [];
     });
     notify("Assessment started.");
   };
 
   const handleSubmitTest = async (e: React.FormEvent) => {
     e.preventDefault();
-    await mutation.mutateAsync((draft) => {
-      const target = draft.hiring.applications.find((a) => a.id === candidate.id);
-      const t = target?.tests[target.stage];
-      if (!target || !t) return;
-      t.answers = (t.questions ?? []).map((_, idx) => answers[idx] ?? "");
-      t.submitted = new Date().toISOString();
-      t.result = "Pending review";
-      target.events.unshift({ date: new Date().toISOString(), message: "Assessment submitted." });
-    });
-    notify("Assessment submitted!");
+    await submitAssessment(answersRef.current);
   };
 
   const handleConfirmInterview = async () => {
@@ -146,7 +204,13 @@ function CandidatePortalContent() {
           <Card>
             <CardHeader>
               <CardTitle>Assessment: {test.title}</CardTitle>
-              <Badge>{test.submitted ? "Submitted" : `${test.minutes ?? 30} min`}</Badge>
+              <Badge aria-live="polite">
+                {test.submitted
+                  ? "Submitted"
+                  : test.started && remainingSeconds !== null
+                    ? `Time left ${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, "0")}`
+                    : `${test.minutes ?? 30} min`}
+              </Badge>
             </CardHeader>
             <CardContent>
               {test.submitted ? (
@@ -169,15 +233,23 @@ function CandidatePortalContent() {
                       <Textarea
                         rows={3}
                         value={answers[idx] ?? ""}
+                        disabled={remainingSeconds === 0}
                         onChange={(e) => {
                           const next = [...answers];
                           next[idx] = e.target.value;
-                          setAnswers(next);
+                          answersRef.current = next;
+                          setAnswerState({ key: candidateKey, values: next });
+                          void mutation.mutateAsync((draft) => {
+                            const target = draft.hiring.applications.find((a) => a.id === candidate.id);
+                            if (target?.tests[target.stage] && !target.tests[target.stage].submitted) {
+                              target.tests[target.stage].draft = next;
+                            }
+                          }).catch(() => notify("Could not save your assessment draft."));
                         }}
                       />
                     </Field>
                   ))}
-                  <Button type="submit" className="w-fit">
+                  <Button type="submit" className="w-fit" disabled={remainingSeconds === 0}>
                     Submit assessment
                   </Button>
                 </form>
@@ -217,26 +289,27 @@ function CandidatePortalContent() {
                   <Button onClick={handleConfirmInterview} className="w-fit">
                     Confirm interview time
                   </Button>
-                  <div className="border-t border-[#efeafd] pt-3">
-                    <Field label="Need a different time?">
-                      <Textarea
-                        rows={2}
-                        value={changeReason}
-                        onChange={(e) => setChangeReason(e.target.value)}
-                        placeholder="Share your availability..."
-                      />
-                    </Field>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="mt-2"
-                      onClick={handleRequestChange}
-                    >
-                      Request another time
-                    </Button>
-                  </div>
                 </div>
               )}
+              <div className="border-t border-[#efeafd] pt-3">
+                <Field label="Need a different time?">
+                  <Textarea
+                    rows={2}
+                    value={changeReason}
+                    onChange={(e) => setChangeReason(e.target.value)}
+                    placeholder="Share your availability..."
+                  />
+                </Field>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2"
+                  onClick={handleRequestChange}
+                  disabled={!changeReason.trim()}
+                >
+                  Request another time
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : null}

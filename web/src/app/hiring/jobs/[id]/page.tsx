@@ -54,6 +54,7 @@ export default function JobDetailPage() {
 
   const [profileCandidate, setProfileCandidate] = useState<CandidateApplication | null>(null);
   const [acceptCandidate, setAcceptCandidate] = useState<CandidateApplication | null>(null);
+  const [acceptMode, setAcceptMode] = useState<"next" | "current">("next");
   const [declineCandidate, setDeclineCandidate] = useState<CandidateApplication | null>(null);
 
   const [assessmentFormOpen, setAssessmentFormOpen] = useState(false);
@@ -274,10 +275,25 @@ export default function JobDetailPage() {
                           <Button
                             size="sm"
                             variant="secondary"
-                            onClick={() => setAcceptCandidate(item)}
+                            onClick={() => {
+                              setAcceptMode("next");
+                              setAcceptCandidate(item);
+                            }}
                           >
                             Accept
                           </Button>
+                          {item.interviews[item.stage]?.status === "Change requested" ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => {
+                                setAcceptMode("current");
+                                setAcceptCandidate(item);
+                              }}
+                            >
+                              Offer new times
+                            </Button>
+                          ) : null}
                           <Button
                             size="sm"
                             variant="secondary"
@@ -315,8 +331,10 @@ export default function JobDetailPage() {
       />
 
       <AcceptNextStageDialog
+        key={`${acceptCandidate?.id ?? "none"}:${acceptMode}:${Boolean(acceptCandidate)}`}
         candidate={acceptCandidate}
         job={job}
+        mode={acceptMode}
         open={Boolean(acceptCandidate)}
         onOpenChange={(o) => !o && setAcceptCandidate(null)}
         onPrepareAssessment={(test) => {

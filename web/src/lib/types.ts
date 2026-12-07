@@ -102,6 +102,9 @@ export interface CandidateApplication {
   name: string;
   email: string;
   cv: string;
+  cvFileName?: string;
+  cvFileType?: string;
+  cvFileData?: string;
   answer: string;
   avatar?: string;
   token: string;

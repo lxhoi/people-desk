@@ -26,8 +26,8 @@ export const assessmentSchema = z.object({
 export const applicationSchema = z.object({
   name: z.string().trim().min(2, "Enter your full name"),
   email: z.string().trim().email("Enter a valid email address"),
-  cv: z.string().trim().min(10, "Enter a brief summary of your experience"),
-  answer: z.string().trim().min(10, "Tell us why you are interested in this role"),
+  cv: z.string().trim().max(2000, "Keep your summary under 2,000 characters").optional().default(""),
+  answer: z.string().trim().max(2000, "Keep your answer under 2,000 characters").optional().default(""),
 });
 
 export const evaluateStageSchema = z.object({
