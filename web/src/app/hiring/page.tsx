@@ -1,6 +1,13 @@
 "use client";
 
-import { MoreVertical } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  Eye,
+  MapPin,
+  MoreVertical,
+  Search,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useState } from "react";
@@ -11,8 +18,9 @@ import {
   PreviewAssessmentDialog,
   WorkflowFormDialog,
 } from "@/components/hiring/candidate-modals";
-import { HiringNav, type HiringTab } from "@/components/hiring/hiring-nav";
+import type { HiringTab } from "@/components/hiring/hiring-nav";
 import { useToast } from "@/components/providers";
+import { DEFAULT_JOB_CLAUSES, matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,6 +51,13 @@ import { useAppMutation, useAppState } from "@/lib/queries";
 import { EMAIL_TYPE_LABELS, JOB_STATUS_LABELS } from "@/lib/seed";
 import type { Assessment, EmailTemplateKey, Job, Workflow } from "@/lib/types";
 
+const JOB_FILTER_FIELDS: FilterField[] = [
+  { id: "status", label: "Job Status", type: "select", options: ["published", "draft", "unpublished"], optionLabels: { published: "Published", draft: "Draft", unpublished: "Unpublished" } },
+  { id: "title", label: "Title", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
+  { id: "department", label: "Department", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
+  { id: "location", label: "Location", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
+];
+
 function HiringContent() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
@@ -57,6 +72,10 @@ function HiringContent() {
 
   const [selectedJobs, setSelectedJobs] = useState<Set<string>>(new Set());
   const [bulkAction, setBulkAction] = useState<"published" | "unpublished" | "delete">("published");
+  const [jobSearch, setJobSearch] = useState("");
+  const [jobFilters, setJobFilters] = useState<FilterClause[]>(DEFAULT_JOB_CLAUSES);
+  const [jobsView, setJobsView] = useState<"pipeline" | "table">("pipeline");
+  const [collapsedDepartments, setCollapsedDepartments] = useState<Set<string>>(new Set());
 
   const [jobModalOpen, setJobModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
@@ -169,7 +188,7 @@ function HiringContent() {
   };
 
   const headingByTab: Record<HiringTab, { title: string; subtitle?: string }> = {
-    jobs: { title: "Job Description List" },
+    jobs: { title: "Hiring" },
     workflows: {
       title: "Recruitment Workflow Settings",
       subtitle: "Save reusable stages, then configure and reorder the stages for each job description.",
@@ -184,11 +203,24 @@ function HiringContent() {
     },
   };
 
+  const filteredJobs = state.hiring.jobs.filter((job) => {
+    const query = jobSearch.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      [job.title, job.department, job.location].some((value) => value.toLowerCase().includes(query));
+    return (
+      matchesSearch && matchesFilters(job, jobFilters, JOB_FILTER_FIELDS)
+    );
+  });
+  const jobsByDepartment = filteredJobs.reduce<Record<string, Job[]>>((groups, job) => {
+    (groups[job.department] ??= []).push(job);
+    return groups;
+  }, {});
+
   return (
     <div className="grid gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#6c5baa]">Hiring</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">
             {headingByTab[activeTab].title}
           </h1>
@@ -200,15 +232,16 @@ function HiringContent() {
           {activeTab === "jobs" ? (
             <>
               <Button asChild variant="secondary">
-                <Link href="/careers">Public Careers</Link>
+                <Link href="/careers">Public Career <span aria-hidden="true">↗</span></Link>
               </Button>
               <Button
+                className="h-11 rounded-xl px-5"
                 onClick={() => {
                   setEditingJob(null);
                   setJobModalOpen(true);
                 }}
               >
-                Create
+                + Create Job
               </Button>
             </>
           ) : null}
@@ -235,10 +268,81 @@ function HiringContent() {
         </div>
       </header>
 
-      <HiringNav active={activeTab} />
-
       {activeTab === "jobs" ? (
-        <Card>
+        <div className="grid gap-4">
+          <SavedFilterBar scope="jobs" fields={JOB_FILTER_FIELDS} clauses={jobFilters} onClausesChange={setJobFilters} onUndoClear={setJobFilters} canSeeShared={state.role === "admin"} />
+          <section className="overflow-hidden rounded-2xl border border-[#e4e5eb] bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <label className="relative block w-full max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777782]" />
+              <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-10 rounded-xl border-[#dfe1e7] pl-10" />
+            </label>
+            <div className="inline-flex rounded-xl border border-[#dfe1e7] p-0.5">
+              <button type="button" onClick={() => setJobsView("pipeline")} className={`rounded-lg px-3 py-2 text-sm font-semibold ${jobsView === "pipeline" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}>▤ Pipeline</button>
+              <button type="button" onClick={() => setJobsView("table")} className={`rounded-lg px-3 py-2 text-sm font-semibold ${jobsView === "table" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}>▦ Table</button>
+            </div>
+          </div>
+          {jobsView === "pipeline" ? (
+            <div className="grid gap-5 bg-[#f7f8fa] p-4 sm:p-5">
+              {Object.entries(jobsByDepartment).map(([department, jobs]) => (
+                <section key={department}>
+                  <button type="button" onClick={() => setCollapsedDepartments((previous) => { const next = new Set(previous); if (next.has(department)) next.delete(department); else next.add(department); return next; })} className="mb-3 inline-flex items-center gap-2 px-1 text-sm font-semibold text-[#6c6b75]">
+                    {department}<span className={`transition-transform ${collapsedDepartments.has(department) ? "-rotate-90" : "rotate-90"}`}>⌄</span><span className="text-xs font-normal text-[#96959e]">{jobs.length}</span>
+                  </button>
+                  {!collapsedDepartments.has(department) ? <div className="grid gap-3">
+                    {jobs.map((job) => {
+                      const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
+                      const applications = state.hiring.applications.filter((item) => item.job === job.id);
+                      return (
+                        <article key={job.id} className="overflow-hidden rounded-xl border border-[#e1e2e8] bg-white shadow-sm">
+                          <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-5">
+                            <div className="min-w-0 flex-1">
+                              <Link href={`/hiring/jobs/${job.id}`} className="text-xl font-bold tracking-tight text-[#25242a] hover:text-[#5147bd]">{job.title}</Link>
+                              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-[#53525b]">
+                                <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${job.status === "published" ? "border-[#d8eadf] bg-[#f7fcf8]" : "border-[#e1e2e8] bg-white"}`}><BriefcaseBusiness className="h-3.5 w-3.5" />{JOB_STATUS_LABELS[job.status]}</span>
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 py-1"><Eye className="h-3.5 w-3.5" />{job.status === "published" ? "Visible" : "Not visible"}</span>
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 py-1"><MapPin className="h-3.5 w-3.5" />{job.location}</span>
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 py-1"><Users className="h-3.5 w-3.5" />{workflow?.name ?? "Custom workflow"}</span>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="text-right text-xs text-[#777680]"><p>Applicants</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.length}</p></div>
+                              <div className="h-10 w-px bg-[#e1e2e8]" />
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild><Button variant="secondary" size="icon" aria-label={`More actions for ${job.title}`}><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                  <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
+                                  <DropdownMenuItem onSelect={() => handleToggleJobStatus(job)}>{job.status === "published" ? "Unpublish" : "Publish"}</DropdownMenuItem>
+                                  <DropdownMenuItem destructive onSelect={() => setConfirmDeleteJobs([job])}>Delete</DropdownMenuItem>
+                                  <DropdownMenuItem asChild><Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate pipeline</Link></DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </div>
+                          <div className="flex overflow-x-auto border-t border-[#e1e2e8] px-4 py-3 sm:px-5">
+                            <div className="mr-3 grid min-w-[116px] shrink-0 content-center gap-1 border-r border-[#e1e2e8] pr-4 text-xs text-[#777680]">
+                              <span>Lead stages <strong className="float-right text-[#44434c]">{applications.filter((app) => app.outcome === "active" && app.stage === 0).length}</strong></span>
+                              <span>Applicants <strong className="float-right text-[#44434c]">{applications.length}</strong></span>
+                            </div>
+                            {(workflow?.stages ?? job.stages).map((stage, index) => {
+                              const count = applications.filter((app) => app.outcome === "active" && app.stage === index).length;
+                              const accent = ["#db5a5c", "#e7c944", "#54a477", "#8b7bea"][index % 4];
+                              return <Link key={stage.id} href={`/hiring/pipeline?job=${job.id}`} className="flex min-w-[130px] items-center gap-2 px-3 py-1.5 hover:bg-[#fafaff]">
+                                <span className="h-11 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
+                                <span className="min-w-0"><span className="block max-w-[150px] truncate text-xs text-[#777680]">{stage.name}</span><strong className="mt-0.5 block text-lg font-medium leading-none text-[#48474f]">{count}</strong></span>
+                              </Link>;
+                            })}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div> : null}
+                </section>
+              ))}
+              {!filteredJobs.length ? <div className="rounded-xl border border-dashed border-[#d9dae1] bg-white p-10 text-center"><p className="text-sm text-[#625878]">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
+            </div>
+          ) : (
+          <>
           <CardHeader className="flex-wrap">
             <div>
               <CardTitle>Job postings</CardTitle>
@@ -273,7 +377,7 @@ function HiringContent() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {state.hiring.jobs.map((job) => {
+              {filteredJobs.map((job) => {
                 const wf = state.hiring.workflows.find((w) => w.id === job.workflow);
                 return (
                   <TableRow key={job.id}>
@@ -345,7 +449,10 @@ function HiringContent() {
               })}
             </TableBody>
           </Table>
-        </Card>
+          </>
+          )}
+          </section>
+        </div>
       ) : null}
 
       {activeTab === "workflows" ? (

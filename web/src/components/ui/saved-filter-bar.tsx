@@ -1,0 +1,285 @@
+"use client";
+
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  CircleUserRound,
+  Filter,
+  ListFilter,
+  MapPin,
+  Search,
+  Tag,
+  Trash2,
+  X,
+} from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useToast } from "@/components/providers";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input, Select } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+export type FilterClause = { id: string; field: string; operator: string; values: string[] };
+export type FilterField = { id: string; label: string; type: "text" | "select" | "date"; options?: string[]; optionLabels?: Record<string, string>; operators?: string[] };
+type SavedView = { id: string; name: string; clauses: FilterClause[]; owner: "system" | "personal" | "shared"; creator: string };
+
+export const DEFAULT_JOB_CLAUSES: FilterClause[] = [
+  { id: "seed-status", field: "status", operator: "equals", values: ["published"] },
+  { id: "seed-title", field: "title", operator: "contains", values: ["Frontend Engineer", "Designer", "Manager"] },
+];
+
+const BUILT_IN_VIEWS: Record<string, SavedView[]> = {
+  jobs: [
+    { id: "epd", name: "EPD", clauses: DEFAULT_JOB_CLAUSES, owner: "shared", creator: "People team" },
+    { id: "my-jobs", name: "My Jobs", clauses: [], owner: "system", creator: "System" },
+  ],
+  candidates: [{ id: "my-jobs", name: "My Jobs", clauses: [], owner: "system", creator: "System" }],
+  leave: [{ id: "my-jobs", name: "My Jobs", clauses: [], owner: "system", creator: "System" }],
+};
+
+const FIELD_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  status: ListFilter,
+  title: Search,
+  name: CircleUserRound,
+  department: Tag,
+  type: Tag,
+  location: MapPin,
+  candidate: CircleUserRound,
+  person: CircleUserRound,
+  outcome: ListFilter,
+  date: CalendarDays,
+  created: CalendarDays,
+  from: CalendarDays,
+};
+
+function newId() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+}
+
+export function matchesFilters<T>(item: T, clauses: FilterClause[], fields: FilterField[]) {
+  return clauses.every((clause) => {
+    const field = fields.find((candidate) => candidate.id === clause.field);
+    if (!field) return true;
+    const raw = (item as Record<string, unknown>)[field.id];
+    const value = raw == null ? "" : String(raw).toLowerCase();
+    const normalizeDate = (date: string) => date.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1").toLowerCase();
+    const choices = clause.values.map((choice) => (field.type === "date" ? normalizeDate(choice) : choice.toLowerCase()));
+    if (!choices.length) return true;
+    if (clause.operator === "contains") return choices.some((choice) => value.includes(choice));
+    if (clause.operator === "does not contain") return choices.every((choice) => !value.includes(choice));
+    if (clause.operator === "is after") return value > choices[0];
+    if (clause.operator === "is before") return value < choices[0];
+    if (clause.operator === "is not") return !choices.includes(value);
+    return choices.includes(value);
+  });
+}
+
+export function SavedFilterBar({
+  scope,
+  fields,
+  clauses,
+  onClausesChange,
+  onUndoClear,
+  canSeeShared = false,
+}: {
+  scope: "jobs" | "candidates" | "leave" | string;
+  fields: FilterField[];
+  clauses: FilterClause[];
+  onClausesChange: (next: FilterClause[]) => void;
+  onUndoClear?: (previous: FilterClause[]) => void;
+  canSeeShared?: boolean;
+}) {
+  const { notify, notifyAction } = useToast();
+  const [savedViews, setSavedViews] = useState<SavedView[]>(BUILT_IN_VIEWS[scope] ?? BUILT_IN_VIEWS.candidates);
+  const [activeView, setActiveView] = useState("new");
+  const [collapsed, setCollapsed] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
+  const [editor, setEditor] = useState<"new" | string | null>(null);
+  const [editField, setEditField] = useState(fields[0]?.id ?? "");
+  const [editOperator, setEditOperator] = useState("equals");
+  const [editValues, setEditValues] = useState<string[]>([]);
+  const [valueText, setValueText] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveName, setSaveName] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<SavedView | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletedViewIds, setDeletedViewIds] = useState<Set<string>>(new Set());
+  const [loaded, setLoaded] = useState(false);
+  const activeSavedView = savedViews.find((view) => view.id === activeView);
+  const baseline = activeSavedView?.clauses ?? [];
+  const isDirty = Boolean(activeSavedView && JSON.stringify(clauses) !== JSON.stringify(baseline));
+  const field = fields.find((item) => item.id === editField) ?? fields[0];
+  const operators = field?.operators ?? (field?.type === "text" ? ["contains", "does not contain", "equals", "is not"] : ["equals", "is not"]);
+  const canSaveName = saveName.trim().length > 0 && saveName.trim().length <= 30 && !savedViews.some((view) => view.name.toLowerCase() === saveName.trim().toLowerCase());
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(`saved-filter-views:${scope}`);
+      if (stored) {
+        const parsed = JSON.parse(stored) as SavedView[] | { views?: SavedView[]; deletedViewIds?: string[] };
+        const builtIns = BUILT_IN_VIEWS[scope] ?? BUILT_IN_VIEWS.candidates;
+        const hiddenIds = Array.isArray(parsed) ? [] : parsed.deletedViewIds ?? [];
+        const customViews = Array.isArray(parsed) ? parsed : parsed.views ?? [];
+        // Hydrate browser storage after mount to avoid a server/client storage mismatch.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setDeletedViewIds(new Set(hiddenIds));
+        setSavedViews([...builtIns.filter((view) => !hiddenIds.includes(view.id) && !customViews.some((custom) => custom.id === view.id)), ...customViews.filter((view) => view.owner !== "system")]);
+      }
+    } catch {
+      // Keep the built-in views when local storage is unavailable or malformed.
+    }
+    setLoaded(true);
+  }, [scope]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const custom = savedViews.filter((view) => view.owner !== "system");
+    localStorage.setItem(`saved-filter-views:${scope}`, JSON.stringify({ views: custom, deletedViewIds: [...deletedViewIds] }));
+  }, [deletedViewIds, loaded, savedViews, scope]);
+
+  const openEditor = (target: "new" | FilterClause) => {
+    const selectedField = target === "new" ? fields[0] : fields.find((item) => item.id === target.field);
+    setEditor(target === "new" ? "new" : target.id);
+    setEditingId(target === "new" ? null : target.id);
+    setEditField(target === "new" ? fields[0]?.id ?? "" : target.field);
+    setEditOperator(target === "new" ? "equals" : target.operator);
+    setEditValues(target === "new" || selectedField?.type !== "select" ? [] : target.values);
+    setValueText(target !== "new" && selectedField?.type !== "select" ? target.values.join(", ") : "");
+  };
+
+  const applyClause = () => {
+    const values = [...editValues, ...valueText.split(",").map((item) => item.trim()).filter(Boolean)];
+    if (!field || !values.length) return;
+    const clause = { id: editingId ?? newId(), field: field.id, operator: editOperator, values };
+    onClausesChange(editingId ? clauses.map((item) => item.id === editingId ? clause : item) : [...clauses, clause]);
+    setEditor(null);
+  };
+
+  const chooseView = (view: SavedView) => {
+    setActiveView(view.id);
+    onClausesChange(view.clauses.map((clause) => ({ ...clause, values: [...clause.values] })));
+    setEditor(null);
+  };
+
+  const saveAsNew = () => {
+    if (!canSaveName) return;
+    const view: SavedView = { id: newId(), name: saveName.trim(), clauses: clauses.map((clause) => ({ ...clause, values: [...clause.values] })), owner: "personal", creator: "You" };
+    setSavedViews((items) => [...items, view]);
+    setActiveView(view.id);
+    setSaveOpen(false);
+    setSaveName("");
+    notify("Filter saved");
+  };
+
+  const saveChanges = () => {
+    if (!activeSavedView || activeSavedView.owner === "system") return;
+    setSavedViews((items) => items.map((view) => view.id === activeView ? { ...view, clauses: clauses.map((clause) => ({ ...clause, values: [...clause.values] })) } : view));
+    notify("Filter changes saved");
+  };
+
+  const clearFilters = () => {
+    const previous = clauses.map((clause) => ({ ...clause, values: [...clause.values] }));
+    onClausesChange([]);
+    if (activeView !== "new") setActiveView("new");
+    if (previous.length) notifyAction("Filters cleared", "Undo", () => onUndoClear?.(previous));
+    else notify("Filters cleared");
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget || deleteTarget.owner === "system") return;
+    const removed = deleteTarget;
+    setSavedViews((items) => items.filter((view) => view.id !== removed.id));
+    if ((BUILT_IN_VIEWS[scope] ?? []).some((view) => view.id === removed.id)) {
+      setDeletedViewIds((items) => new Set([...items, removed.id]));
+    }
+    setActiveView("new");
+    onClausesChange([]);
+    setDeleteDialogOpen(false);
+    setDeleteTarget(null);
+    notify(`Filter '${removed.name}' deleted`);
+  };
+
+  const filtersLabel = useMemo(() => clauses.map((clause) => `${fields.find((item) => item.id === clause.field)?.label ?? clause.field} ${clause.operator} ${clause.values.join(" or ")}`).join("; "), [clauses, fields]);
+
+  return (
+    <section className="relative rounded-xl border border-[#e7e1f7] bg-white shadow-sm" aria-label="Saved filters">
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-[#e7e1f7] bg-[#f6f4fb] px-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <button type="button" aria-current={activeView === "new" ? "page" : undefined} onClick={() => { setActiveView("new"); }} className={cn("inline-flex min-h-10 items-center gap-2 rounded-t-lg px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]", activeView === "new" ? "-mb-px border border-b-white border-[#e7e1f7] bg-white text-[#29213d]" : "text-[#625878] hover:bg-white/70 active:bg-[#efeafd]")}>
+            <Filter className="h-4 w-4 text-[#613ae5]" /> New Filter
+          </button>
+          {savedViews.filter((view) => view.owner === "system" || (view.owner === "shared" && canSeeShared) || (view.owner === "personal" && view.creator === "You")).map((view) => (
+            <React.Fragment key={view.id}>
+              <span className="h-5 w-px bg-[#e7e1f7]" aria-hidden="true" />
+              <button type="button" aria-current={activeView === view.id ? "page" : undefined} onClick={() => chooseView(view)} className={cn("inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]", activeView === view.id ? "bg-white text-[#29213d] shadow-sm ring-1 ring-[#e7e1f7]" : "text-[#625878] hover:bg-white/70 hover:text-[#29213d] active:bg-[#efeafd]")}>{view.name}{activeView === view.id && isDirty ? <span className="h-1.5 w-1.5 rounded-full bg-[#613ae5]" aria-label="Unsaved changes" title="Unsaved changes" /> : null}</button>
+            </React.Fragment>
+          ))}
+          <button type="button" onClick={() => { setSaveName(""); setSaveOpen((value) => !value); }} className="ml-1 inline-flex min-h-9 items-center rounded-lg border border-[#dfd8f7] bg-white px-3 text-sm font-semibold text-[#613ae5] shadow-sm hover:bg-[#f4f0ff] active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">+ Save as New</button>
+        </div>
+        <div className="flex items-center gap-2 pr-1">
+          <button type="button" role="switch" aria-checked={advanced} onClick={() => setAdvanced((value) => !value)} className="inline-flex min-h-9 items-center gap-2 rounded-md px-2 text-sm font-medium text-[#625878] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><span>Advanced</span><span className={cn("relative h-5 w-9 rounded-full transition-colors", advanced ? "bg-[#613ae5]" : "bg-[#e7e1f7]")}><span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform", advanced ? "translate-x-[18px]" : "translate-x-0.5")} /></span></button>
+          <button type="button" aria-label={collapsed ? "Expand filter bar" : "Collapse filter bar"} onClick={() => setCollapsed((value) => !value)} className="grid h-9 w-9 place-items-center rounded-lg text-[#613ae5] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">{collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}</button>
+        </div>
+      </div>
+
+      {!collapsed ? <>
+        {advanced ? <div className="flex flex-wrap items-center gap-2 border-b border-[#e7e1f7] bg-white px-4 py-2 text-xs text-[#625878]" aria-live="polite">{filtersLabel || "No filters applied"}<span className="ml-auto">{activeSavedView?.owner === "shared" ? "Shared view" : "Personal view"}</span></div> : null}
+        <div className="flex min-h-[68px] flex-wrap items-center gap-2 p-4">
+          <div className="relative">
+            <Button type="button" onClick={() => openEditor("new")} className="min-h-9 rounded-lg bg-[#613ae5] px-3.5 text-sm text-white hover:bg-[#512ed0] active:bg-[#512ed0] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#613ae5]"><Filter className="h-4 w-4" /> + Filter</Button>
+            {editor === "new" ? <FilterEditor fields={fields} field={field} editField={editField} setEditField={setEditField} operators={operators} operator={editOperator} setOperator={setEditOperator} options={field?.options} optionLabels={field?.optionLabels} values={editValues} setValues={setEditValues} valueText={valueText} setValueText={setValueText} onApply={applyClause} onCancel={() => setEditor(null)} /> : null}
+          </div>
+          {clauses.map((clause) => {
+            const clauseField = fields.find((item) => item.id === clause.field);
+            const Icon = FIELD_ICONS[clause.field] ?? Filter;
+            return <div key={clause.id} className="relative">
+              <div className="flex min-h-9 max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[#dfd8f7] bg-[#f4f0ff] px-3 py-1.5 text-sm text-[#29213d] hover:border-[#613ae5] focus-within:ring-2 focus-within:ring-[#613ae5]" title={`${clauseField?.label ?? clause.field} ${clause.operator} ${clause.values.join(" OR ")}`}>
+                <button type="button" onClick={() => openEditor(clause)} aria-label={`Edit ${clauseField?.label ?? clause.field} filter`} className="inline-flex min-h-8 flex-wrap items-center gap-2 rounded-sm text-left active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Icon className="h-4 w-4 shrink-0 text-[#613ae5]" /><strong className="text-[#29213d]">{clauseField?.label ?? clause.field}</strong><em className="text-[#613ae5]">{clause.operator}</em>{clause.values.map((value, index) => <React.Fragment key={`${value}-${index}`}>{index ? <span className="rounded-md bg-[#efeafd] px-1.5 py-0.5 text-[11px] font-bold text-[#625878]">OR</span> : null}<span className="break-words text-[#29213d]">{clauseField?.optionLabels?.[value] ?? value}</span></React.Fragment>)}</button>
+                <button type="button" aria-label={`Remove ${clauseField?.label ?? clause.field} filter`} onClick={() => onClausesChange(clauses.filter((item) => item.id !== clause.id))} className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-[#625878] hover:bg-white hover:text-[#29213d] active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><X className="h-3.5 w-3.5" /></button>
+              </div>
+              {editor === clause.id ? <FilterEditor fields={fields} field={field} editField={editField} setEditField={setEditField} operators={operators} operator={editOperator} setOperator={setEditOperator} options={field?.options} optionLabels={field?.optionLabels} values={editValues} setValues={setEditValues} valueText={valueText} setValueText={setValueText} onApply={applyClause} onCancel={() => setEditor(null)} /> : null}
+            </div>;
+          })}
+          <div className="ml-auto flex items-center gap-1">
+            {isDirty ? <>{activeSavedView?.owner !== "system" ? <Button type="button" variant="secondary" size="sm" onClick={saveChanges}>Save changes</Button> : null}<Button type="button" variant="ghost" size="sm" onClick={() => activeSavedView && chooseView(activeSavedView)}>Discard</Button></> : null}
+            <button type="button" aria-label={activeView === "new" ? "Clear filters" : "Delete saved filter"} title={activeView === "new" ? "Clear filters" : activeSavedView?.owner === "system" ? "My Jobs is a system filter and cannot be deleted" : "Delete saved filter"} disabled={activeView !== "new" && activeSavedView?.owner === "system"} onClick={() => { if (activeView === "new") clearFilters(); else if (activeSavedView) { setDeleteTarget(activeSavedView); setDeleteDialogOpen(true); } }} className="grid h-9 w-9 place-items-center rounded-lg text-[#b4233b] hover:bg-[#fff5f6] active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] disabled:cursor-not-allowed disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+          </div>
+        </div>
+      </> : null}
+
+      {saveOpen ? <div className="absolute left-4 top-[52px] z-40 w-[min(360px,calc(100vw-40px))] rounded-xl border border-[#e7e1f7] bg-white p-4 shadow-xl" role="dialog" aria-label="Save filter as new"><label htmlFor={`saved-filter-name-${scope}`} className="mb-2 block text-sm font-semibold text-[#29213d]">Filter name</label><Input autoFocus id={`saved-filter-name-${scope}`} value={saveName} maxLength={30} onChange={(event) => setSaveName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && canSaveName) saveAsNew(); if (event.key === "Escape") setSaveOpen(false); }} placeholder="Enter a name" aria-invalid={saveName.length > 0 && !canSaveName} aria-describedby={`saved-filter-hint-${scope}`} className="h-9"/><p id={`saved-filter-hint-${scope}`} className={cn("mt-1.5 text-xs", saveName.length > 0 && !canSaveName ? "text-[#b4233b]" : "text-[#625878]")}>{saveName.length > 30 ? "Name must be 30 characters or fewer." : savedViews.some((view) => view.name.toLowerCase() === saveName.trim().toLowerCase()) ? "A filter with this name already exists." : `${saveName.length}/30`}</p><div className="mt-3 flex justify-end gap-2"><Button type="button" size="sm" variant="secondary" onClick={() => setSaveOpen(false)}>Cancel</Button><Button type="button" size="sm" onClick={saveAsNew} disabled={!canSaveName}>Save</Button></div></div> : null}
+
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}><DialogContent className="max-w-md"><DialogHeader><DialogTitle>Delete filter &apos;{deleteTarget?.name}&apos;?</DialogTitle><DialogDescription>This only removes the saved view, not any data.</DialogDescription></DialogHeader><DialogFooter><Button variant="secondary" onClick={() => setDeleteDialogOpen(false)}>Cancel</Button><Button variant="danger" onClick={confirmDelete}>Delete</Button></DialogFooter></DialogContent></Dialog>
+    </section>
+  );
+}
+
+function FilterEditor({
+  fields, field, editField, setEditField, operators, operator, setOperator, options, optionLabels, values, setValues, valueText, setValueText, onApply, onCancel,
+}: {
+  fields: FilterField[]; field?: FilterField; editField: string; setEditField: (value: string) => void; operators: string[]; operator: string; setOperator: (value: string) => void; options?: string[]; optionLabels?: Record<string, string>; values: string[]; setValues: (value: string[]) => void; valueText: string; setValueText: (value: string) => void; onApply: () => void; onCancel: () => void;
+}) {
+  return (
+    <div onKeyDown={(event) => { if (event.key === "Escape") onCancel(); }} className="absolute left-0 top-[calc(100%+8px)] z-40 grid w-[min(340px,calc(100vw-40px))] gap-3 rounded-xl border border-[#e7e1f7] bg-white p-4 shadow-xl" role="dialog" aria-label="Edit filter">
+      <label className="grid gap-1 text-xs font-semibold text-[#625878]">Field
+        <Select autoFocus value={editField} onChange={(event) => { setEditField(event.target.value); setOperator("equals"); setValues([]); setValueText(""); }} className="h-9 text-sm">{fields.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</Select>
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-[#625878]">Operator
+        <Select value={operator} onChange={(event) => setOperator(event.target.value)} className="h-9 text-sm">{operators.map((item) => <option key={item} value={item}>{item}</option>)}</Select>
+      </label>
+      <div className="grid gap-1 text-xs font-semibold text-[#625878]">Value
+        {options?.length ? (
+          <div className="grid max-h-36 gap-1 overflow-y-auto rounded-lg border border-[#e7e1f7] p-2">
+            {options.map((option) => <label key={option} className="flex min-h-8 items-center gap-2 rounded-md px-1 text-sm font-medium text-[#29213d] hover:bg-[#f4f0ff]"><input type="checkbox" checked={values.includes(option)} onChange={(event) => setValues(event.target.checked ? [...values, option] : values.filter((item) => item !== option))} className="h-4 w-4 accent-[#613ae5]" />{optionLabels?.[option] ?? option}</label>)}
+          </div>
+        ) : (
+          <Input type="text" value={valueText} onChange={(event) => setValueText(event.target.value)} placeholder={field?.type === "date" ? "dd/mm/yyyy" : "Separate multiple values with commas"} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); onApply(); } }} className="h-9 text-sm" />
+        )}
+      </div>
+      <p className="text-xs text-[#625878]">Multiple values match any value (OR).</p>
+      <div className="flex justify-end gap-2"><Button type="button" size="sm" variant="secondary" onClick={onCancel}>Cancel</Button><Button type="button" size="sm" onClick={onApply} disabled={!values.length && !valueText.trim()}>Apply filter</Button></div>
+    </div>
+  );
+}

@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
+import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import {
   Table,
   TableBody,
@@ -33,6 +34,13 @@ import { leaveRequestSchema } from "@/lib/schemas";
 import { PEOPLE } from "@/lib/seed";
 import { formatDateDMY, uid } from "@/lib/utils";
 
+const LEAVE_FILTER_FIELDS: FilterField[] = [
+  { id: "person", label: "Employee", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
+  { id: "status", label: "Request status", type: "select", options: ["Pending", "Approved", "Rejected"] },
+  { id: "type", label: "Leave type", type: "select", options: ["Annual leave", "Sick leave", "Personal leave"] },
+  { id: "from", label: "Start date", type: "date", operators: ["equals", "is after", "is before"] },
+];
+
 function LeaveContent() {
   const searchParams = useSearchParams();
   const dayParam = searchParams.get("day");
@@ -45,6 +53,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
   const mutation = useAppMutation();
   const { notify } = useToast();
   const [open, setOpen] = useState(Boolean(dayParam));
+  const [leaveFilters, setLeaveFilters] = useState<FilterClause[]>([]);
 
   const form = useForm<z.infer<typeof leaveRequestSchema>>({
     resolver: zodResolver(leaveRequestSchema),
@@ -90,9 +99,12 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
   const visibleRequests = canApprove
     ? state.leave
     : state.leave.filter((l) => l.person === "linh");
+  const filteredRequests = visibleRequests
+    .map((item) => ({ ...item, person: PEOPLE[item.person] ?? item.person }))
+    .filter((item) => matchesFilters(item, leaveFilters, LEAVE_FILTER_FIELDS));
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#6c5baa]">Workspace</p>
@@ -104,6 +116,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
         <Button onClick={() => setOpen(true)}>Request time off</Button>
       </header>
 
+      <SavedFilterBar scope="leave" fields={LEAVE_FILTER_FIELDS} clauses={leaveFilters} onClausesChange={setLeaveFilters} onUndoClear={setLeaveFilters} canSeeShared={canApprove} />
       <Card>
         <CardHeader>
           <CardTitle>{canApprove ? "Team leave requests" : "My Leave Requests"}</CardTitle>
@@ -120,7 +133,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {visibleRequests.map((item) => (
+            {filteredRequests.length ? filteredRequests.map((item) => (
               <TableRow key={item.id}>
                 <TableCell className="font-semibold">
                   {PEOPLE[item.person] ?? item.person}
@@ -170,7 +183,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
                   </TableCell>
                 ) : null}
               </TableRow>
-            ))}
+            )) : <TableRow><TableCell colSpan={canApprove ? 6 : 5} className="py-10 text-center"><p className="text-sm text-[#625878]">No leave requests match these filters.</p><Button variant="secondary" size="sm" className="mt-3" onClick={() => setLeaveFilters([])}>Clear filters</Button></TableCell></TableRow>}
           </TableBody>
         </Table>
       </Card>

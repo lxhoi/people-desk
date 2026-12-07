@@ -14,6 +14,7 @@ import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import { Select } from "@/components/ui/input";
 import {
   Table,
@@ -28,6 +29,13 @@ import { OUTCOME_LABELS, RATING_LABELS } from "@/lib/seed";
 import type { Assessment } from "@/lib/types";
 import { formatDateTime } from "@/lib/utils";
 
+const CANDIDATE_FILTER_FIELDS: FilterField[] = [
+  { id: "name", label: "Candidate", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
+  { id: "email", label: "Email", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
+  { id: "outcome", label: "Status", type: "select", options: ["active", "hired", "rejected"] },
+  { id: "created", label: "Applied date", type: "date", operators: ["equals", "is after", "is before"] },
+];
+
 function PipelineContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -38,6 +46,7 @@ function PipelineContent() {
   const jobId = searchParams.get("job") || state.hiring.jobs[0]?.id || "";
   const candidateId = searchParams.get("candidate") || "";
   const [stageFilter, setStageFilter] = useState("all");
+  const [candidateFilters, setCandidateFilters] = useState<FilterClause[]>([]);
 
   const [acceptOpen, setAcceptOpen] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
@@ -60,7 +69,7 @@ function PipelineContent() {
 
   const job = state.hiring.jobs.find((j) => j.id === jobId) ?? state.hiring.jobs[0];
   const candidates = state.hiring.applications.filter(
-    (a) => a.job === job?.id && (stageFilter === "all" || String(a.stage) === stageFilter)
+    (a) => a.job === job?.id && (stageFilter === "all" || String(a.stage) === stageFilter) && matchesFilters(a, candidateFilters, CANDIDATE_FILTER_FIELDS)
   );
   const selected =
     candidates.find((c) => c.id === candidateId) ?? candidates[0] ?? null;
@@ -94,7 +103,7 @@ function PipelineContent() {
   };
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#6c5baa]">Hiring</p>
@@ -121,6 +130,8 @@ function PipelineContent() {
           </Button>
         </div>
       </header>
+
+      <SavedFilterBar scope="candidates" fields={CANDIDATE_FILTER_FIELDS} clauses={candidateFilters} onClausesChange={setCandidateFilters} onUndoClear={setCandidateFilters} canSeeShared={state.role === "admin"} />
 
       <Card>
         <CardHeader>
@@ -149,7 +160,7 @@ function PipelineContent() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {candidates.map((item) => (
+            {candidates.length ? candidates.map((item) => (
               <TableRow key={item.id}>
                 <TableCell className="font-bold">{item.name}</TableCell>
                 <TableCell>{item.stages[item.stage]?.name}</TableCell>
@@ -178,7 +189,7 @@ function PipelineContent() {
                   </Button>
                 </TableCell>
               </TableRow>
-            ))}
+            )) : <TableRow><TableCell colSpan={4} className="py-10 text-center"><p className="text-sm text-[#625878]">No candidates match these filters.</p><Button variant="secondary" size="sm" className="mt-3" onClick={() => { setCandidateFilters([]); setStageFilter("all"); }}>Clear filters</Button></TableCell></TableRow>}
           </TableBody>
         </Table>
       </Card>
