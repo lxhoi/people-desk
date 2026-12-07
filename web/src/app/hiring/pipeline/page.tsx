@@ -37,8 +37,9 @@ function PipelineContent() {
 
   const jobId = searchParams.get("job") || state.hiring.jobs[0]?.id || "";
   const candidateId = searchParams.get("candidate") || "";
-  const [stageFilter, setStageFilter] = useState("all");
+  const [stageFilter, setStageFilter] = useState(searchParams.get("stage") || "all");
   const [candidateFilters, setCandidateFilters] = useState<FilterClause[]>([]);
+  const [candidateSection, setCandidateSection] = useState<"profile" | "activity" | "inbox">("profile");
 
   const [acceptOpen, setAcceptOpen] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
@@ -99,11 +100,15 @@ function PipelineContent() {
     <div className="grid gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#6c5baa]">Hiring</p>
+          <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-xs text-[#625878]">
+            <Link href="/hiring" className="font-semibold text-[#5147bd] hover:underline">Hiring</Link>
+            <span aria-hidden="true">/</span>
+            {job ? <Link href={`/hiring/jobs/${job.id}`} className="font-semibold text-[#5147bd] hover:underline">{job.title}</Link> : null}
+          </nav>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">
             Candidate pipeline
           </h1>
-          <p className="mt-1 text-sm text-[#625878]">{job?.title}</p>
+          <p className="mt-1 text-sm text-[#625878]">Candidates for {job?.title}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select
@@ -119,7 +124,7 @@ function PipelineContent() {
             ))}
           </Select>
           <Button asChild variant="secondary">
-            <Link href={job ? `/hiring/jobs/${job.id}` : "/hiring"}>Job Detail</Link>
+            <Link href={job ? `/hiring/jobs/${job.id}` : "/hiring"}>Manage job</Link>
           </Button>
         </div>
       </header>
@@ -132,8 +137,8 @@ function PipelineContent() {
           <span className="rounded-full bg-[#f4f0ff] px-2.5 py-1 text-xs font-semibold text-[#5147bd]">{jobCandidates.length} applicants</span>
         </div>
         <div className="flex gap-1 overflow-x-auto p-2" role="tablist" aria-label="Filter candidates by stage">
-          <button type="button" role="tab" aria-selected={stageFilter === "all"} onClick={() => setStageFilter("all")} className={`min-w-fit rounded-lg px-3 py-2 text-left text-sm transition-colors ${stageFilter === "all" ? "bg-[#613ae5] text-white" : "text-[#625878] hover:bg-[#f7f5fb]"}`}><span className="block font-semibold">All candidates</span><span className={`text-xs ${stageFilter === "all" ? "text-white/75" : "text-[#858094]"}`}>{jobCandidates.length} total</span></button>
-          {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => setStageFilter(String(idx))} className={`min-w-fit rounded-lg px-3 py-2 text-left text-sm transition-colors ${active ? "bg-[#613ae5] text-white" : "text-[#625878] hover:bg-[#f7f5fb]"}`}><span className="block font-semibold">{stage.name}</span><span className={`text-xs ${active ? "text-white/75" : "text-[#858094]"}`}>{count} active</span></button>; })}
+          <button type="button" role="tab" aria-selected={stageFilter === "all"} onClick={() => { setStageFilter("all"); setCandidateSection("profile"); }} className={`min-w-fit rounded-lg px-3 py-2 text-left text-sm transition-colors ${stageFilter === "all" ? "bg-[#613ae5] text-white" : "text-[#625878] hover:bg-[#f7f5fb]"}`}><span className="block font-semibold">All candidates</span><span className={`text-xs ${stageFilter === "all" ? "text-white/75" : "text-[#858094]"}`}>{jobCandidates.length} total</span></button>
+          {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => { setStageFilter(String(idx)); setCandidateSection("profile"); }} className={`min-w-fit rounded-lg px-3 py-2 text-left text-sm transition-colors ${active ? "bg-[#613ae5] text-white" : "text-[#625878] hover:bg-[#f7f5fb]"}`}><span className="block font-semibold">{stage.name}</span><span className={`text-xs ${active ? "text-white/75" : "text-[#858094]"}`}>{count} active</span></button>; })}
         </div>
       </section>
 
@@ -141,24 +146,37 @@ function PipelineContent() {
         <Card className="overflow-hidden">
           <CardHeader className="border-b border-[#eeeaf6] py-3"><div><CardTitle>Applicants</CardTitle><p className="mt-1 text-xs text-[#777087]">{candidates.length} shown</p></div></CardHeader>
           <div className="max-h-[720px] overflow-y-auto">
-            {candidates.length ? candidates.map((item) => { const active = selected?.id === item.id; return <button key={item.id} type="button" onClick={() => router.push(`/hiring/pipeline?job=${job?.id}&candidate=${item.id}`)} aria-current={active ? "true" : undefined} className={`flex w-full items-start gap-3 border-b border-[#f0edf5] px-4 py-3.5 text-left transition-colors ${active ? "bg-[#f6f2ff] shadow-[inset_3px_0_0_#613ae5]" : "hover:bg-[#faf9fc]"}`}>
+            {candidates.length ? candidates.map((item) => { const active = selected?.id === item.id; return <button key={item.id} type="button" onClick={() => { setCandidateSection("profile"); router.push(`/hiring/pipeline?job=${job?.id}&candidate=${item.id}`); }} aria-current={active ? "true" : undefined} className={`flex w-full items-start gap-3 border-b border-[#f0edf5] px-4 py-3.5 text-left transition-colors ${active ? "bg-[#f6f2ff] shadow-[inset_3px_0_0_#613ae5]" : "hover:bg-[#faf9fc]"}`}>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#eee8ff] text-sm font-bold text-[#5147bd]">{item.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
               <span className="min-w-0 flex-1"><span className="flex items-start justify-between gap-2"><span className="truncate text-sm font-bold text-[#29213d]">{item.name}</span><Badge variant={item.outcome === "hired" ? "success" : item.outcome === "rejected" ? "danger" : "default"}>{OUTCOME_LABELS[item.outcome]}</Badge></span><span className="mt-1 block truncate text-xs text-[#777087]">{item.email}</span><span className="mt-2 flex items-center justify-between gap-2 text-xs text-[#625878]"><span className="truncate">{item.stages[item.stage]?.name}</span><span>{formatDateTime(item.created)}</span></span></span>
             </button>; }) : <div className="px-5 py-12 text-center"><p className="text-sm text-[#625878]">No candidates match these filters.</p><Button variant="secondary" size="sm" className="mt-3" onClick={() => { setCandidateFilters([]); setStageFilter("all"); }}>Clear filters</Button></div>}
           </div>
         </Card>
 
-        {selected ? <div className="grid content-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(260px,0.8fr)]">
-          <Card className="overflow-hidden"><CardHeader className="border-b border-[#eeeaf6] bg-[#fcfbfe]"><div className="flex min-w-0 items-start gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#eee8ff] text-base font-bold text-[#5147bd]">{selected.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span><div className="min-w-0"><CardTitle>{selected.name}</CardTitle><p className="mt-1 break-all text-xs text-[#625878]">{selected.email}</p><div className="mt-2 flex flex-wrap gap-2"><Badge>{selected.stages[selected.stage]?.name ?? "Application"}</Badge><Badge variant={selected.outcome === "hired" ? "success" : selected.outcome === "rejected" ? "danger" : "default"}>{OUTCOME_LABELS[selected.outcome]}</Badge></div></div></div>
-            {selected.outcome === "active" ? <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => setAcceptOpen(true)}>Review stage</Button>{selected.interviews[selected.stage]?.status === "Change requested" ? <Button size="sm" variant="secondary" onClick={() => setAcceptOpen(true)}>Respond to schedule request</Button> : null}<Button size="sm" variant="danger" onClick={() => setDeclineOpen(true)}>Decline</Button></div> : null}
-          </CardHeader><CardContent className="grid gap-4 pt-4 text-sm">
-            <section><h3 className="text-xs font-bold uppercase tracking-wide text-[#777087]">Application</h3><p className="mt-2 text-[#4a4160]">{selected.cv}</p><p className="mt-3 rounded-lg bg-[#faf8fe] p-3 text-[#4a4160]">{selected.answer}</p>{selected.cvFileData && selected.cvFileName ? <a href={selected.cvFileData} download={selected.cvFileName} className="mt-3 inline-block text-xs font-semibold text-[#613ae5] underline">Download uploaded resume</a> : null}<div className="mt-3"><Link href={`/candidate-portal?token=${encodeURIComponent(selected.token)}`} className="text-xs font-semibold text-[#613ae5] underline">Open Candidate Portal as {selected.name} →</Link></div></section>
-            {selected.reviews[selected.stage] ? <section className="rounded-xl border border-[#efeafd] bg-[#faf8fe] p-3"><p className="font-semibold">Evaluation: {RATING_LABELS[selected.reviews[selected.stage].rating]}</p><p className="text-xs text-[#625878]">{selected.reviews[selected.stage].notes}</p></section> : null}
-            {selected.tests[selected.stage] ? <section className="rounded-xl border border-[#efeafd] bg-[#faf8fe] p-3"><p className="font-semibold">Assessment: {selected.tests[selected.stage].title}</p><p className="text-xs text-[#625878]">Result: {selected.tests[selected.stage].result ?? "Assigned"}</p>{selected.tests[selected.stage].answers?.length ? <div className="mt-2 grid gap-1 text-xs text-[#4a4160]">{selected.tests[selected.stage].answers?.map((ans, idx) => <p key={idx}><strong>A{idx + 1}:</strong> {ans || "(No answer)"}</p>)}</div> : null}{selected.tests[selected.stage].submitted ? <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => handleGrade("Passed")}>Mark Passed</Button><Button size="sm" variant="danger" onClick={() => handleGrade("Failed")}>Mark Failed</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div> : null}</section> : null}
-            {selected.interviews[selected.stage] ? <section className="rounded-xl border border-[#efeafd] bg-[#faf8fe] p-3"><p className="font-semibold">Interview · {selected.interviews[selected.stage].status}</p><p className="text-xs text-[#625878]">Interviewer: {selected.interviews[selected.stage].interviewer ?? "Hiring team"}</p>{selected.interviews[selected.stage].notes ? <p className="mt-1 text-xs text-[#625878]">Note: {selected.interviews[selected.stage].notes}</p> : null}<div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => handleInterviewStatus("Completed")}>Mark Completed</Button><Button size="sm" variant="danger" onClick={() => handleInterviewStatus("Cancelled")}>Cancel Interview</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div></section> : null}
-          </CardContent></Card>
-          <Card className="h-fit"><CardHeader><CardTitle>Activity</CardTitle></CardHeader><CardContent className="grid gap-4 text-sm"><section><h3 className="mb-2 text-xs font-bold uppercase text-[#625878]">Timeline</h3>{selected.events.length ? <ol className="grid gap-2 border-l border-[#e7e1f7] pl-3">{selected.events.map((ev, i) => <li key={i} className="relative rounded-lg border border-[#efeafd] p-2.5"><span className="absolute -left-[19px] top-3 h-2 w-2 rounded-full bg-[#8b72e8]"/><p className="font-medium">{ev.message}</p><p className="mt-1 text-xs text-[#625878]">{formatDateTime(ev.date)}</p></li>)}</ol> : <p className="text-xs text-[#625878]">No activity yet.</p>}</section><section><h3 className="mb-2 text-xs font-bold uppercase text-[#625878]">Demo Inbox ({selected.messages.length})</h3>{selected.messages.length ? <ul className="grid gap-2">{selected.messages.map((m, i) => <li key={i} className="rounded-lg border border-[#efeafd] bg-[#faf8fe] p-2.5"><p className="font-semibold">{m.subject}</p><p className="mt-1 text-xs text-[#625878]">{m.body}</p></li>)}</ul> : <p className="text-xs text-[#625878]">No messages queued yet.</p>}</section></CardContent></Card>
-        </div> : <Card className="grid min-h-64 place-items-center"><CardContent className="p-8 text-center"><p className="font-semibold text-[#29213d]">No applicants in this stage</p><p className="mt-1 text-sm text-[#625878]">Choose another stage or clear the candidate filters.</p></CardContent></Card>}
+        {selected ? <Card className="overflow-hidden">
+          <CardHeader className="border-b border-[#eeeaf6] bg-[#fcfbfe]">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#eee8ff] text-base font-bold text-[#5147bd]">{selected.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
+                <div className="min-w-0"><CardTitle>{selected.name}</CardTitle><p className="mt-1 break-all text-xs text-[#625878]">{selected.email}</p><div className="mt-2 flex flex-wrap gap-2"><Badge>{selected.stages[selected.stage]?.name ?? "Application"}</Badge><Badge variant={selected.outcome === "hired" ? "success" : selected.outcome === "rejected" ? "danger" : "default"}>{OUTCOME_LABELS[selected.outcome]}</Badge></div></div>
+              </div>
+              {selected.outcome === "active" ? <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => setAcceptOpen(true)}>Review stage</Button>{selected.interviews[selected.stage]?.status === "Change requested" ? <Button size="sm" variant="secondary" onClick={() => setAcceptOpen(true)}>Respond to schedule request</Button> : null}<Button size="sm" variant="danger" onClick={() => setDeclineOpen(true)}>Decline</Button></div> : null}
+            </div>
+          </CardHeader>
+          <nav aria-label="Candidate details" className="flex gap-1 border-b border-[#eeeaf6] px-4 pt-2" role="tablist">
+            {([ ["profile", "Profile"], ["activity", "Activity"], ["inbox", `Inbox (${selected.messages.length})`] ] as const).map(([tab, label]) => <button key={tab} id={`candidate-tab-${tab}`} type="button" role="tab" aria-controls="candidate-panel" aria-selected={candidateSection === tab} onClick={() => setCandidateSection(tab)} className={`min-h-10 border-b-2 px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#613ae5] ${candidateSection === tab ? "border-[#613ae5] text-[#5147bd]" : "border-transparent text-[#625878] hover:text-[#29213d]"}`}>{label}</button>)}
+          </nav>
+          <CardContent id="candidate-panel" aria-labelledby={`candidate-tab-${candidateSection}`} className="grid gap-4 pt-4 text-sm" role="tabpanel">
+            {candidateSection === "profile" ? <>
+              <section><h3 className="text-xs font-bold uppercase tracking-wide text-[#777087]">Application</h3><p className="mt-2 text-[#4a4160]">{selected.cv}</p><p className="mt-3 rounded-lg bg-[#faf8fe] p-3 text-[#4a4160]">{selected.answer}</p>{selected.cvFileData && selected.cvFileName ? <a href={selected.cvFileData} download={selected.cvFileName} className="mt-3 inline-block text-xs font-semibold text-[#613ae5] underline">Download uploaded resume</a> : null}<div className="mt-3"><Link href={`/candidate-portal?token=${encodeURIComponent(selected.token)}`} className="text-xs font-semibold text-[#613ae5] underline">Open Candidate Portal as {selected.name} →</Link></div></section>
+              {selected.reviews[selected.stage] ? <section className="rounded-xl border border-[#efeafd] bg-[#faf8fe] p-3"><p className="font-semibold">Evaluation: {RATING_LABELS[selected.reviews[selected.stage].rating]}</p><p className="text-xs text-[#625878]">{selected.reviews[selected.stage].notes}</p></section> : null}
+              {selected.tests[selected.stage] ? <section className="rounded-xl border border-[#efeafd] bg-[#faf8fe] p-3"><p className="font-semibold">Assessment: {selected.tests[selected.stage].title}</p><p className="text-xs text-[#625878]">Result: {selected.tests[selected.stage].result ?? "Assigned"}</p>{selected.tests[selected.stage].answers?.length ? <div className="mt-2 grid gap-1 text-xs text-[#4a4160]">{selected.tests[selected.stage].answers?.map((ans, idx) => <p key={idx}><strong>A{idx + 1}:</strong> {ans || "(No answer)"}</p>)}</div> : null}{selected.tests[selected.stage].submitted ? <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => handleGrade("Passed")}>Mark Passed</Button><Button size="sm" variant="danger" onClick={() => handleGrade("Failed")}>Mark Failed</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div> : null}</section> : null}
+              {selected.interviews[selected.stage] ? <section className="rounded-xl border border-[#efeafd] bg-[#faf8fe] p-3"><p className="font-semibold">Interview · {selected.interviews[selected.stage].status}</p><p className="text-xs text-[#625878]">Interviewer: {selected.interviews[selected.stage].interviewer ?? "Hiring team"}</p>{selected.interviews[selected.stage].notes ? <p className="mt-1 text-xs text-[#625878]">Note: {selected.interviews[selected.stage].notes}</p> : null}<div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => handleInterviewStatus("Completed")}>Mark Completed</Button><Button size="sm" variant="danger" onClick={() => handleInterviewStatus("Cancelled")}>Cancel Interview</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div></section> : null}
+            </> : null}
+            {candidateSection === "activity" ? <section><h3 className="mb-2 text-xs font-bold uppercase text-[#625878]">Timeline</h3>{selected.events.length ? <ol className="grid gap-2 border-l border-[#e7e1f7] pl-3">{selected.events.map((ev, i) => <li key={i} className="relative rounded-lg border border-[#efeafd] p-2.5"><span className="absolute -left-[19px] top-3 h-2 w-2 rounded-full bg-[#8b72e8]"/><p className="font-medium">{ev.message}</p><p className="mt-1 text-xs text-[#625878]">{formatDateTime(ev.date)}</p></li>)}</ol> : <p className="text-xs text-[#625878]">No activity yet.</p>}</section> : null}
+            {candidateSection === "inbox" ? <section><h3 className="mb-2 text-xs font-bold uppercase text-[#625878]">Demo Inbox</h3>{selected.messages.length ? <ul className="grid gap-2">{selected.messages.map((m, i) => <li key={i} className="rounded-lg border border-[#efeafd] bg-[#faf8fe] p-2.5"><p className="font-semibold">{m.subject}</p><p className="mt-1 text-xs text-[#625878]">{m.body}</p></li>)}</ul> : <p className="text-xs text-[#625878]">No messages queued yet.</p>}</section> : null}
+          </CardContent>
+        </Card> : <Card className="grid min-h-64 place-items-center"><CardContent className="p-8 text-center"><p className="font-semibold text-[#29213d]">No applicants in this stage</p><p className="mt-1 text-sm text-[#625878]">Choose another stage or clear the candidate filters.</p></CardContent></Card>}
       </div>
 
       <AcceptNextStageDialog

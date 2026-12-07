@@ -148,7 +148,7 @@ export default function JobDetailPage() {
       <div className="grid gap-5">
         <div>
           <Link href="/hiring" className="text-sm font-semibold text-[#613ae5] hover:underline">
-            ← Back to job list
+            ← Back to Hiring
           </Link>
         </div>
 
@@ -170,25 +170,27 @@ export default function JobDetailPage() {
             </DropdownMenu>
           </div>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="icon" aria-label={`More actions for ${job.title}`}>
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onSelect={() => setEditJobOpen(true)}>Edit</DropdownMenuItem>
-              <DropdownMenuItem disabled={job.status !== "published" && lifecycleStatus !== "open"} onSelect={handleToggleStatus}>
-                {job.status === "published" ? "Unpublish" : "Publish"}
-              </DropdownMenuItem>
-              <DropdownMenuItem destructive onSelect={handleDeleteJob}>
-                Delete
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={`/hiring/pipeline?job=${job.id}`}>Open pipeline</Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-2">
+            <Button asChild>
+              <Link href={`/hiring/pipeline?job=${job.id}`}>View candidates</Link>
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon" aria-label={`More actions for ${job.title}`}>
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onSelect={() => setEditJobOpen(true)}>Edit</DropdownMenuItem>
+                <DropdownMenuItem disabled={job.status !== "published" && lifecycleStatus !== "open"} onSelect={handleToggleStatus}>
+                  {job.status === "published" ? "Unpublish" : "Publish"}
+                </DropdownMenuItem>
+                <DropdownMenuItem destructive onSelect={handleDeleteJob}>
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </header>
 
         <nav aria-label="Job settings" className="flex flex-wrap gap-2 border-b border-[#e4e5eb]">
