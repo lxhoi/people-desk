@@ -333,7 +333,7 @@ function HiringContent() {
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
-                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.filter((item) => item.outcome === "active").length}</p></div>
+                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.filter((item) => item.outcome === "active").length}</p><Link href={`/hiring/jobs/${job.id}#top-fits`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View Top-fits</Link></div>
                               <button type="button" onClick={() => setForecastJob(job)} aria-label={`View projected hires for ${job.title}`} title="Projected hires and openings" className="grid h-10 w-10 place-items-center rounded-lg border border-[#e1e2e8] text-[#5147bd] hover:bg-[#f4f0ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Clock3 className="h-4 w-4" /></button>
                               <div className="h-10 w-px bg-[#e1e2e8]" />
                               <DropdownMenu>

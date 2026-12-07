@@ -221,7 +221,7 @@ export default function JobDetailPage() {
           </CardHeader>
         </Card> : null}
 
-        {activeDetailTab === "settings" ? <Card>
+        {activeDetailTab === "settings" ? <Card id="top-fits">
           <CardHeader>
             <div>
               <CardTitle>Top-fits</CardTitle>
