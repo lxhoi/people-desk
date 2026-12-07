@@ -25,11 +25,6 @@ export type FilterClause = { id: string; field: string; operator: string; values
 export type FilterField = { id: string; label: string; type: "text" | "select" | "date"; options?: string[]; optionLabels?: Record<string, string>; operators?: string[] };
 type SavedView = { id: string; name: string; clauses: FilterClause[]; owner: "system" | "personal" | "shared"; creator: string };
 
-export const DEFAULT_JOB_CLAUSES: FilterClause[] = [
-  { id: "seed-status", field: "status", operator: "equals", values: ["published"] },
-  { id: "seed-title", field: "title", operator: "contains", values: ["Frontend Engineer", "Designer", "Manager"] },
-];
-
 const BUILT_IN_VIEWS: Record<string, SavedView[]> = {
   jobs: [
     { id: "my-jobs", name: "My Jobs", clauses: [], owner: "system", creator: "System" },
@@ -120,6 +115,9 @@ export function SavedFilterBar({
   const activeSavedView = savedViews.find((view) => view.id === activeView);
   const baseline = activeSavedView?.clauses ?? [];
   const isDirty = Boolean(activeSavedView && JSON.stringify(clauses) !== JSON.stringify(baseline));
+  const showFilterAction = activeView === "new"
+    ? clauses.length > 0
+    : Boolean(activeSavedView && activeSavedView.owner !== "system");
   const field = fields.find((item) => item.id === editField) ?? fields[0];
   const scopePrefix = scope === "jobs" ? "Job’s" : scope === "candidates" ? "Candidate’s" : scope === "leave" ? "Leave request’s" : "Record’s";
   const operators = field?.operators ?? (field?.type === "text" ? ["contains", "does not contain", "equals", "is not"] : ["equals", "is not"]);
@@ -254,7 +252,7 @@ export function SavedFilterBar({
               <Select aria-label="Filter logic" value={clauses[0]?.join === "OR" ? "OR" : "AND"} onChange={(event) => onClausesChange(clauses.map((clause) => ({ ...clause, join: event.target.value as "AND" | "OR" })))} className="h-8 w-[150px] border-[#d8d8de] bg-[#f4f4f6] px-2.5 text-xs font-semibold"><option value="AND">All are true:</option><option value="OR">Any are true:</option></Select>
               <details className="relative"><summary aria-label="Root filter options" className="grid h-8 w-8 cursor-pointer list-none place-items-center rounded-md text-[#686873] hover:bg-[#f1f1f4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><MoreHorizontal className="h-4 w-4" /></summary><div role="menu" className="absolute left-0 top-9 z-30 grid min-w-40 gap-1 rounded-lg border border-[#dedee4] bg-white p-1.5 shadow-lg"><button type="button" role="menuitem" onClick={() => { onClausesChange([]); }} className="rounded-md px-3 py-2 text-left text-xs text-[#29213d] hover:bg-[#f4f0ff]">Clear conditions</button></div></details>
             </div>
-            <button type="button" aria-label={activeView === "new" ? "Clear filters" : "Delete saved filter"} title={activeView === "new" ? "Clear filters" : activeSavedView?.owner === "system" ? "My Jobs is a system filter and cannot be deleted" : "Delete saved filter"} disabled={activeView !== "new" && activeSavedView?.owner === "system"} onClick={() => { if (activeView === "new") clearFilters(); else if (activeSavedView) { setDeleteTarget(activeSavedView); setDeleteDialogOpen(true); } }} className="grid h-8 w-8 place-items-center rounded-md text-[#b4233b] hover:bg-[#fff5f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+            {showFilterAction ? <button type="button" aria-label={activeView === "new" ? "Clear filters" : "Delete saved filter"} title={activeView === "new" ? "Clear filters" : "Delete saved filter"} onClick={() => { if (activeView === "new") clearFilters(); else if (activeSavedView) { setDeleteTarget(activeSavedView); setDeleteDialogOpen(true); } }} className="grid h-8 w-8 place-items-center rounded-md text-[#b4233b] hover:bg-[#fff5f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Trash2 className="h-4 w-4" /></button> : null}
           </div>
 
           <div className="grid gap-3">
@@ -305,7 +303,7 @@ export function SavedFilterBar({
           })}
           <div className="ml-auto flex items-center gap-1">
             {isDirty ? <>{activeSavedView?.owner !== "system" ? <Button type="button" variant="secondary" size="sm" onClick={saveChanges}>Save changes</Button> : null}<Button type="button" variant="ghost" size="sm" onClick={() => activeSavedView && chooseView(activeSavedView)}>Discard</Button></> : null}
-            <button type="button" aria-label={activeView === "new" ? "Clear filters" : "Delete saved filter"} title={activeView === "new" ? "Clear filters" : activeSavedView?.owner === "system" ? "My Jobs is a system filter and cannot be deleted" : "Delete saved filter"} disabled={activeView !== "new" && activeSavedView?.owner === "system"} onClick={() => { if (activeView === "new") clearFilters(); else if (activeSavedView) { setDeleteTarget(activeSavedView); setDeleteDialogOpen(true); } }} className="grid h-9 w-9 place-items-center rounded-lg text-[#b4233b] hover:bg-[#fff5f6] active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] disabled:cursor-not-allowed disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+            {showFilterAction ? <button type="button" aria-label={activeView === "new" ? "Clear filters" : "Delete saved filter"} title={activeView === "new" ? "Clear filters" : "Delete saved filter"} onClick={() => { if (activeView === "new") clearFilters(); else if (activeSavedView) { setDeleteTarget(activeSavedView); setDeleteDialogOpen(true); } }} className="grid h-9 w-9 place-items-center rounded-lg text-[#b4233b] hover:bg-[#fff5f6] active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Trash2 className="h-4 w-4" /></button> : null}
           </div>
         </div>
       }</> : null}

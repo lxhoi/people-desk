@@ -1,16 +1,13 @@
 "use client";
 
 import {
-  ArrowUpDown,
   BriefcaseBusiness,
-  Columns3,
   Clock3,
   Eye,
+  List,
   MapPin,
   MoreVertical,
   Search,
-  Settings2,
-  Table2,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,7 +22,7 @@ import {
 } from "@/components/hiring/candidate-modals";
 import type { HiringTab } from "@/components/hiring/hiring-nav";
 import { useToast } from "@/components/providers";
-import { DEFAULT_JOB_CLAUSES, matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
+import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -80,14 +77,9 @@ function HiringContent() {
   const { notify } = useToast();
 
   const [jobSearch, setJobSearch] = useState("");
-  const [jobFilters, setJobFilters] = useState<FilterClause[]>(DEFAULT_JOB_CLAUSES);
+  const [jobFilters, setJobFilters] = useState<FilterClause[]>([]);
   const [activeSavedFilter, setActiveSavedFilter] = useState("new");
-  const [jobsView, setJobsView] = useState<"pipeline" | "table">("pipeline");
-  const [hiddenJobColumns, setHiddenJobColumns] = useState<Set<string>>(new Set());
-  const [columnMenuOpen, setColumnMenuOpen] = useState(false);
-  const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
-  const [compactRows, setCompactRows] = useState(false);
-  const [tableSort, setTableSort] = useState<{ field: "title" | "openings" | "status"; direction: "asc" | "desc" }>({ field: "title", direction: "asc" });
+  const [jobsView, setJobsView] = useState<"pipeline" | "list">("pipeline");
   const [forecastJob, setForecastJob] = useState<Job | null>(null);
   const [collapsedDepartments, setCollapsedDepartments] = useState<Set<string>>(new Set());
 
@@ -226,16 +218,6 @@ function HiringContent() {
     (groups[job.department] ??= []).push(job);
     return groups;
   }, {});
-  const jobTableColumns = [
-    ["job", "Job"], ["requisition", "Requisition ID"], ["openings", "Openings"], ["department", "Team / Department"], ["plan", "Interview Plan"], ["employment", "Employment Type"], ["location", "Location / Region"], ["team", "Hiring Team"], ["status", "Status"], ["visibility", "Visibility"],
-  ];
-  const tableJobs = [...filteredJobs].sort((a, b) => {
-    const left = tableSort.field === "openings" ? a.openings ?? 0 : tableSort.field === "status" ? lifecycleStatus(a) : a.title;
-    const right = tableSort.field === "openings" ? b.openings ?? 0 : tableSort.field === "status" ? lifecycleStatus(b) : b.title;
-    const compared = typeof left === "number" && typeof right === "number" ? left - right : String(left).localeCompare(String(right));
-    return tableSort.direction === "asc" ? compared : -compared;
-  });
-
   return (
     <div className="grid gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -250,7 +232,7 @@ function HiringContent() {
         <div className="flex flex-wrap items-center gap-2">
           {activeTab === "jobs" ? (
             <>
-              <Button asChild variant="secondary">
+              <Button asChild variant="secondary" className="h-11 rounded-xl px-5">
                 <Link href="/careers">Public Career <span aria-hidden="true">↗</span></Link>
               </Button>
               <Button
@@ -297,13 +279,9 @@ function HiringContent() {
               <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-10 rounded-xl border-[#dfe1e7] pl-10" />
             </label>
             <div className="relative ml-auto flex items-center gap-2">
-            {jobsView === "table" ? <>
-              <div className="relative"><Button type="button" variant="secondary" size="icon" aria-label="Choose table columns" aria-expanded={columnMenuOpen} onClick={() => { setColumnMenuOpen((value) => !value); setTableSettingsOpen(false); }}><Columns3 className="h-4 w-4" /></Button>{columnMenuOpen ? <div role="dialog" aria-label="Choose columns" className="absolute right-0 top-11 z-30 grid min-w-52 gap-1 rounded-xl border border-[#e4e5eb] bg-white p-3 shadow-xl">{jobTableColumns.map(([id, label]) => <label key={id} className="flex min-h-8 items-center gap-2 text-xs text-[#29213d]"><input type="checkbox" checked={!hiddenJobColumns.has(id)} onChange={(event) => setHiddenJobColumns((previous) => { const next = new Set(previous); if (event.target.checked) next.delete(id); else next.add(id); return next; })} className="accent-[#613ae5]" />{label}</label>)}</div> : null}</div>
-              <div className="relative"><Button type="button" variant="secondary" size="icon" aria-label="Table settings" aria-expanded={tableSettingsOpen} onClick={() => { setTableSettingsOpen((value) => !value); setColumnMenuOpen(false); }}><Settings2 className="h-4 w-4" /></Button>{tableSettingsOpen ? <div role="dialog" aria-label="Table settings" className="absolute right-0 top-11 z-30 min-w-48 rounded-xl border border-[#e4e5eb] bg-white p-3 shadow-xl"><label className="flex min-h-8 items-center gap-2 text-xs text-[#29213d]"><input type="checkbox" checked={compactRows} onChange={(event) => setCompactRows(event.target.checked)} className="accent-[#613ae5]" />Compact rows</label></div> : null}</div>
-            </> : null}
             <div className="inline-flex rounded-xl border border-[#dfe1e7] p-0.5" role="group" aria-label="Jobs view">
               <button type="button" aria-pressed={jobsView === "pipeline"} onClick={() => setJobsView("pipeline")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "pipeline" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}>▤ Pipeline</button>
-              <button type="button" aria-pressed={jobsView === "table"} onClick={() => setJobsView("table")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "table" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}><Table2 className="h-4 w-4" />Table</button>
+              <button type="button" aria-pressed={jobsView === "list"} onClick={() => setJobsView("list")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "list" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}><List className="h-4 w-4" />List</button>
             </div>
             </div>
           </div>
@@ -370,43 +348,71 @@ function HiringContent() {
               {!filteredJobs.length ? <div className="rounded-xl border border-dashed border-[#d9dae1] bg-white p-10 text-center"><p className="text-sm text-[#625878]">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
             </div>
           ) : (
-          <>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {!hiddenJobColumns.has("job") ? <TableHead><button type="button" onClick={() => setTableSort((sort) => ({ field: "title", direction: sort.field === "title" && sort.direction === "asc" ? "desc" : "asc" }))} className="inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">Job <ArrowUpDown className="h-3.5 w-3.5" /></button></TableHead> : null}
-                {!hiddenJobColumns.has("requisition") ? <TableHead>Requisition ID</TableHead> : null}
-                {!hiddenJobColumns.has("openings") ? <TableHead><button type="button" onClick={() => setTableSort((sort) => ({ field: "openings", direction: sort.field === "openings" && sort.direction === "asc" ? "desc" : "asc" }))} className="inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">Openings <ArrowUpDown className="h-3.5 w-3.5" /></button></TableHead> : null}
-                {!hiddenJobColumns.has("department") ? <TableHead>Team / Department</TableHead> : null}
-                {!hiddenJobColumns.has("plan") ? <TableHead>Interview Plan</TableHead> : null}
-                {!hiddenJobColumns.has("employment") ? <TableHead>Employment Type</TableHead> : null}
-                {!hiddenJobColumns.has("location") ? <TableHead>Location / Region</TableHead> : null}
-                {!hiddenJobColumns.has("team") ? <TableHead>Hiring Team</TableHead> : null}
-                {!hiddenJobColumns.has("status") ? <TableHead><button type="button" onClick={() => setTableSort((sort) => ({ field: "status", direction: sort.field === "status" && sort.direction === "asc" ? "desc" : "asc" }))} className="inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">Status <ArrowUpDown className="h-3.5 w-3.5" /></button></TableHead> : null}
-                {!hiddenJobColumns.has("visibility") ? <TableHead>Visibility</TableHead> : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {tableJobs.map((job) => {
+            <div className="divide-y divide-[#e9e8ef] bg-white">
+              {filteredJobs.map((job) => {
+                const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
+                const applications = state.hiring.applications.filter((item) => item.job === job.id);
+                const activeCandidates = applications.filter((item) => item.outcome === "active").length;
+                const status = lifecycleStatus(job);
+                const teamLabel = job.team && job.team !== job.department ? `${job.team} · ${job.department}` : job.department;
                 return (
-                  <TableRow key={job.id}>
-                    {!hiddenJobColumns.has("job") ? <TableCell className={compactRows ? "py-1.5" : ""}><Link href={`/hiring/jobs/${job.id}`} className="font-semibold text-[#29213d] hover:text-[#613ae5] hover:underline">{job.title}</Link><div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[#625878]"><span>{state.hiring.applications.filter((app) => app.job === job.id && app.outcome === "active").length} active candidates</span><Link href={`/hiring/jobs/${job.id}#top-fits`} className="font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View Top-fits</Link></div></TableCell> : null}
-                    {!hiddenJobColumns.has("requisition") ? <TableCell className={compactRows ? "py-1.5" : ""}><Input aria-label={`${job.title} requisition ID`} defaultValue={job.requisitionId ?? ""} placeholder="-" className="h-8 min-w-28" onBlur={(event) => updateJob(job, { requisitionId: event.target.value })} /></TableCell> : null}
-                    {!hiddenJobColumns.has("openings") ? <TableCell className={compactRows ? "py-1.5" : ""}><Link href={`/hiring/jobs/${job.id}?tab=openings`} aria-label={`Open ${job.title} openings`} className="inline-flex min-h-8 min-w-10 items-center rounded-md px-2 font-medium text-[#29213d] hover:bg-[#f4f0ff] hover:text-[#5147bd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">{job.openings ?? 0}</Link></TableCell> : null}
-                    {!hiddenJobColumns.has("department") ? <TableCell className={compactRows ? "py-1.5" : ""}><div className="grid gap-1"><Input aria-label={`${job.title} team`} defaultValue={job.team ?? job.department} className="h-8 min-w-32 font-medium" onBlur={(event) => updateJob(job, { team: event.target.value })} /><Input aria-label={`${job.title} department`} defaultValue={job.department} className="h-7 min-w-32 border-transparent px-1 text-xs text-[#625878]" onBlur={(event) => updateJob(job, { department: event.target.value })} /></div></TableCell> : null}
-                    {!hiddenJobColumns.has("plan") ? <TableCell className={compactRows ? "py-1.5" : ""}><Select aria-label={`${job.title} interview plan`} value={job.workflow} onChange={(event) => { const workflow = state.hiring.workflows.find((item) => item.id === event.target.value); updateJob(job, workflow ? { workflow: workflow.id, stages: workflow.stages } : { workflow: event.target.value }); }} className="h-8 min-w-32">{state.hiring.workflows.map((workflow) => <option key={workflow.id} value={workflow.id}>{workflow.name}</option>)}</Select></TableCell> : null}
-                    {!hiddenJobColumns.has("employment") ? <TableCell className={compactRows ? "py-1.5" : ""}><Select aria-label={`${job.title} employment type`} value={job.employmentType ?? "Full time"} onChange={(event) => updateJob(job, { employmentType: event.target.value })} className="h-8 min-w-28"><option>Full time</option><option>Part time</option><option>Contract</option><option>Temporary</option><option>Internship</option></Select></TableCell> : null}
-                    {!hiddenJobColumns.has("location") ? <TableCell className={compactRows ? "py-1.5" : ""}><Input aria-label={`${job.title} location`} defaultValue={job.location} className="h-8 min-w-36" onBlur={(event) => updateJob(job, { location: event.target.value })} /></TableCell> : null}
-                    {!hiddenJobColumns.has("team") ? <TableCell className={compactRows ? "py-1.5" : ""}><button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} aria-label={`Edit hiring team for ${job.title}`} title={(job.hiringTeam ?? []).join(", ")} className="flex min-h-8 items-center -space-x-2 rounded-md px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">{job.hiringTeam?.length ? job.hiringTeam.map((person) => <span key={person} title={person} className="grid h-7 w-7 place-items-center rounded-full border-2 border-white bg-[#efeaff] text-[9px] font-bold text-[#5147bd]">{person.split(" ").map((part) => part[0]).join("")}</span>) : <span className="text-xs text-[#777680]">Add team</span>}</button></TableCell> : null}
-                    {!hiddenJobColumns.has("status") ? <TableCell className={compactRows ? "py-1.5" : ""}><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-8 min-w-24"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open</option><option value="closed">Archived</option></Select></TableCell> : null}
-                    {!hiddenJobColumns.has("visibility") ? <TableCell className={compactRows ? "py-1.5" : ""}><Select aria-label={`${job.title} posting visibility`} value={job.status} onChange={(event) => { const nextStatus = event.target.value as Job["status"]; if (nextStatus === "published") { if (lifecycleStatus(job) !== "open") { notify("Open this job before publishing its posting."); return; } updateJob(job, { status: nextStatus }); } else updateJob(job, { status: nextStatus }); }} className="h-8 min-w-28"><option value="published">Visible</option><option value="unpublished">Not visible</option><option value="draft">Draft</option></Select></TableCell> : null}
-                  </TableRow>
+                  <article key={job.id} className="px-4 py-4 transition-colors hover:bg-[#fcfbff] sm:px-5">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link href={`/hiring/jobs/${job.id}`} className="text-base font-bold tracking-tight text-[#29213d] hover:text-[#5147bd] hover:underline">{job.title}</Link>
+                          <span className={`inline-flex min-h-6 items-center rounded-full px-2.5 text-xs font-semibold ${status === "open" ? "bg-[#e8f5ed] text-[#267347]" : status === "closed" ? "bg-[#f0eff3] text-[#625878]" : "bg-[#f4f0ff] text-[#5147bd]"}`}>{status === "open" ? "Open" : status === "closed" ? "Closed" : "Draft"}</span>
+                          <span className={`inline-flex min-h-6 items-center rounded-full px-2.5 text-xs font-medium ${job.status === "published" ? "bg-[#e8f5ed] text-[#267347]" : "bg-[#f0eff3] text-[#625878]"}`}>{job.status === "published" ? "Visible" : job.status === "draft" ? "Draft posting" : "Not visible"}</span>
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#625878]">
+                          <span>{teamLabel}</span><span aria-hidden="true">·</span><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{job.location}</span><span aria-hidden="true">·</span><span>{job.employmentType ?? "Full time"}</span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 md:justify-end">
+                        <Link href={`/hiring/jobs/${job.id}?tab=openings`} className="min-w-20 rounded-md px-1 py-1 text-left hover:bg-[#f4f0ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">
+                          <span className="block text-xs text-[#777680]">Openings</span><strong className="mt-0.5 block text-base font-semibold text-[#29213d]">{job.openings ?? 0}</strong>
+                        </Link>
+                        <Link href={`/hiring/pipeline?job=${job.id}`} className="min-w-28 rounded-md px-1 py-1 text-left hover:bg-[#f4f0ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">
+                          <span className="block text-xs text-[#777680]">Active candidates</span><strong className="mt-0.5 block text-base font-semibold text-[#29213d]">{activeCandidates}</strong>
+                        </Link>
+                        <Link href={`/hiring/jobs/${job.id}#top-fits`} className="text-sm font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">Top fits</Link>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild><Button variant="secondary" size="icon" aria-label={`More actions for ${job.title}`}><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                          <DropdownMenuContent>
+                            <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => handleToggleJobStatus(job)}>{job.status === "published" ? "Unpublish" : "Publish"}</DropdownMenuItem>
+                            <DropdownMenuItem destructive onSelect={() => setConfirmDeleteJobs([job])}>Delete</DropdownMenuItem>
+                            <DropdownMenuItem asChild><Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate pipeline</Link></DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex overflow-x-auto border-t border-[#eeedf2] pt-2.5">
+                      {(workflow?.stages ?? job.stages).map((stage, index) => {
+                        const count = applications.filter((item) => item.outcome === "active" && item.stage === index).length;
+                        return (
+                          <Link key={stage.id} href={`/hiring/pipeline?job=${job.id}&stage=${index}`} className="min-w-[128px] flex-1 rounded-md px-2.5 py-1.5 hover:bg-[#f6f4fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">
+                            <span className="block truncate text-xs text-[#777680]">{stage.name}</span><strong className="mt-0.5 block text-sm font-semibold text-[#45444d]">{count}</strong>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    <details className="group mt-1">
+                      <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-[#625878] hover:text-[#5147bd] focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">More job details<span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></summary>
+                      <div className="mt-2 grid gap-2 rounded-lg bg-[#f8f7fb] p-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                        <p><span className="block text-[#777680]">Requisition ID</span><span className="mt-0.5 block font-medium text-[#29213d]">{job.requisitionId || "—"}</span></p>
+                        <p><span className="block text-[#777680]">Interview plan</span><span className="mt-0.5 block font-medium text-[#29213d]">{workflow?.name ?? "—"}</span></p>
+                        <p><span className="block text-[#777680]">Hiring team</span><span className="mt-0.5 block font-medium text-[#29213d]">{job.hiringTeam?.join(", ") || "—"}</span></p>
+                        <p><span className="block text-[#777680]">Applicants</span><span className="mt-0.5 block font-medium text-[#29213d]">{applications.length}</span></p>
+                      </div>
+                    </details>
+                  </article>
                 );
               })}
-            </TableBody>
-          </Table>
-          {!filteredJobs.length ? <div className="p-10 text-center"><p className="text-sm text-[#625878]">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
-          </>
+              {!filteredJobs.length ? <div className="p-10 text-center"><p className="text-sm text-[#625878]">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
+            </div>
           )}
           </section>
         </div>
