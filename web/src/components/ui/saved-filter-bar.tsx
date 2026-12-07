@@ -57,6 +57,10 @@ function newId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
 }
 
+function operatorLabel(operator: string) {
+  return operator === "equals" ? "is" : operator;
+}
+
 export function matchesFilters<T>(item: T, clauses: FilterClause[], fields: FilterField[]) {
   const matchesClause = (clause: FilterClause) => {
     const field = fields.find((candidate) => candidate.id === clause.field);
@@ -292,8 +296,8 @@ export function SavedFilterBar({
               {advanced && clauseIndex > 0 ? <Select aria-label={`Join condition ${clauseIndex + 1}`} value={clause.join ?? "AND"} onChange={(event) => updateClause(clause.id, { join: event.target.value as "AND" | "OR" })} className="h-8 w-[76px] px-2 text-xs font-bold"><option>AND</option><option>OR</option></Select> : null}
               {advanced && clause.negated ? <span className="basis-full pl-5 text-xs font-semibold text-[#625878]">The following is not true:</span> : null}
               {advanced ? <button type="button" aria-pressed={Boolean(clause.negated)} onClick={() => updateClause(clause.id, { negated: !clause.negated })} className={cn("min-h-8 rounded-md border px-2 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]", clause.negated ? "border-[#613ae5] bg-[#efeafd] text-[#5147bd]" : "border-[#e1e2e8] bg-white text-[#625878]")}>NOT</button> : null}
-              <div className={cn("group flex min-h-9 max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[#dfd8f7] bg-[#f4f0ff] px-3 py-1.5 text-sm text-[#29213d] hover:border-[#613ae5] focus-within:ring-2 focus-within:ring-[#613ae5]", advanced && clause.negated ? "ml-5 border-l-2 border-l-[#613ae5]" : "")} title={`${clauseField?.label ?? clause.field} ${clause.operator} ${clause.values.join(" OR ")}`}>
-                <button type="button" onClick={() => openEditor(clause)} aria-label={`Edit ${clauseField?.label ?? clause.field} filter`} className="inline-flex min-h-8 flex-wrap items-center gap-2 rounded-sm text-left active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Icon className="h-4 w-4 shrink-0 text-[#613ae5]" /><strong className="text-[#29213d]">{clauseField?.label ?? clause.field}</strong><em className="text-[#613ae5]">{clause.operator}</em>{clause.values.map((value, index) => <React.Fragment key={`${value}-${index}`}>{index ? <span className="rounded-md bg-[#efeafd] px-1.5 py-0.5 text-[11px] font-bold text-[#625878]">OR</span> : null}<span className="break-words text-[#29213d]">{clauseField?.optionLabels?.[value] ?? value}</span></React.Fragment>)}</button>
+              <div className={cn("group flex min-h-9 max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[#dfd8f7] bg-[#f4f0ff] px-3 py-1.5 text-sm text-[#29213d] hover:border-[#613ae5] focus-within:ring-2 focus-within:ring-[#613ae5]", advanced && clause.negated ? "ml-5 border-l-2 border-l-[#613ae5]" : "")} title={`${clauseField?.label ?? clause.field} ${operatorLabel(clause.operator)} ${clause.values.join(" OR ")}`}>
+                <button type="button" onClick={() => openEditor(clause)} aria-label={`Edit ${clauseField?.label ?? clause.field} filter`} className="inline-flex min-h-8 flex-wrap items-center gap-2 rounded-sm text-left active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Icon className="h-4 w-4 shrink-0 text-[#613ae5]" /><strong className="text-[#29213d]">{clauseField?.label ?? clause.field}</strong><em className="text-[#613ae5]">{operatorLabel(clause.operator)}</em>{clause.values.map((value, index) => <React.Fragment key={`${value}-${index}`}>{index ? <span className="rounded-md bg-[#efeafd] px-1.5 py-0.5 text-[11px] font-bold text-[#625878]">OR</span> : null}<span className="break-words text-[#29213d]">{clauseField?.optionLabels?.[value] ?? value}</span></React.Fragment>)}</button>
                 <button type="button" aria-label={`Remove ${clauseField?.label ?? clause.field} filter`} onClick={() => onClausesChange(clauses.filter((item) => item.id !== clause.id))} className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-[#625878] opacity-0 transition-opacity hover:bg-white hover:text-[#29213d] active:bg-[#efeafd] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] group-hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
               </div>
               {editor === clause.id ? <FilterEditor fields={fields} field={field} editField={editField} setEditField={setEditField} operators={operators} operator={editOperator} setOperator={setEditOperator} options={field?.options} optionLabels={field?.optionLabels} values={editValues} setValues={setEditValues} valueText={valueText} setValueText={setValueText} onApply={applyClause} onCancel={() => setEditor(null)} /> : null}
@@ -324,7 +328,7 @@ function FilterEditor({
         <Select autoFocus value={editField} onChange={(event) => { setEditField(event.target.value); setOperator("equals"); setValues([]); setValueText(""); }} className="h-9 text-sm">{fields.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</Select>
       </label>
       <label className="grid gap-1 text-xs font-semibold text-[#625878]">Operator
-        <Select value={operator} onChange={(event) => setOperator(event.target.value)} className="h-9 text-sm">{operators.map((item) => <option key={item} value={item}>{item}</option>)}</Select>
+        <Select value={operator} onChange={(event) => setOperator(event.target.value)} className="h-9 text-sm">{operators.map((item) => <option key={item} value={item}>{operatorLabel(item)}</option>)}</Select>
       </label>
       <div className="grid gap-1 text-xs font-semibold text-[#625878]">Value
         {options?.length ? (
