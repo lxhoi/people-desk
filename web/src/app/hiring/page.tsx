@@ -63,7 +63,7 @@ const JOB_FILTER_FIELDS: FilterField[] = [
   { id: "team", label: "Team", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
   { id: "department", label: "Department", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
   { id: "employmentType", label: "Employment Type", type: "select", options: ["Full time", "Part time", "Contract", "Temporary", "Internship"] },
-  { id: "hiringTeam", label: "Hiring Team", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
+  { id: "hiringTeam", label: "Hiring Team", type: "text", options: ["Hà Linh", "An Nguyễn", "Mai Tú", "Võ Hà", "Ngọc Mai", "Tuấn Nam"], operators: ["contains", "does not contain", "equals", "is not"] },
   { id: "location", label: "Location", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
 ];
 
