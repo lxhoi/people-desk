@@ -2,10 +2,12 @@
 
 import {
   BriefcaseBusiness,
+  Clock3,
   Eye,
   MapPin,
   MoreVertical,
   Search,
+  Table2,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -49,7 +51,7 @@ import {
 } from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { EMAIL_TYPE_LABELS, JOB_STATUS_LABELS } from "@/lib/seed";
-import type { Assessment, EmailTemplateKey, Job, Workflow } from "@/lib/types";
+import type { Assessment, EmailTemplateKey, Job, JobLifecycleStatus, Workflow } from "@/lib/types";
 
 const JOB_FILTER_FIELDS: FilterField[] = [
   { id: "status", label: "Job Status", type: "select", options: ["published", "draft", "unpublished"], optionLabels: { published: "Published", draft: "Draft", unpublished: "Unpublished" } },
@@ -70,11 +72,10 @@ function HiringContent() {
   const mutation = useAppMutation();
   const { notify } = useToast();
 
-  const [selectedJobs, setSelectedJobs] = useState<Set<string>>(new Set());
-  const [bulkAction, setBulkAction] = useState<"published" | "unpublished" | "delete">("published");
   const [jobSearch, setJobSearch] = useState("");
   const [jobFilters, setJobFilters] = useState<FilterClause[]>(DEFAULT_JOB_CLAUSES);
   const [jobsView, setJobsView] = useState<"pipeline" | "table">("pipeline");
+  const [forecastJob, setForecastJob] = useState<Job | null>(null);
   const [collapsedDepartments, setCollapsedDepartments] = useState<Set<string>>(new Set());
 
   const [jobModalOpen, setJobModalOpen] = useState(false);
@@ -107,40 +108,34 @@ function HiringContent() {
     );
   }
 
-  const toggleJobSelection = (id: string) => {
-    setSelectedJobs((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const handleBulkApply = async () => {
-    if (!selectedJobs.size) {
-      notify("Select at least one job posting.");
-      return;
-    }
-    if (bulkAction === "delete") {
-      setConfirmDeleteJobs(state.hiring.jobs.filter((j) => selectedJobs.has(j.id)));
-      return;
-    }
-    await mutation.mutateAsync((draft) => {
-      for (const job of draft.hiring.jobs) {
-        if (selectedJobs.has(job.id)) job.status = bulkAction;
-      }
-    });
-    notify(`Applied ${bulkAction} to ${selectedJobs.size} posting(s).`);
-    setSelectedJobs(new Set());
-  };
-
   const handleToggleJobStatus = async (job: Job) => {
     const nextStatus = job.status === "published" ? "unpublished" : "published";
+    if (nextStatus === "published" && lifecycleStatus(job) !== "open") {
+      notify("Open this job before publishing its posting.");
+      return;
+    }
     await mutation.mutateAsync((draft) => {
       const target = draft.hiring.jobs.find((j) => j.id === job.id);
       if (target) target.status = nextStatus;
     });
     notify(`${job.title} ${nextStatus}.`);
+  };
+
+  const lifecycleStatus = (job: Job): JobLifecycleStatus => job.lifecycleStatus ?? (job.status === "draft" ? "draft" : "open");
+  const canOpenJob = (job: Job) => Boolean(job.title.trim() && job.department.trim() && job.location.trim() && job.description.trim() && job.workflow && (job.stages.length > 0));
+  const changeLifecycleStatus = async (job: Job, status: JobLifecycleStatus) => {
+    if (status === "open" && !canOpenJob(job)) { notify("Complete the job title, department, location, description and interview plan before opening this job."); return; }
+    await mutation.mutateAsync((draft) => {
+      const target = draft.hiring.jobs.find((item) => item.id === job.id);
+      if (target) target.lifecycleStatus = status;
+    });
+    notify(`${job.title} is now ${status === "open" ? "Open" : status === "closed" ? "Closed" : "Draft"}.`);
+  };
+  const updateJob = async (job: Job, patch: Partial<Job>) => {
+    await mutation.mutateAsync((draft) => {
+      const target = draft.hiring.jobs.find((item) => item.id === job.id);
+      if (target) Object.assign(target, patch);
+    });
   };
 
   const handleConfirmDeleteJobs = async () => {
@@ -151,7 +146,6 @@ function HiringContent() {
       draft.hiring.applications = draft.hiring.applications.filter((a) => !ids.has(a.job));
     });
     notify(`${confirmDeleteJobs.length} job description(s) deleted.`);
-    setSelectedJobs(new Set());
     setConfirmDeleteJobs(null);
   };
 
@@ -271,15 +265,15 @@ function HiringContent() {
       {activeTab === "jobs" ? (
         <div className="grid gap-4">
           <SavedFilterBar scope="jobs" fields={JOB_FILTER_FIELDS} clauses={jobFilters} onClausesChange={setJobFilters} onUndoClear={setJobFilters} canSeeShared={state.role === "admin"} />
-          <section className="overflow-hidden rounded-2xl border border-[#e4e5eb] bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-[#e4e5eb] bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <label className="relative block w-full max-w-sm">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777782]" />
               <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-10 rounded-xl border-[#dfe1e7] pl-10" />
             </label>
-            <div className="inline-flex rounded-xl border border-[#dfe1e7] p-0.5">
-              <button type="button" onClick={() => setJobsView("pipeline")} className={`rounded-lg px-3 py-2 text-sm font-semibold ${jobsView === "pipeline" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}>▤ Pipeline</button>
-              <button type="button" onClick={() => setJobsView("table")} className={`rounded-lg px-3 py-2 text-sm font-semibold ${jobsView === "table" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}>▦ Table</button>
+            <div className="inline-flex rounded-xl border border-[#dfe1e7] p-0.5" role="group" aria-label="Jobs view">
+              <button type="button" aria-pressed={jobsView === "pipeline"} onClick={() => setJobsView("pipeline")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "pipeline" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}>▤ Pipeline</button>
+              <button type="button" aria-pressed={jobsView === "table"} onClick={() => setJobsView("table")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "table" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}><Table2 className="h-4 w-4" />Table</button>
             </div>
           </div>
           {jobsView === "pipeline" ? (
@@ -299,14 +293,16 @@ function HiringContent() {
                             <div className="min-w-0 flex-1">
                               <Link href={`/hiring/jobs/${job.id}`} className="text-xl font-bold tracking-tight text-[#25242a] hover:text-[#5147bd]">{job.title}</Link>
                               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-[#53525b]">
-                                <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${job.status === "published" ? "border-[#d8eadf] bg-[#f7fcf8]" : "border-[#e1e2e8] bg-white"}`}><BriefcaseBusiness className="h-3.5 w-3.5" />{JOB_STATUS_LABELS[job.status]}</span>
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 py-1"><Eye className="h-3.5 w-3.5" />{job.status === "published" ? "Visible" : "Not visible"}</span>
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 py-1"><MapPin className="h-3.5 w-3.5" />{job.location}</span>
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 py-1"><Users className="h-3.5 w-3.5" />{workflow?.name ?? "Custom workflow"}</span>
+                                <label className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#e1e2e8] bg-white px-2.5"><BriefcaseBusiness className="h-3.5 w-3.5" /><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-7 border-0 bg-transparent px-0 py-0 text-xs font-semibold focus-visible:ring-0"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open{!canOpenJob(job) ? " · missing details" : ""}</option><option value="closed">Closed</option></Select></label>
+                                <button type="button" onClick={() => handleToggleJobStatus(job)} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Eye className="h-3.5 w-3.5" />{job.status === "published" ? "Visible" : "Not visible"}</button>
+                                <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><MapPin className="h-3.5 w-3.5" />{job.location}</button>
+                                <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><BriefcaseBusiness className="h-3.5 w-3.5" />{job.employmentType ?? "Full time"}</button>
+                                <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Users className="h-3.5 w-3.5" />{job.hiringTeam?.join(", ") || workflow?.name || "Hiring team"}</button>
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
-                              <div className="text-right text-xs text-[#777680]"><p>Applicants</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.length}</p></div>
+                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.filter((item) => item.outcome === "active").length}</p></div>
+                              <button type="button" onClick={() => setForecastJob(job)} aria-label={`View projected hires for ${job.title}`} title="Projected hires and openings" className="grid h-10 w-10 place-items-center rounded-lg border border-[#e1e2e8] text-[#5147bd] hover:bg-[#f4f0ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Clock3 className="h-4 w-4" /></button>
                               <div className="h-10 w-px bg-[#e1e2e8]" />
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="secondary" size="icon" aria-label={`More actions for ${job.title}`}><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -343,112 +339,41 @@ function HiringContent() {
             </div>
           ) : (
           <>
-          <CardHeader className="flex-wrap">
-            <div>
-              <CardTitle>Job postings</CardTitle>
-              <p className="mt-0.5 text-xs text-[#625878]">
-                Select postings to change their visibility.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Select
-                aria-label="Bulk action"
-                value={bulkAction}
-                onChange={(e) => setBulkAction(e.target.value as typeof bulkAction)}
-                className="w-44"
-              >
-                <option value="published">Publish selected</option>
-                <option value="unpublished">Unpublish selected</option>
-                <option value="delete">Delete selected</option>
-              </Select>
-              <Button variant="secondary" onClick={handleBulkApply}>
-                Apply
-              </Button>
-            </div>
-          </CardHeader>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-12">Select</TableHead>
-                <TableHead>Job description</TableHead>
+                <TableHead>Job</TableHead>
+                <TableHead>Requisition ID</TableHead>
+                <TableHead>Openings</TableHead>
+                <TableHead>Team / Department</TableHead>
+                <TableHead>Interview Plan</TableHead>
+                <TableHead>Employment Type</TableHead>
+                <TableHead>Location / Region</TableHead>
+                <TableHead>Hiring Team</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Workflow</TableHead>
-                <TableHead className="w-20 text-right">Actions</TableHead>
+                <TableHead>Visibility</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredJobs.map((job) => {
-                const wf = state.hiring.workflows.find((w) => w.id === job.workflow);
                 return (
                   <TableRow key={job.id}>
-                    <TableCell>
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${job.title}`}
-                        checked={selectedJobs.has(job.id)}
-                        onChange={() => toggleJobSelection(job.id)}
-                        className="h-4 w-4 accent-[#613ae5]"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Link
-                        href={`/hiring/jobs/${job.id}`}
-                        className="font-bold text-[#29213d] hover:text-[#613ae5] hover:underline"
-                      >
-                        {job.title}
-                      </Link>
-                      <p className="mt-0.5 text-xs text-[#625878]">
-                        {job.department} · {job.location}
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={job.status === "published" ? "success" : "muted"}>
-                        {JOB_STATUS_LABELS[job.status]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-[#4a4160]">
-                      {wf?.name ?? "Saved snapshot"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="secondary"
-                            size="icon"
-                            aria-label={`More actions for ${job.title}`}
-                          >
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              setEditingJob(job);
-                              setJobModalOpen(true);
-                            }}
-                          >
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => handleToggleJobStatus(job)}>
-                            {job.status === "published" ? "Unpublish" : "Publish"}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            destructive
-                            onSelect={() => setConfirmDeleteJobs([job])}
-                          >
-                            Delete
-                          </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
-                            <Link href={`/hiring/pipeline?job=${job.id}`}>Open pipeline</Link>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+                    <TableCell><Link href={`/hiring/jobs/${job.id}`} className="font-semibold text-[#29213d] hover:text-[#613ae5] hover:underline">{job.title}</Link><p className="mt-0.5 text-xs text-[#625878]">{state.hiring.applications.filter((app) => app.job === job.id && app.outcome === "active").length} active candidates · <Link className="text-[#613ae5] hover:underline" href={`/hiring/jobs/${job.id}?tab=openings`}>Openings</Link></p></TableCell>
+                    <TableCell><Input aria-label={`${job.title} requisition ID`} defaultValue={job.requisitionId ?? ""} placeholder="Add ID" className="h-8 min-w-28" onBlur={(event) => updateJob(job, { requisitionId: event.target.value })} /></TableCell>
+                    <TableCell><Input aria-label={`${job.title} openings`} type="number" min="0" defaultValue={job.openings ?? 1} className="h-8 w-20" onBlur={(event) => updateJob(job, { openings: Math.max(0, Number(event.target.value)) })} /><Link href={`/hiring/jobs/${job.id}?tab=openings`} aria-label={`Open ${job.title} openings`} className="sr-only">View openings</Link></TableCell>
+                    <TableCell><Input aria-label={`${job.title} department`} defaultValue={job.department} className="h-8 min-w-32" onBlur={(event) => updateJob(job, { department: event.target.value })} /></TableCell>
+                    <TableCell><Select aria-label={`${job.title} interview plan`} value={job.workflow} onChange={(event) => { const workflow = state.hiring.workflows.find((item) => item.id === event.target.value); updateJob(job, workflow ? { workflow: workflow.id, stages: workflow.stages } : { workflow: event.target.value }); }} className="h-8 min-w-32">{state.hiring.workflows.map((workflow) => <option key={workflow.id} value={workflow.id}>{workflow.name}</option>)}</Select></TableCell>
+                    <TableCell><Select aria-label={`${job.title} employment type`} value={job.employmentType ?? "Full time"} onChange={(event) => updateJob(job, { employmentType: event.target.value })} className="h-8 min-w-28"><option>Full time</option><option>Part time</option><option>Contract</option><option>Temporary</option><option>Internship</option></Select></TableCell>
+                    <TableCell><Input aria-label={`${job.title} location`} defaultValue={job.location} className="h-8 min-w-36" onBlur={(event) => updateJob(job, { location: event.target.value })} /></TableCell>
+                    <TableCell><Input aria-label={`${job.title} hiring team`} defaultValue={(job.hiringTeam ?? []).join(", ")} placeholder="Add names" className="h-8 min-w-32" onBlur={(event) => updateJob(job, { hiringTeam: event.target.value.split(",").map((name) => name.trim()).filter(Boolean) })} /></TableCell>
+                    <TableCell><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-8 min-w-24"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open</option><option value="closed">Closed</option></Select></TableCell>
+                    <TableCell><Select aria-label={`${job.title} posting visibility`} value={job.status} onChange={(event) => { const nextStatus = event.target.value as Job["status"]; if (nextStatus === "published") { if (lifecycleStatus(job) !== "open") { notify("Open this job before publishing its posting."); return; } updateJob(job, { status: nextStatus }); } else updateJob(job, { status: nextStatus }); }} className="h-8 min-w-28"><option value="published">Visible</option><option value="unpublished">Not visible</option><option value="draft">Draft</option></Select></TableCell>
                   </TableRow>
                 );
               })}
             </TableBody>
           </Table>
+          {!filteredJobs.length ? <div className="p-10 text-center"><p className="text-sm text-[#625878]">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
           </>
           )}
           </section>
@@ -613,6 +538,17 @@ function HiringContent() {
       ) : null}
 
       <JobFormDialog job={editingJob} open={jobModalOpen} onOpenChange={setJobModalOpen} />
+      <Dialog open={Boolean(forecastJob)} onOpenChange={(open) => !open && setForecastJob(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Projected hires</DialogTitle><DialogDescription>{forecastJob?.title} · Opening and hiring activity</DialogDescription></DialogHeader>
+          <div className="grid gap-3 rounded-xl bg-[#f7f6fb] p-4 text-sm text-[#4a4160]">
+            <p className="flex justify-between"><span>Planned openings</span><strong>{forecastJob?.openings ?? 1}</strong></p>
+            <p className="flex justify-between"><span>Active candidates</span><strong>{state.hiring.applications.filter((item) => item.job === forecastJob?.id && item.outcome === "active").length}</strong></p>
+            <p className="border-t border-[#e7e1f7] pt-3 text-xs text-[#625878]">Projected hires are not available yet. This view summarizes opening capacity and current pipeline activity.</p>
+          </div>
+          <DialogFooter><Button variant="secondary" onClick={() => setForecastJob(null)}>Close</Button><Button asChild><Link href={`/hiring/jobs/${forecastJob?.id}?tab=openings`}>Manage openings</Link></Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
       <WorkflowFormDialog
         workflow={editingWorkflow}
         open={workflowModalOpen}

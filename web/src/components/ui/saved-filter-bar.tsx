@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input, Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-export type FilterClause = { id: string; field: string; operator: string; values: string[] };
+export type FilterClause = { id: string; field: string; operator: string; values: string[]; join?: "AND" | "OR"; negated?: boolean };
 export type FilterField = { id: string; label: string; type: "text" | "select" | "date"; options?: string[]; optionLabels?: Record<string, string>; operators?: string[] };
 type SavedView = { id: string; name: string; clauses: FilterClause[]; owner: "system" | "personal" | "shared"; creator: string };
 
@@ -58,7 +58,7 @@ function newId() {
 }
 
 export function matchesFilters<T>(item: T, clauses: FilterClause[], fields: FilterField[]) {
-  return clauses.every((clause) => {
+  const matchesClause = (clause: FilterClause) => {
     const field = fields.find((candidate) => candidate.id === clause.field);
     if (!field) return true;
     const raw = (item as Record<string, unknown>)[field.id];
@@ -66,13 +66,16 @@ export function matchesFilters<T>(item: T, clauses: FilterClause[], fields: Filt
     const normalizeDate = (date: string) => date.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1").toLowerCase();
     const choices = clause.values.map((choice) => (field.type === "date" ? normalizeDate(choice) : choice.toLowerCase()));
     if (!choices.length) return true;
-    if (clause.operator === "contains") return choices.some((choice) => value.includes(choice));
-    if (clause.operator === "does not contain") return choices.every((choice) => !value.includes(choice));
-    if (clause.operator === "is after") return value > choices[0];
-    if (clause.operator === "is before") return value < choices[0];
-    if (clause.operator === "is not") return !choices.includes(value);
-    return choices.includes(value);
-  });
+    let result = clause.operator === "contains" ? choices.some((choice) => value.includes(choice))
+      : clause.operator === "does not contain" ? choices.every((choice) => !value.includes(choice))
+      : clause.operator === "is after" ? value > choices[0]
+      : clause.operator === "is before" ? value < choices[0]
+      : clause.operator === "is not" ? !choices.includes(value)
+      : choices.includes(value);
+    if (clause.negated) result = !result;
+    return result;
+  };
+  return clauses.slice(1).reduce((result, clause) => clause.join === "OR" ? result || matchesClause(clause) : result && matchesClause(clause), clauses.length ? matchesClause(clauses[0]) : true);
 }
 
 export function SavedFilterBar({
@@ -157,6 +160,8 @@ export function SavedFilterBar({
     setEditor(null);
   };
 
+  const updateClause = (id: string, update: Partial<FilterClause>) => onClausesChange(clauses.map((clause) => clause.id === id ? { ...clause, ...update } : clause));
+
   const chooseView = (view: SavedView) => {
     setActiveView(view.id);
     onClausesChange(view.clauses.map((clause) => ({ ...clause, values: [...clause.values] })));
@@ -225,16 +230,18 @@ export function SavedFilterBar({
       </div>
 
       {!collapsed ? <>
-        {advanced ? <div className="flex flex-wrap items-center gap-2 border-b border-[#e7e1f7] bg-white px-4 py-2 text-xs text-[#625878]" aria-live="polite">{filtersLabel || "No filters applied"}<span className="ml-auto">{activeSavedView?.owner === "shared" ? "Shared view" : "Personal view"}</span></div> : null}
+        {advanced ? <div className="flex flex-wrap items-center gap-3 border-b border-[#e7e1f7] bg-white px-4 py-3 text-xs text-[#625878]" aria-live="polite"><span className="font-semibold text-[#29213d]">Advanced filter logic</span><span>Combine conditions with AND / OR, or negate an individual condition with NOT.</span><span className="ml-auto">{filtersLabel || "No filters applied"}</span></div> : null}
         <div className="flex min-h-[68px] flex-wrap items-center gap-2 p-4">
           <div className="relative">
             <Button type="button" onClick={() => openEditor("new")} className="min-h-9 rounded-lg bg-[#613ae5] px-3.5 text-sm text-white hover:bg-[#512ed0] active:bg-[#512ed0] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#613ae5]"><Filter className="h-4 w-4" /> + Filter</Button>
             {editor === "new" ? <FilterEditor fields={fields} field={field} editField={editField} setEditField={setEditField} operators={operators} operator={editOperator} setOperator={setEditOperator} options={field?.options} optionLabels={field?.optionLabels} values={editValues} setValues={setEditValues} valueText={valueText} setValueText={setValueText} onApply={applyClause} onCancel={() => setEditor(null)} /> : null}
           </div>
-          {clauses.map((clause) => {
+          {clauses.map((clause, clauseIndex) => {
             const clauseField = fields.find((item) => item.id === clause.field);
             const Icon = FIELD_ICONS[clause.field] ?? Filter;
-            return <div key={clause.id} className="relative">
+            return <div key={clause.id} className="relative flex flex-wrap items-center gap-2">
+              {advanced && clauseIndex > 0 ? <Select aria-label={`Join condition ${clauseIndex + 1}`} value={clause.join ?? "AND"} onChange={(event) => updateClause(clause.id, { join: event.target.value as "AND" | "OR" })} className="h-8 w-[76px] px-2 text-xs font-bold"><option>AND</option><option>OR</option></Select> : null}
+              {advanced ? <button type="button" aria-pressed={Boolean(clause.negated)} onClick={() => updateClause(clause.id, { negated: !clause.negated })} className={cn("min-h-8 rounded-md border px-2 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]", clause.negated ? "border-[#613ae5] bg-[#efeafd] text-[#5147bd]" : "border-[#e1e2e8] bg-white text-[#625878]")}>NOT</button> : null}
               <div className="flex min-h-9 max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[#dfd8f7] bg-[#f4f0ff] px-3 py-1.5 text-sm text-[#29213d] hover:border-[#613ae5] focus-within:ring-2 focus-within:ring-[#613ae5]" title={`${clauseField?.label ?? clause.field} ${clause.operator} ${clause.values.join(" OR ")}`}>
                 <button type="button" onClick={() => openEditor(clause)} aria-label={`Edit ${clauseField?.label ?? clause.field} filter`} className="inline-flex min-h-8 flex-wrap items-center gap-2 rounded-sm text-left active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Icon className="h-4 w-4 shrink-0 text-[#613ae5]" /><strong className="text-[#29213d]">{clauseField?.label ?? clause.field}</strong><em className="text-[#613ae5]">{clause.operator}</em>{clause.values.map((value, index) => <React.Fragment key={`${value}-${index}`}>{index ? <span className="rounded-md bg-[#efeafd] px-1.5 py-0.5 text-[11px] font-bold text-[#625878]">OR</span> : null}<span className="break-words text-[#29213d]">{clauseField?.optionLabels?.[value] ?? value}</span></React.Fragment>)}</button>
                 <button type="button" aria-label={`Remove ${clauseField?.label ?? clause.field} filter`} onClick={() => onClausesChange(clauses.filter((item) => item.id !== clause.id))} className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-[#625878] hover:bg-white hover:text-[#29213d] active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><X className="h-3.5 w-3.5" /></button>

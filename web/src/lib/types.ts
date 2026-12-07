@@ -1,5 +1,6 @@
 export type Role = "admin" | "manager" | "employee";
 export type JobStatus = "draft" | "published" | "unpublished";
+export type JobLifecycleStatus = "draft" | "open" | "closed";
 export type StageKind = "review" | "test" | "interview";
 export type CandidateOutcome = "active" | "hired" | "rejected";
 export type EvaluationRating = "strong" | "meets" | "needs";
@@ -33,6 +34,11 @@ export interface Job {
   workflow: string;
   stages: WorkflowStage[];
   status: JobStatus;
+  lifecycleStatus?: JobLifecycleStatus;
+  requisitionId?: string;
+  openings?: number;
+  employmentType?: string;
+  hiringTeam?: string[];
 }
 
 export interface AssessmentQuestion {

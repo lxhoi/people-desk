@@ -2,7 +2,7 @@
 
 import { MoreVertical } from "lucide-react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import {
@@ -39,6 +39,8 @@ import type { Assessment, CandidateApplication } from "@/lib/types";
 export default function JobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const activeDetailTab = searchParams.get("tab") === "openings" ? "openings" : "job";
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
@@ -149,7 +151,21 @@ export default function JobDetailPage() {
           </DropdownMenu>
         </header>
 
-        <Card>
+        <nav aria-label="Job details" className="flex gap-2 border-b border-[#e4e5eb]">
+          <Link href={`/hiring/jobs/${job.id}`} aria-current={activeDetailTab === "job" ? "page" : undefined} className={`rounded-t-lg px-4 py-2 text-sm font-semibold ${activeDetailTab === "job" ? "border border-b-white border-[#e4e5eb] bg-white text-[#5147bd]" : "text-[#625878] hover:bg-[#f7f6fb]"}`}>Job</Link>
+          <Link href={`/hiring/jobs/${job.id}?tab=openings`} aria-current={activeDetailTab === "openings" ? "page" : undefined} className={`rounded-t-lg px-4 py-2 text-sm font-semibold ${activeDetailTab === "openings" ? "border border-b-white border-[#e4e5eb] bg-white text-[#5147bd]" : "text-[#625878] hover:bg-[#f7f6fb]"}`}>Openings</Link>
+        </nav>
+
+        {activeDetailTab === "openings" ? <Card>
+          <CardHeader><div><CardTitle>Openings</CardTitle><p className="mt-1 text-sm text-[#625878]">Manage planned hiring capacity for this job.</p></div></CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-[#e4e5eb] p-4"><p className="text-sm text-[#625878]">Planned openings</p><p className="mt-1 text-2xl font-bold text-[#29213d]">{job.openings ?? 1}</p></div>
+            <div className="rounded-xl border border-[#e4e5eb] p-4"><p className="text-sm text-[#625878]">Active candidates</p><p className="mt-1 text-2xl font-bold text-[#29213d]">{candidates.filter((candidate) => candidate.outcome === "active").length}</p></div>
+            <p className="text-sm text-[#625878] sm:col-span-2">Projected hires are not available yet. Use active candidate activity alongside planned openings for now.</p>
+          </CardContent>
+        </Card> : null}
+
+        {activeDetailTab === "job" ? <Card>
           <CardHeader>
             <CardTitle>Job description</CardTitle>
             <div className="flex shrink-0 items-center gap-2">
@@ -161,9 +177,9 @@ export default function JobDetailPage() {
               </Button>
             </div>
           </CardHeader>
-        </Card>
+        </Card> : null}
 
-        <Card>
+        {activeDetailTab === "job" ? <Card>
           <CardHeader>
             <div>
               <CardTitle>Top-fits</CardTitle>
@@ -243,7 +259,7 @@ export default function JobDetailPage() {
               )}
             </TableBody>
           </Table>
-        </Card>
+        </Card> : null}
       </div>
 
       <PreviewJdDialog job={job} open={previewJdOpen} onOpenChange={setPreviewJdOpen} />
