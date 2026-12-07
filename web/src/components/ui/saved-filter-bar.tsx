@@ -13,7 +13,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -85,6 +85,7 @@ export function SavedFilterBar({
   onClausesChange,
   onUndoClear,
   canSeeShared = false,
+  onViewChange,
 }: {
   scope: "jobs" | "candidates" | "leave" | string;
   fields: FilterField[];
@@ -92,6 +93,7 @@ export function SavedFilterBar({
   onClausesChange: (next: FilterClause[]) => void;
   onUndoClear?: (previous: FilterClause[]) => void;
   canSeeShared?: boolean;
+  onViewChange?: (viewId: string) => void;
 }) {
   const { notify, notifyAction } = useToast();
   const [savedViews, setSavedViews] = useState<SavedView[]>(BUILT_IN_VIEWS[scope] ?? BUILT_IN_VIEWS.candidates);
@@ -126,7 +128,6 @@ export function SavedFilterBar({
         const hiddenIds = Array.isArray(parsed) ? [] : parsed.deletedViewIds ?? [];
         const customViews = Array.isArray(parsed) ? parsed : parsed.views ?? [];
         // Hydrate browser storage after mount to avoid a server/client storage mismatch.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setDeletedViewIds(new Set(hiddenIds));
         setSavedViews([...builtIns.filter((view) => !hiddenIds.includes(view.id) && !customViews.some((custom) => custom.id === view.id)), ...customViews.filter((view) => view.owner !== "system")]);
       }
@@ -164,6 +165,7 @@ export function SavedFilterBar({
 
   const chooseView = (view: SavedView) => {
     setActiveView(view.id);
+    onViewChange?.(view.id);
     onClausesChange(view.clauses.map((clause) => ({ ...clause, values: [...clause.values] })));
     setEditor(null);
   };
@@ -173,6 +175,7 @@ export function SavedFilterBar({
     const view: SavedView = { id: newId(), name: saveName.trim(), clauses: clauses.map((clause) => ({ ...clause, values: [...clause.values] })), owner: "personal", creator: "You" };
     setSavedViews((items) => [...items, view]);
     setActiveView(view.id);
+    onViewChange?.(view.id);
     setSaveOpen(false);
     setSaveName("");
     notify("Filter saved");
@@ -188,6 +191,7 @@ export function SavedFilterBar({
     const previous = clauses.map((clause) => ({ ...clause, values: [...clause.values] }));
     onClausesChange([]);
     if (activeView !== "new") setActiveView("new");
+    onViewChange?.("new");
     if (previous.length) notifyAction("Filters cleared", "Undo", () => onUndoClear?.(previous));
     else notify("Filters cleared");
   };
@@ -200,19 +204,18 @@ export function SavedFilterBar({
       setDeletedViewIds((items) => new Set([...items, removed.id]));
     }
     setActiveView("new");
+    onViewChange?.("new");
     onClausesChange([]);
     setDeleteDialogOpen(false);
     setDeleteTarget(null);
     notify(`Filter '${removed.name}' deleted`);
   };
 
-  const filtersLabel = useMemo(() => clauses.map((clause) => `${fields.find((item) => item.id === clause.field)?.label ?? clause.field} ${clause.operator} ${clause.values.join(" or ")}`).join("; "), [clauses, fields]);
-
   return (
     <section className="relative rounded-xl border border-[#e7e1f7] bg-white shadow-sm" aria-label="Saved filters">
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-[#e7e1f7] bg-[#f6f4fb] px-4">
         <div className="flex min-w-0 flex-wrap items-center gap-1">
-          <button type="button" aria-current={activeView === "new" ? "page" : undefined} onClick={() => { setActiveView("new"); }} className={cn("inline-flex min-h-10 items-center gap-2 rounded-t-lg px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]", activeView === "new" ? "-mb-px border border-b-white border-[#e7e1f7] bg-white text-[#29213d]" : "text-[#625878] hover:bg-white/70 active:bg-[#efeafd]")}>
+          <button type="button" aria-current={activeView === "new" ? "page" : undefined} onClick={() => { setActiveView("new"); onViewChange?.("new"); }} className={cn("inline-flex min-h-10 items-center gap-2 rounded-t-lg px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]", activeView === "new" ? "-mb-px border border-b-white border-[#e7e1f7] bg-white text-[#29213d]" : "text-[#625878] hover:bg-white/70 active:bg-[#efeafd]")}>
             <Filter className="h-4 w-4 text-[#613ae5]" /> New Filter
           </button>
           {savedViews.filter((view) => view.owner === "system" || (view.owner === "shared" && canSeeShared) || (view.owner === "personal" && view.creator === "You")).map((view) => (
@@ -230,10 +233,10 @@ export function SavedFilterBar({
       </div>
 
       {!collapsed ? <>
-        {advanced ? <div className="flex flex-wrap items-center gap-3 border-b border-[#e7e1f7] bg-white px-4 py-3 text-xs text-[#625878]" aria-live="polite"><span className="font-semibold text-[#29213d]">Advanced filter logic</span><span>Combine conditions with AND / OR, or negate an individual condition with NOT.</span><span className="ml-auto">{filtersLabel || "No filters applied"}</span></div> : null}
+        {advanced ? <div className="flex flex-wrap items-center gap-3 border-b border-[#e7e1f7] bg-white px-4 py-3 text-xs text-[#625878]" aria-live="polite"><label className="flex items-center gap-2 font-semibold text-[#29213d]">All conditions are<Select aria-label="Advanced filter group logic" value={clauses[0]?.join === "OR" ? "OR" : "AND"} onChange={(event) => onClausesChange(clauses.map((clause) => ({ ...clause, join: event.target.value as "AND" | "OR" })))} className="h-8 w-24 px-2 text-xs font-bold"><option value="AND">true (AND)</option><option value="OR">true (OR)</option></Select></label><span>Use each condition’s menu to combine fields or negate a condition.</span></div> : null}
         <div className="flex min-h-[68px] flex-wrap items-center gap-2 p-4">
           <div className="relative">
-            <Button type="button" onClick={() => openEditor("new")} className="min-h-9 rounded-lg bg-[#613ae5] px-3.5 text-sm text-white hover:bg-[#512ed0] active:bg-[#512ed0] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#613ae5]"><Filter className="h-4 w-4" /> + Filter</Button>
+            <Button type="button" onClick={() => openEditor("new")} className="min-h-9 rounded-lg bg-[#613ae5] px-3.5 text-sm text-white hover:bg-[#512ed0] active:bg-[#512ed0] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#613ae5]"><Filter className="h-4 w-4" />{advanced ? "+ Add Field to Match" : "+ Filter"}</Button>
             {editor === "new" ? <FilterEditor fields={fields} field={field} editField={editField} setEditField={setEditField} operators={operators} operator={editOperator} setOperator={setEditOperator} options={field?.options} optionLabels={field?.optionLabels} values={editValues} setValues={setEditValues} valueText={valueText} setValueText={setValueText} onApply={applyClause} onCancel={() => setEditor(null)} /> : null}
           </div>
           {clauses.map((clause, clauseIndex) => {
@@ -241,10 +244,11 @@ export function SavedFilterBar({
             const Icon = FIELD_ICONS[clause.field] ?? Filter;
             return <div key={clause.id} className="relative flex flex-wrap items-center gap-2">
               {advanced && clauseIndex > 0 ? <Select aria-label={`Join condition ${clauseIndex + 1}`} value={clause.join ?? "AND"} onChange={(event) => updateClause(clause.id, { join: event.target.value as "AND" | "OR" })} className="h-8 w-[76px] px-2 text-xs font-bold"><option>AND</option><option>OR</option></Select> : null}
+              {advanced && clause.negated ? <span className="basis-full pl-5 text-xs font-semibold text-[#625878]">The following is not true:</span> : null}
               {advanced ? <button type="button" aria-pressed={Boolean(clause.negated)} onClick={() => updateClause(clause.id, { negated: !clause.negated })} className={cn("min-h-8 rounded-md border px-2 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]", clause.negated ? "border-[#613ae5] bg-[#efeafd] text-[#5147bd]" : "border-[#e1e2e8] bg-white text-[#625878]")}>NOT</button> : null}
-              <div className="flex min-h-9 max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[#dfd8f7] bg-[#f4f0ff] px-3 py-1.5 text-sm text-[#29213d] hover:border-[#613ae5] focus-within:ring-2 focus-within:ring-[#613ae5]" title={`${clauseField?.label ?? clause.field} ${clause.operator} ${clause.values.join(" OR ")}`}>
+              <div className={cn("group flex min-h-9 max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[#dfd8f7] bg-[#f4f0ff] px-3 py-1.5 text-sm text-[#29213d] hover:border-[#613ae5] focus-within:ring-2 focus-within:ring-[#613ae5]", advanced && clause.negated ? "ml-5 border-l-2 border-l-[#613ae5]" : "")} title={`${clauseField?.label ?? clause.field} ${clause.operator} ${clause.values.join(" OR ")}`}>
                 <button type="button" onClick={() => openEditor(clause)} aria-label={`Edit ${clauseField?.label ?? clause.field} filter`} className="inline-flex min-h-8 flex-wrap items-center gap-2 rounded-sm text-left active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Icon className="h-4 w-4 shrink-0 text-[#613ae5]" /><strong className="text-[#29213d]">{clauseField?.label ?? clause.field}</strong><em className="text-[#613ae5]">{clause.operator}</em>{clause.values.map((value, index) => <React.Fragment key={`${value}-${index}`}>{index ? <span className="rounded-md bg-[#efeafd] px-1.5 py-0.5 text-[11px] font-bold text-[#625878]">OR</span> : null}<span className="break-words text-[#29213d]">{clauseField?.optionLabels?.[value] ?? value}</span></React.Fragment>)}</button>
-                <button type="button" aria-label={`Remove ${clauseField?.label ?? clause.field} filter`} onClick={() => onClausesChange(clauses.filter((item) => item.id !== clause.id))} className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-[#625878] hover:bg-white hover:text-[#29213d] active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><X className="h-3.5 w-3.5" /></button>
+                <button type="button" aria-label={`Remove ${clauseField?.label ?? clause.field} filter`} onClick={() => onClausesChange(clauses.filter((item) => item.id !== clause.id))} className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-[#625878] opacity-0 transition-opacity hover:bg-white hover:text-[#29213d] active:bg-[#efeafd] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] group-hover:opacity-100"><X className="h-3.5 w-3.5" /></button>
               </div>
               {editor === clause.id ? <FilterEditor fields={fields} field={field} editField={editField} setEditField={setEditField} operators={operators} operator={editOperator} setOperator={setEditOperator} options={field?.options} optionLabels={field?.optionLabels} values={editValues} setValues={setEditValues} valueText={valueText} setValueText={setValueText} onApply={applyClause} onCancel={() => setEditor(null)} /> : null}
             </div>;

@@ -39,7 +39,6 @@ import { parseQuestionsText, parseStagesText, queueCandidateEmail } from "@/lib/
 import type {
   Assessment,
   CandidateApplication,
-  EmailTemplateKey,
   EvaluationRating,
   Job,
   StageKind,
@@ -853,7 +852,10 @@ export function JobFormDialog({
     reset({
       title: job?.title ?? "",
       department: job?.department ?? "Design",
+      team: job?.team ?? job?.department ?? "Product",
       location: job?.location ?? "Ho Chi Minh City · Hybrid",
+      employmentType: job?.employmentType ?? "Full time",
+      hiringTeam: job?.hiringTeam?.join(", ") ?? "Hà Linh",
       description: job?.description ?? "",
       workflow: wf?.id ?? "",
       stagesText: stages.map((s) => `${s.name} | ${s.kind} | ${s.criteria}`).join("\n"),
@@ -874,7 +876,10 @@ export function JobFormDialog({
             ...draft.hiring.jobs[idx],
             title: values.title,
             department: values.department,
+            team: values.team ?? "",
             location: values.location,
+            employmentType: values.employmentType ?? "Full time",
+            hiringTeam: values.hiringTeam?.split(",").map((person) => person.trim()).filter(Boolean) ?? [],
             description: values.description,
             workflow: values.workflow,
             stages,
@@ -885,7 +890,10 @@ export function JobFormDialog({
           id: uid().slice(0, 8),
           title: values.title,
           department: values.department,
+          team: values.team ?? "",
           location: values.location,
+          employmentType: values.employmentType ?? "Full time",
+          hiringTeam: values.hiringTeam?.split(",").map((person) => person.trim()).filter(Boolean) ?? [],
           description: values.description,
           workflow: values.workflow,
           stages,
@@ -914,8 +922,21 @@ export function JobFormDialog({
             <Field label="Department" error={errors.department?.message}>
               <Input {...register("department")} />
             </Field>
+            <Field label="Team">
+              <Input {...register("team")} />
+            </Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Location" error={errors.location?.message}>
               <Input {...register("location")} />
+            </Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Employment type">
+              <Select {...register("employmentType")}><option>Full time</option><option>Part time</option><option>Contract</option><option>Temporary</option><option>Internship</option></Select>
+            </Field>
+            <Field label="Hiring team" error={errors.hiringTeam?.message}>
+              <Input {...register("hiringTeam")} placeholder="Names separated by commas" />
             </Field>
           </div>
           <Field label="Description" error={errors.description?.message}>

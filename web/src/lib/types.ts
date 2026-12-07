@@ -29,6 +29,7 @@ export interface Job {
   id: string;
   title: string;
   department: string;
+  team?: string;
   location: string;
   description: string;
   workflow: string;
@@ -39,6 +40,7 @@ export interface Job {
   openings?: number;
   employmentType?: string;
   hiringTeam?: string[];
+  followers?: string[];
 }
 
 export interface AssessmentQuestion {

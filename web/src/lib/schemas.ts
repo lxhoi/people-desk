@@ -3,7 +3,10 @@ import { z } from "zod";
 export const jobSchema = z.object({
   title: z.string().trim().min(2, "Enter a job title"),
   department: z.string().trim().min(2, "Enter a department"),
+  team: z.string().trim().optional(),
   location: z.string().trim().min(2, "Enter a location"),
+  employmentType: z.string().optional(),
+  hiringTeam: z.string().optional(),
   description: z.string().trim().min(10, "Enter a job description (at least 10 characters)"),
   workflow: z.string().trim().min(1, "Select a recruitment workflow"),
   stagesText: z.string().trim().min(3, "Enter at least one stage (Name | review/test/interview | criteria)"),

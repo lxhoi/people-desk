@@ -1,12 +1,15 @@
 "use client";
 
 import {
+  ArrowUpDown,
   BriefcaseBusiness,
+  Columns3,
   Clock3,
   Eye,
   MapPin,
   MoreVertical,
   Search,
+  Settings2,
   Table2,
   Users,
 } from "lucide-react";
@@ -54,9 +57,13 @@ import { EMAIL_TYPE_LABELS, JOB_STATUS_LABELS } from "@/lib/seed";
 import type { Assessment, EmailTemplateKey, Job, JobLifecycleStatus, Workflow } from "@/lib/types";
 
 const JOB_FILTER_FIELDS: FilterField[] = [
-  { id: "status", label: "Job Status", type: "select", options: ["published", "draft", "unpublished"], optionLabels: { published: "Published", draft: "Draft", unpublished: "Unpublished" } },
+  { id: "status", label: "Posting Visibility", type: "select", options: ["published", "draft", "unpublished"], optionLabels: { published: "Visible", draft: "Draft", unpublished: "Not visible" } },
+  { id: "lifecycleStatus", label: "Job Status", type: "select", options: ["open", "draft", "closed"], optionLabels: { open: "Open", draft: "Draft", closed: "Archived" } },
   { id: "title", label: "Title", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
+  { id: "team", label: "Team", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
   { id: "department", label: "Department", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
+  { id: "employmentType", label: "Employment Type", type: "select", options: ["Full time", "Part time", "Contract", "Temporary", "Internship"] },
+  { id: "hiringTeam", label: "Hiring Team", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
   { id: "location", label: "Location", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
 ];
 
@@ -74,7 +81,13 @@ function HiringContent() {
 
   const [jobSearch, setJobSearch] = useState("");
   const [jobFilters, setJobFilters] = useState<FilterClause[]>(DEFAULT_JOB_CLAUSES);
+  const [activeSavedFilter, setActiveSavedFilter] = useState("new");
   const [jobsView, setJobsView] = useState<"pipeline" | "table">("pipeline");
+  const [hiddenJobColumns, setHiddenJobColumns] = useState<Set<string>>(new Set());
+  const [columnMenuOpen, setColumnMenuOpen] = useState(false);
+  const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
+  const [compactRows, setCompactRows] = useState(false);
+  const [tableSort, setTableSort] = useState<{ field: "title" | "openings" | "status"; direction: "asc" | "desc" }>({ field: "title", direction: "asc" });
   const [forecastJob, setForecastJob] = useState<Job | null>(null);
   const [collapsedDepartments, setCollapsedDepartments] = useState<Set<string>>(new Set());
 
@@ -127,7 +140,10 @@ function HiringContent() {
     if (status === "open" && !canOpenJob(job)) { notify("Complete the job title, department, location, description and interview plan before opening this job."); return; }
     await mutation.mutateAsync((draft) => {
       const target = draft.hiring.jobs.find((item) => item.id === job.id);
-      if (target) target.lifecycleStatus = status;
+      if (target) {
+        target.lifecycleStatus = status;
+        if (status === "closed") target.status = "unpublished";
+      }
     });
     notify(`${job.title} is now ${status === "open" ? "Open" : status === "closed" ? "Closed" : "Draft"}.`);
   };
@@ -201,15 +217,24 @@ function HiringContent() {
     const query = jobSearch.trim().toLowerCase();
     const matchesSearch =
       !query ||
-      [job.title, job.department, job.location].some((value) => value.toLowerCase().includes(query));
+      [job.title, job.team ?? "", job.department, job.location].some((value) => value.toLowerCase().includes(query));
     return (
-      matchesSearch && matchesFilters(job, jobFilters, JOB_FILTER_FIELDS)
+      matchesSearch && (activeSavedFilter !== "my-jobs" || job.hiringTeam?.includes("Hà Linh") || job.followers?.includes("Hà Linh")) && matchesFilters({ ...job, lifecycleStatus: lifecycleStatus(job) }, jobFilters, JOB_FILTER_FIELDS)
     );
   });
   const jobsByDepartment = filteredJobs.reduce<Record<string, Job[]>>((groups, job) => {
     (groups[job.department] ??= []).push(job);
     return groups;
   }, {});
+  const jobTableColumns = [
+    ["job", "Job"], ["requisition", "Requisition ID"], ["openings", "Openings"], ["department", "Team / Department"], ["plan", "Interview Plan"], ["employment", "Employment Type"], ["location", "Location / Region"], ["team", "Hiring Team"], ["status", "Status"], ["visibility", "Visibility"],
+  ];
+  const tableJobs = [...filteredJobs].sort((a, b) => {
+    const left = tableSort.field === "openings" ? a.openings ?? 0 : tableSort.field === "status" ? lifecycleStatus(a) : a.title;
+    const right = tableSort.field === "openings" ? b.openings ?? 0 : tableSort.field === "status" ? lifecycleStatus(b) : b.title;
+    const compared = typeof left === "number" && typeof right === "number" ? left - right : String(left).localeCompare(String(right));
+    return tableSort.direction === "asc" ? compared : -compared;
+  });
 
   return (
     <div className="grid gap-5">
@@ -264,16 +289,22 @@ function HiringContent() {
 
       {activeTab === "jobs" ? (
         <div className="grid gap-4">
-          <SavedFilterBar scope="jobs" fields={JOB_FILTER_FIELDS} clauses={jobFilters} onClausesChange={setJobFilters} onUndoClear={setJobFilters} canSeeShared={state.role === "admin"} />
+          <SavedFilterBar scope="jobs" fields={JOB_FILTER_FIELDS} clauses={jobFilters} onClausesChange={setJobFilters} onUndoClear={setJobFilters} canSeeShared={state.role === "admin"} onViewChange={setActiveSavedFilter} />
       <section className="overflow-hidden rounded-2xl border border-[#e4e5eb] bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <label className="relative block w-full max-w-sm">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777782]" />
               <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-10 rounded-xl border-[#dfe1e7] pl-10" />
             </label>
+            <div className="relative ml-auto flex items-center gap-2">
+            {jobsView === "table" ? <>
+              <div className="relative"><Button type="button" variant="secondary" size="icon" aria-label="Choose table columns" aria-expanded={columnMenuOpen} onClick={() => { setColumnMenuOpen((value) => !value); setTableSettingsOpen(false); }}><Columns3 className="h-4 w-4" /></Button>{columnMenuOpen ? <div role="dialog" aria-label="Choose columns" className="absolute right-0 top-11 z-30 grid min-w-52 gap-1 rounded-xl border border-[#e4e5eb] bg-white p-3 shadow-xl">{jobTableColumns.map(([id, label]) => <label key={id} className="flex min-h-8 items-center gap-2 text-xs text-[#29213d]"><input type="checkbox" checked={!hiddenJobColumns.has(id)} onChange={(event) => setHiddenJobColumns((previous) => { const next = new Set(previous); if (event.target.checked) next.delete(id); else next.add(id); return next; })} className="accent-[#613ae5]" />{label}</label>)}</div> : null}</div>
+              <div className="relative"><Button type="button" variant="secondary" size="icon" aria-label="Table settings" aria-expanded={tableSettingsOpen} onClick={() => { setTableSettingsOpen((value) => !value); setColumnMenuOpen(false); }}><Settings2 className="h-4 w-4" /></Button>{tableSettingsOpen ? <div role="dialog" aria-label="Table settings" className="absolute right-0 top-11 z-30 min-w-48 rounded-xl border border-[#e4e5eb] bg-white p-3 shadow-xl"><label className="flex min-h-8 items-center gap-2 text-xs text-[#29213d]"><input type="checkbox" checked={compactRows} onChange={(event) => setCompactRows(event.target.checked)} className="accent-[#613ae5]" />Compact rows</label></div> : null}</div>
+            </> : null}
             <div className="inline-flex rounded-xl border border-[#dfe1e7] p-0.5" role="group" aria-label="Jobs view">
               <button type="button" aria-pressed={jobsView === "pipeline"} onClick={() => setJobsView("pipeline")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "pipeline" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}>▤ Pipeline</button>
               <button type="button" aria-pressed={jobsView === "table"} onClick={() => setJobsView("table")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "table" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}><Table2 className="h-4 w-4" />Table</button>
+            </div>
             </div>
           </div>
           {jobsView === "pipeline" ? (
@@ -295,6 +326,7 @@ function HiringContent() {
                               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-[#53525b]">
                                 <label className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#e1e2e8] bg-white px-2.5"><BriefcaseBusiness className="h-3.5 w-3.5" /><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-7 border-0 bg-transparent px-0 py-0 text-xs font-semibold focus-visible:ring-0"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open{!canOpenJob(job) ? " · missing details" : ""}</option><option value="closed">Closed</option></Select></label>
                                 <button type="button" onClick={() => handleToggleJobStatus(job)} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Eye className="h-3.5 w-3.5" />{job.status === "published" ? "Visible" : "Not visible"}</button>
+                                <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Users className="h-3.5 w-3.5" />{job.department}</button>
                                 <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><MapPin className="h-3.5 w-3.5" />{job.location}</button>
                                 <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><BriefcaseBusiness className="h-3.5 w-3.5" />{job.employmentType ?? "Full time"}</button>
                                 <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Users className="h-3.5 w-3.5" />{job.hiringTeam?.join(", ") || workflow?.name || "Hiring team"}</button>
@@ -342,32 +374,32 @@ function HiringContent() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Job</TableHead>
-                <TableHead>Requisition ID</TableHead>
-                <TableHead>Openings</TableHead>
-                <TableHead>Team / Department</TableHead>
-                <TableHead>Interview Plan</TableHead>
-                <TableHead>Employment Type</TableHead>
-                <TableHead>Location / Region</TableHead>
-                <TableHead>Hiring Team</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Visibility</TableHead>
+                {!hiddenJobColumns.has("job") ? <TableHead><button type="button" onClick={() => setTableSort((sort) => ({ field: "title", direction: sort.field === "title" && sort.direction === "asc" ? "desc" : "asc" }))} className="inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">Job <ArrowUpDown className="h-3.5 w-3.5" /></button></TableHead> : null}
+                {!hiddenJobColumns.has("requisition") ? <TableHead>Requisition ID</TableHead> : null}
+                {!hiddenJobColumns.has("openings") ? <TableHead><button type="button" onClick={() => setTableSort((sort) => ({ field: "openings", direction: sort.field === "openings" && sort.direction === "asc" ? "desc" : "asc" }))} className="inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">Openings <ArrowUpDown className="h-3.5 w-3.5" /></button></TableHead> : null}
+                {!hiddenJobColumns.has("department") ? <TableHead>Team / Department</TableHead> : null}
+                {!hiddenJobColumns.has("plan") ? <TableHead>Interview Plan</TableHead> : null}
+                {!hiddenJobColumns.has("employment") ? <TableHead>Employment Type</TableHead> : null}
+                {!hiddenJobColumns.has("location") ? <TableHead>Location / Region</TableHead> : null}
+                {!hiddenJobColumns.has("team") ? <TableHead>Hiring Team</TableHead> : null}
+                {!hiddenJobColumns.has("status") ? <TableHead><button type="button" onClick={() => setTableSort((sort) => ({ field: "status", direction: sort.field === "status" && sort.direction === "asc" ? "desc" : "asc" }))} className="inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">Status <ArrowUpDown className="h-3.5 w-3.5" /></button></TableHead> : null}
+                {!hiddenJobColumns.has("visibility") ? <TableHead>Visibility</TableHead> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredJobs.map((job) => {
+              {tableJobs.map((job) => {
                 return (
                   <TableRow key={job.id}>
-                    <TableCell><Link href={`/hiring/jobs/${job.id}`} className="font-semibold text-[#29213d] hover:text-[#613ae5] hover:underline">{job.title}</Link><p className="mt-0.5 text-xs text-[#625878]">{state.hiring.applications.filter((app) => app.job === job.id && app.outcome === "active").length} active candidates · <Link className="text-[#613ae5] hover:underline" href={`/hiring/jobs/${job.id}?tab=openings`}>Openings</Link></p></TableCell>
-                    <TableCell><Input aria-label={`${job.title} requisition ID`} defaultValue={job.requisitionId ?? ""} placeholder="Add ID" className="h-8 min-w-28" onBlur={(event) => updateJob(job, { requisitionId: event.target.value })} /></TableCell>
-                    <TableCell><Input aria-label={`${job.title} openings`} type="number" min="0" defaultValue={job.openings ?? 1} className="h-8 w-20" onBlur={(event) => updateJob(job, { openings: Math.max(0, Number(event.target.value)) })} /><Link href={`/hiring/jobs/${job.id}?tab=openings`} aria-label={`Open ${job.title} openings`} className="sr-only">View openings</Link></TableCell>
-                    <TableCell><Input aria-label={`${job.title} department`} defaultValue={job.department} className="h-8 min-w-32" onBlur={(event) => updateJob(job, { department: event.target.value })} /></TableCell>
-                    <TableCell><Select aria-label={`${job.title} interview plan`} value={job.workflow} onChange={(event) => { const workflow = state.hiring.workflows.find((item) => item.id === event.target.value); updateJob(job, workflow ? { workflow: workflow.id, stages: workflow.stages } : { workflow: event.target.value }); }} className="h-8 min-w-32">{state.hiring.workflows.map((workflow) => <option key={workflow.id} value={workflow.id}>{workflow.name}</option>)}</Select></TableCell>
-                    <TableCell><Select aria-label={`${job.title} employment type`} value={job.employmentType ?? "Full time"} onChange={(event) => updateJob(job, { employmentType: event.target.value })} className="h-8 min-w-28"><option>Full time</option><option>Part time</option><option>Contract</option><option>Temporary</option><option>Internship</option></Select></TableCell>
-                    <TableCell><Input aria-label={`${job.title} location`} defaultValue={job.location} className="h-8 min-w-36" onBlur={(event) => updateJob(job, { location: event.target.value })} /></TableCell>
-                    <TableCell><Input aria-label={`${job.title} hiring team`} defaultValue={(job.hiringTeam ?? []).join(", ")} placeholder="Add names" className="h-8 min-w-32" onBlur={(event) => updateJob(job, { hiringTeam: event.target.value.split(",").map((name) => name.trim()).filter(Boolean) })} /></TableCell>
-                    <TableCell><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-8 min-w-24"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open</option><option value="closed">Closed</option></Select></TableCell>
-                    <TableCell><Select aria-label={`${job.title} posting visibility`} value={job.status} onChange={(event) => { const nextStatus = event.target.value as Job["status"]; if (nextStatus === "published") { if (lifecycleStatus(job) !== "open") { notify("Open this job before publishing its posting."); return; } updateJob(job, { status: nextStatus }); } else updateJob(job, { status: nextStatus }); }} className="h-8 min-w-28"><option value="published">Visible</option><option value="unpublished">Not visible</option><option value="draft">Draft</option></Select></TableCell>
+                    {!hiddenJobColumns.has("job") ? <TableCell className={compactRows ? "py-1.5" : ""}><Link href={`/hiring/jobs/${job.id}`} className="font-semibold text-[#29213d] hover:text-[#613ae5] hover:underline">{job.title}</Link><p className="mt-0.5 text-xs text-[#625878]">{state.hiring.applications.filter((app) => app.job === job.id && app.outcome === "active").length} active candidates</p></TableCell> : null}
+                    {!hiddenJobColumns.has("requisition") ? <TableCell className={compactRows ? "py-1.5" : ""}><Input aria-label={`${job.title} requisition ID`} defaultValue={job.requisitionId ?? ""} placeholder="-" className="h-8 min-w-28" onBlur={(event) => updateJob(job, { requisitionId: event.target.value })} /></TableCell> : null}
+                    {!hiddenJobColumns.has("openings") ? <TableCell className={compactRows ? "py-1.5" : ""}><Link href={`/hiring/jobs/${job.id}?tab=openings`} aria-label={`Open ${job.title} openings`} className="inline-flex min-h-8 min-w-10 items-center rounded-md px-2 font-medium text-[#29213d] hover:bg-[#f4f0ff] hover:text-[#5147bd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">{job.openings ?? 0}</Link></TableCell> : null}
+                    {!hiddenJobColumns.has("department") ? <TableCell className={compactRows ? "py-1.5" : ""}><div className="grid gap-1"><Input aria-label={`${job.title} team`} defaultValue={job.team ?? job.department} className="h-8 min-w-32 font-medium" onBlur={(event) => updateJob(job, { team: event.target.value })} /><Input aria-label={`${job.title} department`} defaultValue={job.department} className="h-7 min-w-32 border-transparent px-1 text-xs text-[#625878]" onBlur={(event) => updateJob(job, { department: event.target.value })} /></div></TableCell> : null}
+                    {!hiddenJobColumns.has("plan") ? <TableCell className={compactRows ? "py-1.5" : ""}><Select aria-label={`${job.title} interview plan`} value={job.workflow} onChange={(event) => { const workflow = state.hiring.workflows.find((item) => item.id === event.target.value); updateJob(job, workflow ? { workflow: workflow.id, stages: workflow.stages } : { workflow: event.target.value }); }} className="h-8 min-w-32">{state.hiring.workflows.map((workflow) => <option key={workflow.id} value={workflow.id}>{workflow.name}</option>)}</Select></TableCell> : null}
+                    {!hiddenJobColumns.has("employment") ? <TableCell className={compactRows ? "py-1.5" : ""}><Select aria-label={`${job.title} employment type`} value={job.employmentType ?? "Full time"} onChange={(event) => updateJob(job, { employmentType: event.target.value })} className="h-8 min-w-28"><option>Full time</option><option>Part time</option><option>Contract</option><option>Temporary</option><option>Internship</option></Select></TableCell> : null}
+                    {!hiddenJobColumns.has("location") ? <TableCell className={compactRows ? "py-1.5" : ""}><Input aria-label={`${job.title} location`} defaultValue={job.location} className="h-8 min-w-36" onBlur={(event) => updateJob(job, { location: event.target.value })} /></TableCell> : null}
+                    {!hiddenJobColumns.has("team") ? <TableCell className={compactRows ? "py-1.5" : ""}><button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} aria-label={`Edit hiring team for ${job.title}`} title={(job.hiringTeam ?? []).join(", ")} className="flex min-h-8 items-center -space-x-2 rounded-md px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">{job.hiringTeam?.length ? job.hiringTeam.map((person) => <span key={person} title={person} className="grid h-7 w-7 place-items-center rounded-full border-2 border-white bg-[#efeaff] text-[9px] font-bold text-[#5147bd]">{person.split(" ").map((part) => part[0]).join("")}</span>) : <span className="text-xs text-[#777680]">Add team</span>}</button></TableCell> : null}
+                    {!hiddenJobColumns.has("status") ? <TableCell className={compactRows ? "py-1.5" : ""}><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-8 min-w-24"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open</option><option value="closed">Archived</option></Select></TableCell> : null}
+                    {!hiddenJobColumns.has("visibility") ? <TableCell className={compactRows ? "py-1.5" : ""}><Select aria-label={`${job.title} posting visibility`} value={job.status} onChange={(event) => { const nextStatus = event.target.value as Job["status"]; if (nextStatus === "published") { if (lifecycleStatus(job) !== "open") { notify("Open this job before publishing its posting."); return; } updateJob(job, { status: nextStatus }); } else updateJob(job, { status: nextStatus }); }} className="h-8 min-w-28"><option value="published">Visible</option><option value="unpublished">Not visible</option><option value="draft">Draft</option></Select></TableCell> : null}
                   </TableRow>
                 );
               })}
@@ -542,7 +574,7 @@ function HiringContent() {
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Projected hires</DialogTitle><DialogDescription>{forecastJob?.title} · Opening and hiring activity</DialogDescription></DialogHeader>
           <div className="grid gap-3 rounded-xl bg-[#f7f6fb] p-4 text-sm text-[#4a4160]">
-            <p className="flex justify-between"><span>Planned openings</span><strong>{forecastJob?.openings ?? 1}</strong></p>
+            <p className="flex justify-between"><span>Planned openings</span><strong>{forecastJob?.openings ?? 0}</strong></p>
             <p className="flex justify-between"><span>Active candidates</span><strong>{state.hiring.applications.filter((item) => item.job === forecastJob?.id && item.outcome === "active").length}</strong></p>
             <p className="border-t border-[#e7e1f7] pt-3 text-xs text-[#625878]">Projected hires are not available yet. This view summarizes opening capacity and current pipeline activity.</p>
           </div>
