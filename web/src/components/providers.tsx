@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import React, { createContext, useCallback, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 interface ToastContextValue {
   notify: (message: string) => void;
@@ -27,6 +27,18 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
   const [toast, setToast] = useState<string | null>(null);
   const [toastAction, setToastAction] = useState<{ label: string; run: () => void } | null>(null);
+
+  useEffect(() => {
+    const closeOutsideDetails = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      const clickedDetails = target?.closest("details");
+      document.querySelectorAll<HTMLDetailsElement>("details[open]").forEach((details) => {
+        if (details !== clickedDetails && !details.contains(target)) details.open = false;
+      });
+    };
+    document.addEventListener("pointerdown", closeOutsideDetails, true);
+    return () => document.removeEventListener("pointerdown", closeOutsideDetails, true);
+  }, []);
 
   const notify = useCallback((message: string) => {
     setToast(message);
