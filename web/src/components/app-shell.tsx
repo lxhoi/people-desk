@@ -170,7 +170,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-7">{children}</main>
+        <main className={`mx-auto w-full ${pathname === "/hiring" ? "max-w-none" : "max-w-6xl"} flex-1 px-6 py-7`}>{children}</main>
       </div>
     </div>
   );

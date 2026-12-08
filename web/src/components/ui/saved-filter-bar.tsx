@@ -85,6 +85,7 @@ export function SavedFilterBar({
   onUndoClear,
   canSeeShared = false,
   onViewChange,
+  compact = false,
 }: {
   scope: "jobs" | "candidates" | "leave" | string;
   fields: FilterField[];
@@ -93,6 +94,7 @@ export function SavedFilterBar({
   onUndoClear?: (previous: FilterClause[]) => void;
   canSeeShared?: boolean;
   onViewChange?: (viewId: string) => void;
+  compact?: boolean;
 }) {
   const { notify, notifyAction } = useToast();
   const [savedViews, setSavedViews] = useState<SavedView[]>(BUILT_IN_VIEWS[scope] ?? BUILT_IN_VIEWS.candidates);
@@ -225,8 +227,8 @@ export function SavedFilterBar({
   };
 
   return (
-    <section className="relative rounded-xl border border-[#e7e1f7] bg-white shadow-sm" aria-label="Saved filters">
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-[#e7e1f7] bg-[#f6f4fb] px-4">
+    <section className={cn("relative", compact ? "border-b border-[#e7e1f7] pb-2" : "rounded-xl border border-[#e7e1f7] bg-white shadow-sm")} aria-label="Saved filters">
+      <div className={cn("flex min-h-12 flex-wrap items-center justify-between gap-2", compact ? "bg-transparent px-0" : "rounded-t-xl border-b border-[#e7e1f7] bg-[#f6f4fb] px-4")}>
         <div className="flex min-w-0 flex-wrap items-center gap-1">
           <button type="button" aria-current={activeView === "new" ? "page" : undefined} onClick={() => { setActiveView("new"); onViewChange?.("new"); }} className={cn("inline-flex min-h-10 items-center gap-2 rounded-t-lg px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]", activeView === "new" ? "-mb-px border border-b-white border-[#e7e1f7] bg-white text-[#29213d]" : "text-[#625878] hover:bg-white/70 active:bg-[#efeafd]")}>
             <Filter className="h-4 w-4 text-[#613ae5]" /> New Filter
@@ -238,6 +240,7 @@ export function SavedFilterBar({
             </React.Fragment>
           ))}
           <button type="button" onClick={() => { setSaveName(""); setSaveOpen((value) => !value); }} className="ml-1 inline-flex min-h-9 items-center rounded-lg border border-[#dfd8f7] bg-white px-3 text-sm font-semibold text-[#613ae5] shadow-sm hover:bg-[#f4f0ff] active:bg-[#efeafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">+ Save as New</button>
+          {compact ? <div className="relative"><Button type="button" variant="secondary" size="sm" onClick={() => openEditor("new")} className="min-h-9"><Filter className="h-4 w-4" />+ Filter</Button>{editor === "new" ? <FilterEditor fields={fields} field={field} editField={editField} setEditField={setEditField} operators={operators} operator={editOperator} setOperator={setEditOperator} options={field?.options} optionLabels={field?.optionLabels} values={editValues} setValues={setEditValues} valueText={valueText} setValueText={setValueText} onApply={applyClause} onCancel={() => setEditor(null)} /> : null}</div> : null}
         </div>
         <div className="flex items-center gap-2 pr-1">
           <button type="button" role="switch" aria-checked={advanced} onClick={() => setAdvanced((value) => !value)} className="inline-flex min-h-9 items-center gap-2 rounded-md px-2 text-sm font-medium text-[#625878] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><span>Advanced</span><span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", advanced ? "bg-[#613ae5]" : "bg-[#e7e1f7]")}><span className={cn("absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform", advanced ? "translate-x-4" : "translate-x-0")} /></span></button>
@@ -246,7 +249,7 @@ export function SavedFilterBar({
       </div>
 
       {!collapsed ? <>
-        {advanced ? <div className="grid gap-3 p-3 sm:p-4" aria-label="Advanced filter conditions">
+        {advanced ? <div className={cn("grid gap-3", compact ? "pt-3" : "p-3 sm:p-4")} aria-label="Advanced filter conditions">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Select aria-label="Filter logic" value={clauses[0]?.join === "OR" ? "OR" : "AND"} onChange={(event) => onClausesChange(clauses.map((clause) => ({ ...clause, join: event.target.value as "AND" | "OR" })))} className="h-8 w-[150px] border-[#d8d8de] bg-[#f4f4f6] px-2.5 text-xs font-semibold"><option value="AND">All are true:</option><option value="OR">Any are true:</option></Select>
@@ -278,15 +281,15 @@ export function SavedFilterBar({
                 {editor === clause.id ? <FilterEditor fields={fields} field={field} editField={editField} setEditField={setEditField} operators={operators} operator={editOperator} setOperator={setEditOperator} options={field?.options} optionLabels={field?.optionLabels} values={editValues} setValues={setEditValues} valueText={valueText} setValueText={setValueText} onApply={applyClause} onCancel={() => setEditor(null)} /> : null}
               </div>;
             })}
-            <Button type="button" variant="ghost" onClick={() => openEditor("new")} className="h-8 w-fit px-3 text-xs font-semibold text-[#5147bd]">+ Add Field to Match</Button>
+            {!compact ? <Button type="button" variant="ghost" onClick={() => openEditor("new")} className="h-8 w-fit px-3 text-xs font-semibold text-[#5147bd]">+ Add Field to Match</Button> : null}
           </div>
           {isDirty ? <div className="flex justify-end gap-2 border-t border-[#e7e1f7] pt-3">{activeSavedView?.owner !== "system" ? <Button type="button" variant="secondary" size="sm" onClick={saveChanges}>Save changes</Button> : null}<Button type="button" variant="ghost" size="sm" onClick={() => activeSavedView && chooseView(activeSavedView)}>Discard</Button></div> : null}
           {editor === "new" ? <FilterEditor fields={fields} field={field} editField={editField} setEditField={setEditField} operators={operators} operator={editOperator} setOperator={setEditOperator} options={field?.options} optionLabels={field?.optionLabels} values={editValues} setValues={setEditValues} valueText={valueText} setValueText={setValueText} onApply={applyClause} onCancel={() => setEditor(null)} /> : null}
-        </div> : <div className="flex min-h-[68px] flex-wrap items-center gap-2 p-4">
-          <div className="relative">
+        </div> : <div className={cn("flex flex-wrap items-center gap-2", compact ? "pt-2" : "min-h-[68px] p-4")}>
+          {!compact ? <div className="relative">
             <Button type="button" onClick={() => openEditor("new")} className="min-h-9 rounded-lg bg-[#613ae5] px-3.5 text-sm text-white hover:bg-[#512ed0] active:bg-[#512ed0] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#613ae5]"><Filter className="h-4 w-4" />{advanced ? "+ Add Field to Match" : "+ Filter"}</Button>
             {editor === "new" ? <FilterEditor fields={fields} field={field} editField={editField} setEditField={setEditField} operators={operators} operator={editOperator} setOperator={setEditOperator} options={field?.options} optionLabels={field?.optionLabels} values={editValues} setValues={setEditValues} valueText={valueText} setValueText={setValueText} onApply={applyClause} onCancel={() => setEditor(null)} /> : null}
-          </div>
+          </div> : null}
           {clauses.map((clause, clauseIndex) => {
             const clauseField = fields.find((item) => item.id === clause.field);
             const Icon = FIELD_ICONS[clause.field] ?? Filter;
