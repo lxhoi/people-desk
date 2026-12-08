@@ -286,9 +286,9 @@ function HiringContent() {
               <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-10 rounded-xl border-[#dfe1e7] pl-10" />
             </label>
             <div className="relative ml-auto flex items-center gap-2">
-            <div className="inline-flex rounded-xl border border-[#dfe1e7] p-0.5" role="group" aria-label="Jobs view">
-              <button type="button" aria-pressed={jobsView === "pipeline"} onClick={() => setJobsView("pipeline")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "pipeline" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}>▤ Pipeline</button>
-              <button type="button" aria-pressed={jobsView === "list"} onClick={() => setJobsView("list")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "list" ? "bg-[#f0efff] text-[#5147bd]" : "text-[#5f5e68]"}`}><List className="h-4 w-4" />List</button>
+            <div className="inline-flex rounded-xl border border-[#898795] p-0.5" role="group" aria-label="Jobs view">
+              <button type="button" aria-pressed={jobsView === "pipeline"} onClick={() => setJobsView("pipeline")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "pipeline" ? "bg-[#5147bd] text-white hover:bg-[#453aa8]" : "text-[#5f5e68] hover:bg-[#f0efff]"}`}>▤ Pipeline</button>
+              <button type="button" aria-pressed={jobsView === "list"} onClick={() => setJobsView("list")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "list" ? "bg-[#5147bd] text-white hover:bg-[#453aa8]" : "text-[#5f5e68] hover:bg-[#f0efff]"}`}><List className="h-4 w-4" />List</button>
             </div>
             </div>
           </div>
