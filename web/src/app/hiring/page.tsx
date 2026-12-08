@@ -4,7 +4,6 @@ import {
   BriefcaseBusiness,
   Clock3,
   Eye,
-  List,
   MapPin,
   MoreVertical,
   Search,
@@ -79,7 +78,6 @@ function HiringContent() {
   const [jobSearch, setJobSearch] = useState("");
   const [jobFilters, setJobFilters] = useState<FilterClause[]>([]);
   const [activeSavedFilter, setActiveSavedFilter] = useState("new");
-  const [jobsView, setJobsView] = useState<"pipeline" | "list">("pipeline");
   const [forecastJob, setForecastJob] = useState<Job | null>(null);
   const [collapsedDepartments, setCollapsedDepartments] = useState<Set<string>>(new Set());
 
@@ -285,14 +283,7 @@ function HiringContent() {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777782]" />
               <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-10 rounded-xl border-[#dfe1e7] pl-10" />
             </label>
-            <div className="relative ml-auto flex items-center gap-2">
-            <div className="inline-flex rounded-xl border border-[#898795] p-0.5" role="group" aria-label="Jobs view">
-              <button type="button" aria-pressed={jobsView === "pipeline"} onClick={() => setJobsView("pipeline")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "pipeline" ? "bg-[#5147bd] text-white hover:bg-[#453aa8]" : "text-[#5f5e68] hover:bg-[#f0efff]"}`}>▤ Pipeline</button>
-              <button type="button" aria-pressed={jobsView === "list"} onClick={() => setJobsView("list")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${jobsView === "list" ? "bg-[#5147bd] text-white hover:bg-[#453aa8]" : "text-[#5f5e68] hover:bg-[#f0efff]"}`}><List className="h-4 w-4" />List</button>
-            </div>
-            </div>
           </div>
-          {jobsView === "pipeline" ? (
             <div className="grid gap-5 py-4">
               {Object.entries(jobsByDepartment).map(([department, jobs]) => (
                 <section key={department}>
@@ -356,77 +347,6 @@ function HiringContent() {
               ))}
               {!filteredJobs.length ? <div className="rounded-xl border border-dashed border-[#d9dae1] bg-white p-10 text-center"><p className="text-sm text-[#625878]">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
             </div>
-          ) : (
-            <div className="grid gap-3 py-4">
-              {filteredJobs.map((job) => {
-                const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
-                const applications = state.hiring.applications.filter((item) => item.job === job.id);
-                const activeCandidates = applications.filter((item) => item.outcome === "active").length;
-                const status = lifecycleStatus(job);
-                const teamLabel = job.team && job.team !== job.department ? `${job.team} · ${job.department}` : job.department;
-                return (
-                  <article key={job.id} className="rounded-xl border border-[#e1e2e8] bg-white px-4 py-4 transition-colors hover:border-[#d5d0e6] sm:px-5">
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link href={`/hiring/jobs/${job.id}`} className="text-base font-bold tracking-tight text-[#29213d] hover:text-[#5147bd] hover:underline">{job.title}</Link>
-                          <span className={`text-xs font-semibold ${status === "open" ? "text-[#267347]" : status === "closed" ? "text-[#625878]" : "text-[#5147bd]"}`}>{status === "open" ? "Open" : status === "closed" ? "Closed" : "Draft"}</span>
-                          <span aria-hidden="true" className="text-xs text-[#9a97a5]">·</span>
-                          <span className={`text-xs font-medium ${job.status === "published" ? "text-[#267347]" : "text-[#625878]"}`}>{job.status === "published" ? "Visible" : job.status === "draft" ? "Draft posting" : "Not visible"}</span>
-                        </div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#625878]">
-                          <span>{teamLabel}</span><span aria-hidden="true">·</span><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{job.location}</span><span aria-hidden="true">·</span><span>{job.employmentType ?? "Full time"}</span>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 md:justify-end">
-                        <Link href={`/hiring/jobs/${job.id}?tab=openings`} className="min-w-20 rounded-md px-1 py-1 text-left hover:bg-[#f4f0ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">
-                          <span className="block text-xs text-[#777680]">Openings</span><strong className="mt-0.5 block text-base font-semibold text-[#29213d]">{job.openings ?? 0}</strong>
-                        </Link>
-                        <Link href={`/hiring/pipeline?job=${job.id}`} className="min-w-28 rounded-md px-1 py-1 text-left hover:bg-[#f4f0ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">
-                          <span className="block text-xs text-[#777680]">Active candidates</span><strong className="mt-0.5 block text-base font-semibold text-[#29213d]">{activeCandidates}</strong>
-                        </Link>
-                        <Link href={`/hiring/jobs/${job.id}#top-fits`} className="text-sm font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">Top fits</Link>
-                        <Button type="button" variant="secondary" size="sm" onClick={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild><Button variant="secondary" size="icon" aria-label={`More actions for ${job.title}`}><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                          <DropdownMenuContent>
-                            <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => handleToggleJobStatus(job)}>{job.status === "published" ? "Unpublish" : "Publish"}</DropdownMenuItem>
-                            <DropdownMenuItem destructive onSelect={() => setConfirmDeleteJobs([job])}>Delete</DropdownMenuItem>
-                            <DropdownMenuItem asChild><Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate pipeline</Link></DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 overflow-x-auto border-t border-[#e1e2e8] pt-2">
-                      <div className="grid" style={{ gridTemplateColumns: `repeat(${maxStageColumns}, minmax(132px, 1fr))` }}>
-                        {(workflow?.stages ?? job.stages).map((stage, index) => {
-                          const count = applications.filter((item) => item.outcome === "active" && item.stage === index).length;
-                          return (
-                            <Link key={stage.id} href={`/hiring/pipeline?job=${job.id}&stage=${index}`} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-3 py-2 text-center hover:bg-[#f6f4fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${index ? "border-l border-[#e1e2e8]" : ""}`}>
-                              <strong className="text-base font-semibold leading-none text-[#45444d]">{count}</strong><span className="max-w-full truncate text-xs text-[#777680]">{stage.name}</span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <details className="group mt-1">
-                      <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-[#625878] hover:text-[#5147bd] focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">More job details<span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></summary>
-                      <div className="mt-2 grid gap-2 rounded-lg bg-[#f8f7fb] p-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
-                        <p><span className="block text-[#777680]">Requisition ID</span><span className="mt-0.5 block font-medium text-[#29213d]">{job.requisitionId || "—"}</span></p>
-                        <p><span className="block text-[#777680]">Interview plan</span><span className="mt-0.5 block font-medium text-[#29213d]">{workflow?.name ?? "—"}</span></p>
-                        <p><span className="block text-[#777680]">Hiring team</span><span className="mt-0.5 block font-medium text-[#29213d]">{job.hiringTeam?.join(", ") || "—"}</span></p>
-                        <p><span className="block text-[#777680]">Applicants</span><span className="mt-0.5 block font-medium text-[#29213d]">{applications.length}</span></p>
-                      </div>
-                    </details>
-                  </article>
-                );
-              })}
-              {!filteredJobs.length ? <div className="p-10 text-center"><p className="text-sm text-[#625878]">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
-            </div>
-          )}
           </section>
         </div>
       ) : null}
