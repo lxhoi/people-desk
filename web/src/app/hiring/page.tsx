@@ -218,6 +218,13 @@ function HiringContent() {
     (groups[job.department] ??= []).push(job);
     return groups;
   }, {});
+  const maxStageColumns = Math.max(
+    1,
+    ...state.hiring.jobs.map((job) => {
+      const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
+      return (workflow?.stages ?? job.stages).length;
+    }),
+  );
   return (
     <div className="grid gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -272,8 +279,8 @@ function HiringContent() {
       {activeTab === "jobs" ? (
         <div className="grid gap-4">
           <SavedFilterBar scope="jobs" fields={JOB_FILTER_FIELDS} clauses={jobFilters} onClausesChange={setJobFilters} onUndoClear={setJobFilters} canSeeShared={state.role === "admin"} onViewChange={setActiveSavedFilter} compact />
-      <section className="overflow-hidden rounded-2xl border border-[#e4e5eb] bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <section>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e5eb] py-3">
             <label className="relative block w-full max-w-sm">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777782]" />
               <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-10 rounded-xl border-[#dfe1e7] pl-10" />
@@ -286,7 +293,7 @@ function HiringContent() {
             </div>
           </div>
           {jobsView === "pipeline" ? (
-            <div className="grid gap-5 bg-[#f7f8fa] p-4 sm:p-5">
+            <div className="grid gap-5 py-4">
               {Object.entries(jobsByDepartment).map(([department, jobs]) => (
                 <section key={department}>
                   <button type="button" onClick={() => setCollapsedDepartments((previous) => { const next = new Set(previous); if (next.has(department)) next.delete(department); else next.add(department); return next; })} className="mb-3 inline-flex items-center gap-2 px-1 text-sm font-semibold text-[#6c6b75]">
@@ -297,7 +304,7 @@ function HiringContent() {
                       const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
                       const applications = state.hiring.applications.filter((item) => item.job === job.id);
                       return (
-                        <article key={job.id} className="overflow-hidden rounded-xl border border-[#e1e2e8] bg-white shadow-sm">
+                        <article key={job.id} className="overflow-hidden rounded-xl border border-[#e1e2e8] bg-white">
                           <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-5">
                             <div className="min-w-0 flex-1">
                               <Link href={`/hiring/jobs/${job.id}`} className="text-xl font-bold tracking-tight text-[#25242a] hover:text-[#5147bd]">{job.title}</Link>
@@ -330,14 +337,16 @@ function HiringContent() {
                               <span>Lead stages <strong className="float-right text-[#44434c]">{applications.filter((app) => app.outcome === "active" && app.stage === 0).length}</strong></span>
                               <span>Applicants <strong className="float-right text-[#44434c]">{applications.length}</strong></span>
                             </div>
-                            {(workflow?.stages ?? job.stages).map((stage, index) => {
-                              const count = applications.filter((app) => app.outcome === "active" && app.stage === index).length;
-                              const accent = ["#db5a5c", "#e7c944", "#54a477", "#8b7bea"][index % 4];
-                              return <Link key={stage.id} href={`/hiring/pipeline?job=${job.id}`} className="flex min-w-[130px] items-center gap-2 px-3 py-1.5 hover:bg-[#fafaff]">
-                                <span className="h-11 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
-                                <span className="min-w-0"><span className="block max-w-[150px] truncate text-xs text-[#777680]">{stage.name}</span><strong className="mt-0.5 block text-lg font-medium leading-none text-[#48474f]">{count}</strong></span>
-                              </Link>;
-                            })}
+                            <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${maxStageColumns}, minmax(130px, 1fr))` }}>
+                              {(workflow?.stages ?? job.stages).map((stage, index) => {
+                                const count = applications.filter((app) => app.outcome === "active" && app.stage === index).length;
+                                const accent = ["#db5a5c", "#e7c944", "#54a477", "#8b7bea"][index % 4];
+                                return <Link key={stage.id} href={`/hiring/pipeline?job=${job.id}`} className="flex min-w-0 items-center gap-2 px-3 py-1.5 hover:bg-[#fafaff]">
+                                  <span className="h-11 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
+                                  <span className="min-w-0"><span className="block truncate text-xs text-[#777680]">{stage.name}</span><strong className="mt-0.5 block text-lg font-medium leading-none text-[#48474f]">{count}</strong></span>
+                                </Link>;
+                              })}
+                            </div>
                           </div>
                         </article>
                       );
@@ -348,7 +357,7 @@ function HiringContent() {
               {!filteredJobs.length ? <div className="rounded-xl border border-dashed border-[#d9dae1] bg-white p-10 text-center"><p className="text-sm text-[#625878]">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
             </div>
           ) : (
-            <div className="grid gap-3 bg-[#f7f6fb] p-3 sm:p-4">
+            <div className="grid gap-3 py-4">
               {filteredJobs.map((job) => {
                 const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
                 const applications = state.hiring.applications.filter((item) => item.job === job.id);
@@ -356,7 +365,7 @@ function HiringContent() {
                 const status = lifecycleStatus(job);
                 const teamLabel = job.team && job.team !== job.department ? `${job.team} · ${job.department}` : job.department;
                 return (
-                  <article key={job.id} className="rounded-xl border border-[#e1e2e8] bg-white px-4 py-4 shadow-sm transition-colors hover:border-[#d5d0e6] sm:px-5">
+                  <article key={job.id} className="rounded-xl border border-[#e1e2e8] bg-white px-4 py-4 transition-colors hover:border-[#d5d0e6] sm:px-5">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -390,15 +399,17 @@ function HiringContent() {
                       </div>
                     </div>
 
-                    <div className="mt-3 flex overflow-x-auto border-t border-[#e1e2e8] pt-2">
-                      {(workflow?.stages ?? job.stages).map((stage, index) => {
-                        const count = applications.filter((item) => item.outcome === "active" && item.stage === index).length;
-                        return (
-                          <Link key={stage.id} href={`/hiring/pipeline?job=${job.id}&stage=${index}`} className={`flex min-w-[132px] flex-1 flex-col items-center justify-center gap-1 rounded-md px-3 py-2 text-center hover:bg-[#f6f4fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${index ? "border-l border-[#e1e2e8]" : ""}`}>
-                            <strong className="text-base font-semibold leading-none text-[#45444d]">{count}</strong><span className="max-w-full truncate text-xs text-[#777680]">{stage.name}</span>
-                          </Link>
-                        );
-                      })}
+                    <div className="mt-3 overflow-x-auto border-t border-[#e1e2e8] pt-2">
+                      <div className="grid" style={{ gridTemplateColumns: `repeat(${maxStageColumns}, minmax(132px, 1fr))` }}>
+                        {(workflow?.stages ?? job.stages).map((stage, index) => {
+                          const count = applications.filter((item) => item.outcome === "active" && item.stage === index).length;
+                          return (
+                            <Link key={stage.id} href={`/hiring/pipeline?job=${job.id}&stage=${index}`} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-3 py-2 text-center hover:bg-[#f6f4fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5] ${index ? "border-l border-[#e1e2e8]" : ""}`}>
+                              <strong className="text-base font-semibold leading-none text-[#45444d]">{count}</strong><span className="max-w-full truncate text-xs text-[#777680]">{stage.name}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     <details className="group mt-1">
