@@ -156,10 +156,10 @@ export default function JobDetailPage() {
           <div>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">{job.title}</h1>
             <p className="mt-1.5 text-sm text-[#625878]">
-              {job.department} · {job.location} · {lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} · Posting {JOB_STATUS_LABELS[job.status]}
+              {job.department} · {job.location}
             </p>
             <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="secondary" size="sm" className="mt-3">{lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} <span aria-hidden="true">⌄</span></Button></DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild><Button variant="secondary" size="sm" className="mt-3">Job status: {lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} <span aria-hidden="true">⌄</span></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="start">
                 <DropdownMenuItem disabled={lifecycleStatus === "open" || !canOpenJob} onSelect={() => changeLifecycleStatus("open")}>
                   <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-1 block max-w-60 text-xs font-normal text-[#777680]">Missing required job details: title, department, location, description or interview plan.</span> : null}</span>
@@ -193,14 +193,14 @@ export default function JobDetailPage() {
           </div>
         </header>
 
-        <nav aria-label="Job settings" className="flex flex-wrap gap-2 border-b border-[#e4e5eb]">
-          {([ ["settings", "Settings"], ["openings", "Openings"], ["interview-plan", "Interview Plan"], ["postings", "Job Postings"] ] as const).map(([tab, label]) => <Link key={tab} href={tab === "settings" ? `/hiring/jobs/${job.id}` : `/hiring/jobs/${job.id}?tab=${tab}`} aria-current={activeDetailTab === tab ? "page" : undefined} className={`rounded-t-lg px-4 py-2 text-sm font-semibold ${activeDetailTab === tab ? "border border-b-white border-[#e4e5eb] bg-white text-[#5147bd]" : "text-[#625878] hover:bg-[#f7f6fb]"}`}>{label}</Link>)}
+        <nav aria-label="Job details" className="flex flex-wrap gap-2 border-b border-[#e4e5eb]">
+          {([ ["settings", "Overview"], ["openings", "Positions"], ["interview-plan", "Interview Plan"], ["postings", "Job Postings"] ] as const).map(([tab, label]) => <Link key={tab} href={tab === "settings" ? `/hiring/jobs/${job.id}` : `/hiring/jobs/${job.id}?tab=${tab}`} aria-current={activeDetailTab === tab ? "page" : undefined} className={`rounded-t-lg px-4 py-2 text-sm font-semibold ${activeDetailTab === tab ? "border border-b-white border-[#e4e5eb] bg-white text-[#5147bd]" : "text-[#625878] hover:bg-[#f7f6fb]"}`}>{label}</Link>)}
         </nav>
 
         {activeDetailTab === "openings" ? <Card>
-          <CardHeader><div><CardTitle>Openings</CardTitle><p className="mt-1 text-sm text-[#625878]">Manage planned hiring capacity for this job.</p></div></CardHeader>
+          <CardHeader><div><CardTitle>Positions</CardTitle><p className="mt-1 text-sm text-[#625878]">Manage planned hiring capacity for this job.</p></div></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <label className="rounded-xl border border-[#e4e5eb] p-4"><span className="text-sm text-[#625878]">Planned openings</span><Input type="number" min="0" aria-label="Planned openings" defaultValue={job.openings ?? 0} className="mt-2 max-w-36" onBlur={(event) => changeOpeningCount(Number(event.target.value))} /></label>
+            <label className="rounded-xl border border-[#e4e5eb] p-4"><span className="text-sm text-[#625878]">Positions to fill</span><Input type="number" min="0" aria-label="Positions to fill" defaultValue={job.openings ?? 0} className="mt-2 max-w-36" onBlur={(event) => changeOpeningCount(Number(event.target.value))} /></label>
             <div className="rounded-xl border border-[#e4e5eb] p-4"><p className="text-sm text-[#625878]">Active candidates</p><p className="mt-1 text-2xl font-bold text-[#29213d]">{candidates.filter((candidate) => candidate.outcome === "active").length}</p></div>
             <p className="text-sm text-[#625878] sm:col-span-2">Projected hires are not available yet. Use active candidate activity alongside planned openings for now.</p>
           </CardContent>
