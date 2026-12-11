@@ -14,6 +14,8 @@ export function initials(name: string): string {
     .join("");
 }
 
+export const DAILY_TIME_TARGET_SECONDS = 8 * 3600;
+
 export function formatDurationHours(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   if (minutes === 0 && seconds > 0) return "<1m";

@@ -23,16 +23,16 @@ import {
 } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
-import { useAppMutation, useAppState } from "@/lib/queries";
+import { useAppMutation, useAppState, useIsHydrated } from "@/lib/queries";
 import { manualTimeEntrySchema } from "@/lib/schemas";
 import type { RecurrenceOption, Task, TimeEntry, TimesheetRow } from "@/lib/types";
 import {
+  DAILY_TIME_TARGET_SECONDS,
   formatDateDMY,
   formatDecimalHours,
   uid,
 } from "@/lib/utils";
 
-const TARGET_SECONDS = 8 * 3600;
 const DEFAULT_RECURRENCE_DAYS = 28;
 const CURRENT_USER = "linh";
 
@@ -184,11 +184,8 @@ function TimeTrackingContent() {
   );
 
   const requestedProject = searchParams.get("project");
-  const [selectedProject, setSelectedProject] = useState<string>(
-    requestedProject && assignedProjects.some((p) => p.id === requestedProject)
-      ? requestedProject
-      : assignedProjects[0]?.id ?? ""
-  );
+  const defaultProject = assignedProjects.find((project) => project.id === requestedProject) ??
+    assignedProjects[0];
   const [selectedDay, setSelectedDay] = useState<string>(today);
   const [period, setPeriod] = useState<"day" | "week" | "month">("day");
   const [calendarRange, setCalendarRange] = useState(() => ({
@@ -215,6 +212,7 @@ function TimeTrackingContent() {
     day: string;
   } | null>(null);
   const [startTimerDialogDay, setStartTimerDialogDay] = useState<string | null>(null);
+  const [startTimerProjectId, setStartTimerProjectId] = useState("");
   const [startTimerTaskId, setStartTimerTaskId] = useState("");
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
 
@@ -236,17 +234,6 @@ function TimeTrackingContent() {
     recurrenceInterval?: number;
     skipNonWorkingDays?: boolean;
   } | null>(null);
-
-  useEffect(() => {
-    if (
-      assignedProjects.length &&
-      (!selectedProject || !assignedProjects.some((p) => p.id === selectedProject))
-    ) {
-      setSelectedProject(assignedProjects[0].id);
-    } else if (!assignedProjects.length && selectedProject) {
-      setSelectedProject("");
-    }
-  }, [assignedProjects, selectedProject]);
 
   useEffect(() => {
     if (
@@ -339,21 +326,11 @@ function TimeTrackingContent() {
       Math.max(0, (nowTick - activeTimer.start - activeTimer.pausedMs) / 1000)
     : 0;
 
-  const projectTasks = useMemo(
-    () => state.tasks.filter((t) => !t.deleted && t.project === selectedProject),
-    [state.tasks, selectedProject]
-  );
-
-  const openProjectTasks = useMemo(
-    () => projectTasks.filter((t) => t.status === "open"),
-    [projectTasks]
-  );
-
-  const manualForm = useForm<z.input<typeof manualTimeEntrySchema>, any, z.output<typeof manualTimeEntrySchema>>({
+  const manualForm = useForm<z.input<typeof manualTimeEntrySchema>, unknown, z.output<typeof manualTimeEntrySchema>>({
     resolver: zodResolver(manualTimeEntrySchema),
     defaultValues: {
-      project: selectedProject,
-      task: openProjectTasks[0]?.id ?? projectTasks[0]?.id ?? "",
+      project: defaultProject?.id ?? "",
+      task: "",
       day: selectedDay,
       startTime: "09:00",
       endTime: "12:00",
@@ -372,22 +349,16 @@ function TimeTrackingContent() {
     startTime = "09:00",
     endTime = "12:00"
   ) => {
-    const preferredProject = project || selectedProject;
-    const targetProject = assignedProjects.some((p) => p.id === preferredProject)
-      ? preferredProject
-      : assignedProjects[0]?.id ?? "";
-    const choices = state.tasks.filter((item) => !item.deleted && item.project === targetProject);
-    const targetTask =
-      (task && choices.some((item) => item.id === task) ? task : "") ||
-      choices.find((item) => item.status === "open")?.id ||
-      choices[0]?.id ||
-      "";
+    const targetProject = assignedProjects.find((item) => item.id === project)?.id ??
+      defaultProject?.id ?? "";
+    const targetTask = state.tasks.find(
+      (item) => item.id === task && !item.deleted && item.project === targetProject
+    )?.id ?? "";
     if (!targetProject) {
       notify("Select an assigned project before logging time.");
       return;
     }
     setEditingEntryId(null);
-    setSelectedProject(targetProject);
     setSelectedDay(day);
     setManualRecurrenceDays([new Date(`${day}T12:00:00`).getDay()]);
     manualForm.reset({
@@ -406,7 +377,6 @@ function TimeTrackingContent() {
   };
 
   const openEditEntry = (entry: TimeEntry) => {
-    setSelectedProject(entry.project);
     setSelectedDay(entry.day);
     setEditingEntryId(entry.id);
     const defaultWeekday = new Date(`${entry.day}T12:00:00`).getDay();
@@ -430,36 +400,28 @@ function TimeTrackingContent() {
 
   const handleCopyPreviousDay = async (day: string, week: string) => {
     const previousDay = addLocalDays(day, -1);
-    const source = [
-      ...state.entries.filter((entry) => entry.person === CURRENT_USER && entry.day === previousDay),
-      ...state.timesheetRows.filter((row) => row.day === previousDay),
-    ];
-    const existing = new Set([
-      ...state.entries
-        .filter(
-          (entry) =>
-            entry.person === CURRENT_USER && entry.day >= week && entry.day <= addLocalDays(week, 6)
-        )
-        .map((entry) => `${entry.project}:${entry.task}`),
-      ...state.timesheetRows
-        .filter((row) => row.week === week)
-        .map((row) => `${row.project}:${row.task}`),
-    ]);
-    const additions = [...new Map(source.map((row) => [`${row.project}:${row.task}`, row])).entries()]
-      .filter(([key]) => !existing.has(key))
-      .map(([, row]) => ({ week, day, project: row.project, task: row.task }));
-    if (!additions.length) {
-      notify("No new project/task rows to copy from the previous day.");
-      return;
-    }
+    let copiedCount = 0;
     await mutation.mutateAsync((draft) => {
-      draft.timesheetRows.push(...additions);
+      const source = [
+        ...draft.entries.filter((entry) => entry.person === CURRENT_USER && entry.day === previousDay),
+        ...draft.timesheetRows.filter((row) => row.day === previousDay),
+      ];
+      const existing = new Set([
+        ...draft.entries.filter((entry) => entry.person === CURRENT_USER && entry.day === day),
+        ...draft.timesheetRows.filter((row) => row.day === day),
+      ].map((item) => `${item.project}:${item.task}`));
+
+      for (const item of source) {
+        const key = `${item.project}:${item.task}`;
+        if (existing.has(key)) continue;
+        draft.timesheetRows.push({ week, day, project: item.project, task: item.task });
+        existing.add(key);
+        copiedCount += 1;
+      }
     });
-    notify(
-      `Copied ${additions.length} project/task ${
-        additions.length === 1 ? "row" : "rows"
-      }. Add time separately.`
-    );
+    notify(copiedCount
+      ? `Copied ${copiedCount} ${copiedCount === 1 ? "task" : "tasks"}. Add time separately.`
+      : "No new tasks to copy from the previous day.");
   };
 
   const handleCopyPreviousWeek = async (week: string) => {
@@ -565,21 +527,26 @@ function TimeTrackingContent() {
     void handleToggleTimer(task, sourceKey);
   };
 
+  const openTimerTasks = state.tasks.filter((task) => !task.deleted && task.status === "open");
+  const startTimerTasks = openTimerTasks.filter((task) => task.project === startTimerProjectId);
+
   const startTimerForDay = (day: string) => {
-    const choices = state.tasks.filter(
-      (task) => !task.deleted && task.status === "open" && assignedProjects.some((p) => p.id === task.project)
+    const firstProject = assignedProjects.find(
+      (project) => openTimerTasks.some((task) => task.project === project.id)
     );
-    if (!choices.length) {
+    if (!firstProject) {
       notify("Create an open task in an assigned project before starting a timer.");
       return;
     }
-    setStartTimerTaskId(choices[0].id);
+    setStartTimerProjectId(firstProject.id);
+    setStartTimerTaskId("");
     setStartTimerDialogDay(day);
   };
 
   const confirmStartTimerForDay = async () => {
     if (!startTimerDialogDay) return;
-    const task = state.tasks.find((item) => item.id === startTimerTaskId && !item.deleted && item.status === "open");
+    const project = assignedProjects.find((item) => item.id === startTimerProjectId);
+    const task = project && startTimerTasks.find((item) => item.id === startTimerTaskId);
     if (!task) {
       notify("Choose an open task before starting the timer.");
       return;
@@ -903,6 +870,19 @@ function TimeTrackingContent() {
   };
 
   const validateAndSubmitEntry = async (values: z.infer<typeof manualTimeEntrySchema>) => {
+    const isExistingTask =
+      editedEntry?.project === values.project && editedEntry.task === values.task;
+    if (!isExistingTask && !assignedProjects.some((project) => project.id === values.project)) {
+      manualForm.setError("project", { message: "Select an assigned project" });
+      return;
+    }
+    if (!isExistingTask && !state.tasks.some(
+      (task) => !task.deleted && task.project === values.project && task.id === values.task
+    )) {
+      manualForm.setError("task", { message: "Select a task in this project" });
+      return;
+    }
+
     const source = "Manual" as const;
     const secs = secondsBetweenTimes(values.startTime, values.endTime);
     const existingDaySeconds = state.entries
@@ -915,7 +895,7 @@ function TimeTrackingContent() {
     const recurrenceInterval = recurrence !== "none" ? values.recurrenceInterval ?? 1 : undefined;
     const skipNonWorkingDays = recurrence !== "none" ? values.skipNonWorkingDays ?? false : undefined;
 
-    if (projectedTotal > TARGET_SECONDS) {
+    if (projectedTotal > DAILY_TIME_TARGET_SECONDS) {
       setManualOpen(false);
       setOver8Warning({
         source,
@@ -1049,6 +1029,15 @@ function TimeTrackingContent() {
 
   const watchedManualProject = manualForm.watch("project");
   const watchedManualTask = manualForm.watch("task");
+  const editedEntry = state.entries.find((entry) => entry.id === editingEntryId);
+  const manualTasks = state.tasks.filter(
+    (task) => !task.deleted && task.project === watchedManualProject
+  );
+  const previousProject = editedEntry && !assignedProjects.some((project) => project.id === editedEntry.project)
+    ? editedEntry.project : null;
+  const previousTask = editedEntry && editedEntry.project === watchedManualProject &&
+    !manualTasks.some((task) => task.id === editedEntry.task)
+    ? editedEntry.task : undefined;
   const watchedManualDay = manualForm.watch("day");
   const watchedManualRecurrence = (manualForm.watch("recurrence") || "none") as RecurrenceOption;
   const watchedRecurrenceInterval = Number(manualForm.watch("recurrenceInterval") ?? 1);
@@ -1434,75 +1423,56 @@ function TimeTrackingContent() {
               <DialogTitle>{editingEntryId ? "Edit time entry" : "Log time manually"}</DialogTitle>
               <DialogDescription>
                 {editingEntryId
-                  ? "Update task, corresponding project, notes, time spent, and recurring schedule."
-                  : "Confirm task, project, notes, time spent, and recurring schedule."}
+                  ? "Update the project, task, notes, time spent, and recurring schedule."
+                  : "Select a project and task, then enter the time spent."}
               </DialogDescription>
             </DialogHeader>
-            <Field label="Task" error={manualForm.formState.errors.task?.message}>
-              <Select
-                invalid={Boolean(manualForm.formState.errors.task)}
-                value={watchedManualTask || ""}
-                onChange={(event) => {
-                  const nextTaskId = event.target.value;
-                  manualForm.setValue("task", nextTaskId, { shouldValidate: true });
-                  const matchedTask = state.tasks.find((t) => !t.deleted && t.id === nextTaskId);
-                  if (matchedTask) {
-                    manualForm.setValue("project", matchedTask.project, { shouldValidate: true });
-                  }
-                }}
-              >
-                <option value="">Select a task...</option>
-                {assignedProjects.map((project) => {
-                  const tasksForProject = state.tasks.filter(
-                    (t) => !t.deleted && t.project === project.id
-                  );
-                  if (!tasksForProject.length) return null;
-                  return (
-                    <optgroup key={project.id} label={project.name}>
-                      {tasksForProject.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  );
-                })}
-              </Select>
-            </Field>
-            {!state.tasks.some(
-              (task) => !task.deleted && assignedProjects.some((project) => project.id === task.project)
-            ) ? (
-              <p className="-mt-2 rounded-lg bg-[#f5f2fc] px-3 py-2 text-xs text-[#625878]">
-                There are no tasks in your assigned projects yet. <Link className="font-semibold text-[#613ae5] underline" href="/projects">Create a task in Projects &amp; tasks</Link>, then return here to log time.
-              </p>
-            ) : null}
             <Field label="Project" error={manualForm.formState.errors.project?.message}>
               <Select
                 invalid={Boolean(manualForm.formState.errors.project)}
-                value={watchedManualProject || ""}
+                value={watchedManualProject}
                 onChange={(event) => {
-                  const nextProjectId = event.target.value;
-                  manualForm.setValue("project", nextProjectId, { shouldValidate: true });
-                  const currentTask = state.tasks.find(
-                    (t) => !t.deleted && t.id === watchedManualTask && t.project === nextProjectId
-                  );
-                  if (!currentTask) {
-                    const choices = state.tasks.filter(
-                      (t) => !t.deleted && t.project === nextProjectId
-                    );
-                    const nextTask =
-                      choices.find((t) => t.status === "open")?.id ?? choices[0]?.id ?? "";
-                    manualForm.setValue("task", nextTask, { shouldValidate: true });
-                  }
+                  manualForm.setValue("project", event.target.value, { shouldValidate: true });
+                  manualForm.setValue("task", "");
+                  manualForm.clearErrors("task");
                 }}
               >
-                {assignedProjects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
+                <option value="" disabled>Select a project</option>
+                {previousProject && (
+                  <option value={previousProject} disabled>
+                    {state.projects.find((project) => project.id === previousProject)?.name ?? previousProject} (unavailable)
                   </option>
+                )}
+                {assignedProjects.map((project) => (
+                  <option key={project.id} value={project.id}>{project.name}</option>
                 ))}
               </Select>
             </Field>
+            <Field label="Task" error={manualForm.formState.errors.task?.message}>
+              <Select
+                disabled={!watchedManualProject || (!manualTasks.length && !previousTask)}
+                invalid={Boolean(manualForm.formState.errors.task)}
+                value={watchedManualTask}
+                onChange={(event) => manualForm.setValue("task", event.target.value, { shouldValidate: true })}
+              >
+                <option value="" disabled>
+                  {watchedManualProject && !manualTasks.length ? "No tasks in this project" : "Select a task"}
+                </option>
+                {previousTask && (
+                  <option value={previousTask}>
+                    {state.tasks.find((task) => task.id === previousTask)?.name ?? previousTask} (unavailable)
+                  </option>
+                )}
+                {manualTasks.map((task) => (
+                  <option key={task.id} value={task.id}>{task.name}</option>
+                ))}
+              </Select>
+            </Field>
+            {watchedManualProject && !manualTasks.length && !previousTask && (
+              <p className="text-xs text-[#625878]">
+                Choose a different project or <Link className="font-semibold text-[#613ae5] underline" href="/projects">create a task in Projects &amp; tasks</Link>.
+              </p>
+            )}
             <Field label="Description / Notes" error={manualForm.formState.errors.notes?.message}>
               <Textarea
                 rows={2}
@@ -1727,7 +1697,7 @@ function TimeTrackingContent() {
               >
                 Cancel
               </Button>
-              <Button type="submit">{editingEntryId ? "Save changes" : "Submit entry"}</Button>
+              <Button type="submit" disabled={!manualTasks.length && !previousTask}>{editingEntryId ? "Save changes" : "Submit entry"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1903,21 +1873,39 @@ function TimeTrackingContent() {
           <DialogHeader>
             <DialogTitle>Start a timer</DialogTitle>
             <DialogDescription>
-              Choose an open task. A planned row will be added for {startTimerDialogDay ? formatDateDMY(startTimerDialogDay) : "this day"}; time is recorded when you stop the timer.
+              Select a project and an open task for {startTimerDialogDay ? formatDateDMY(startTimerDialogDay) : "this day"}. Time is recorded when you stop the timer.
             </DialogDescription>
           </DialogHeader>
+          <Field label="Project">
+            <Select
+              value={startTimerProjectId}
+              onChange={(event) => {
+                setStartTimerProjectId(event.target.value);
+                setStartTimerTaskId("");
+              }}
+            >
+              {assignedProjects.map((project) => (
+                <option key={project.id} value={project.id}>{project.name}</option>
+              ))}
+            </Select>
+          </Field>
           <Field label="Task">
-            <Select value={startTimerTaskId} onChange={(event) => setStartTimerTaskId(event.target.value)}>
-              {assignedProjects.map((project) => {
-                const options = state.tasks.filter((task) => !task.deleted && task.status === "open" && task.project === project.id);
-                if (!options.length) return null;
-                return <optgroup key={project.id} label={project.name}>{options.map((task) => <option key={task.id} value={task.id}>{task.name}</option>)}</optgroup>;
-              })}
+            <Select
+              value={startTimerTaskId}
+              disabled={!startTimerTasks.length}
+              onChange={(event) => setStartTimerTaskId(event.target.value)}
+            >
+              <option value="" disabled>
+                {startTimerTasks.length ? "Select a task" : "No open tasks in this project"}
+              </option>
+              {startTimerTasks.map((task) => (
+                <option key={task.id} value={task.id}>{task.name}</option>
+              ))}
             </Select>
           </Field>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setStartTimerDialogDay(null)}>Cancel</Button>
-            <Button onClick={() => void confirmStartTimerForDay()}>Start timer</Button>
+            <Button disabled={!startTimerTaskId} onClick={() => void confirmStartTimerForDay()}>Start timer</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -2042,10 +2030,13 @@ function TimeTrackingContent() {
 }
 
 export default function TimePage() {
+  const isHydrated = useIsHydrated();
+  const fallback = <PageLoadingSkeleton label="Loading time tracking..." />;
+
   return (
     <AppShell>
-      <Suspense fallback={<PageLoadingSkeleton label="Loading time tracking..." />}>
-        <TimeTrackingContent />
+      <Suspense fallback={fallback}>
+        {isHydrated ? <TimeTrackingContent /> : fallback}
       </Suspense>
     </AppShell>
   );

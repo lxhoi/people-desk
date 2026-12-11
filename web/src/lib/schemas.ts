@@ -62,6 +62,7 @@ export const projectSchema = z.object({
 export const taskSchema = z.object({
   project: z.string().trim().min(1, "Select a project"),
   name: z.string().trim().min(2, "Enter a task name"),
+  description: z.string().trim().optional(),
   type: z.enum(["task", "bug", "story"]),
   parent: z.string().optional(),
   priority: z.enum(["High", "Medium", "Low"]),

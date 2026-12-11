@@ -1,12 +1,20 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { createInitialState } from "./seed";
 import { loadLocalState, resetLocalState, saveLocalState } from "./store";
 import type { AppState } from "./types";
 
 export const APP_QUERY_KEY = ["peopledesk-app-state"] as const;
+
+const subscribeToHydration = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
+export function useIsHydrated() {
+  return useSyncExternalStore(subscribeToHydration, getClientSnapshot, getServerSnapshot);
+}
 
 let hasHydratedLocalState = false;
 

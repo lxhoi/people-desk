@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { Check, CornerDownRight, Download, Lock, MoreHorizontal, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -28,13 +29,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAppMutation, useAppState } from "@/lib/queries";
+import { useAppMutation, useAppState, useIsHydrated } from "@/lib/queries";
 import { projectSchema, taskSchema } from "@/lib/schemas";
 import { PEOPLE } from "@/lib/seed";
 import type { Project, Task } from "@/lib/types";
 import { formatDecimalHours, uid } from "@/lib/utils";
 
 const CURRENT_USER = "linh";
+
+type ProjectSettings = Pick<Project, "name" | "department" | "lead" | "description" | "health" | "phase"> & {
+  billable: boolean;
+  alertThreshold: number;
+};
 
 function todayKey() {
   const d = new Date();
@@ -76,13 +82,22 @@ function MultiSelectFilter({ label, options, value, onChange, className = "" }: 
 }
 
 function ProjectsContent() {
+  const searchParams = useSearchParams();
+  const linkedProjectId = searchParams.get("project");
+  const linkedTaskId = searchParams.get("task");
+  const focusLinkedTask = useCallback((node: HTMLParagraphElement | null) => {
+    if (!node) return;
+    requestAnimationFrame(() => {
+      if (!node.isConnected) return;
+      node.scrollIntoView({ block: "nearest" });
+      node.focus({ preventScroll: true });
+    });
+  }, []);
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
-  const [isMounted, setIsMounted] = useState(false);
+  const isHydrated = useIsHydrated();
   const [taskPermissionError, setTaskPermissionError] = useState<string | null>(null);
-
-  useEffect(() => setIsMounted(true), []);
 
   const projectDirectory = useMemo(
     () =>
@@ -98,49 +113,50 @@ function ProjectsContent() {
 
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const selectedProject =
-    activeProjects.find((p) => p.id === selectedProjectId) ?? null;
+    activeProjects.find((p) => p.id === (selectedProjectId ?? linkedProjectId)) ?? null;
   const [projectDetailTab, setProjectDetailTab] = useState<ProjectTab>("TASKS");
   const [taskStatusFilter, setTaskStatusFilter] = useState<"all" | "open" | "done">("all");
   const [taskSearch, setTaskSearch] = useState("");
-  const [noteDraft, setNoteDraft] = useState("");
-  const [settingsDraft, setSettingsDraft] = useState<{
-    name: string;
-    department: string;
-    lead: string;
-    description: string;
-    health: "On track" | "At risk" | "Needs review";
-    phase: string;
-    billable: boolean;
-    alertThreshold: number;
-  }>({
-    name: "",
-    department: "Engineering",
-    lead: "Hà Linh",
-    description: "",
-    health: "On track",
-    phase: "Build",
-    billable: true,
-    alertThreshold: 80,
-  });
+  const [noteChange, setNoteChange] = useState<string | null>(null);
+  const [settingsChanges, setSettingsChanges] = useState<Partial<ProjectSettings>>({});
+  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
+  const noteDraft = noteChange ?? selectedProject?.note ?? "";
+  const settingsDraft: ProjectSettings = {
+    name: selectedProject?.name ?? "",
+    department: selectedProject?.department ?? "Engineering",
+    lead: selectedProject?.lead ?? "Hà Linh",
+    description: selectedProject?.description ?? "",
+    health: selectedProject?.health ?? "On track",
+    phase: selectedProject?.phase ?? "Build",
+    billable: selectedProject?.billable ?? true,
+    alertThreshold: selectedProject?.alertThreshold ?? 80,
+    ...settingsChanges,
+  };
 
-  const openProjectDetail = (project: Project) => {
-    setSelectedProjectId(project.id);
+  const resetProjectDetail = () => {
     setProjectDetailTab("TASKS");
     setSelectedTaskIds(new Set());
     setTaskPermissionError(null);
     setTaskStatusFilter("all");
     setTaskSearch("");
-    setNoteDraft(project.note ?? "");
-    setSettingsDraft({
-      name: project.name,
-      department: project.department,
-      lead: project.lead,
-      description: project.description,
-      health: project.health,
-      phase: project.phase,
-      billable: project.billable ?? true,
-      alertThreshold: project.alertThreshold ?? 80,
-    });
+    setNoteChange(null);
+    setSettingsChanges({});
+  };
+
+  const openProjectDetail = (project: Project) => {
+    resetProjectDetail();
+    setSelectedProjectId(project.id);
+  };
+
+  const closeProjectDetail = () => {
+    resetProjectDetail();
+    setSelectedProjectId(null);
+    if (linkedProjectId) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("project");
+      url.searchParams.delete("task");
+      window.history.replaceState(null, "", url);
+    }
   };
 
   const today = useMemo(() => todayKey(), []);
@@ -152,7 +168,6 @@ function ProjectsContent() {
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [confirmDeleteTask, setConfirmDeleteTask] = useState<Task | null>(null);
-  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
   const [departmentFilter, setDepartmentFilter] = useState<string[]>([]);
   const [healthFilter, setHealthFilter] = useState<string[]>([]);
   const [billingFilter, setBillingFilter] = useState<string[]>([]);
@@ -201,6 +216,7 @@ function ProjectsContent() {
     taskForm.reset({
       project: task?.project ?? selectedProject.id,
       name: task?.name ?? "",
+      description: task?.description ?? "",
       type: task?.type ?? "task",
       parent: task?.parent ?? defaultParentId ?? "",
       priority: task?.priority ?? "Medium",
@@ -445,7 +461,7 @@ function ProjectsContent() {
     URL.revokeObjectURL(url);
   };
 
-  if (!isMounted) return <PageLoadingSkeleton label="Loading projects..." />;
+  if (!isHydrated) return <PageLoadingSkeleton label="Loading projects..." />;
 
   return (
     <>
@@ -541,12 +557,7 @@ function ProjectsContent() {
       {/* Big Floating Modal: Project Detail (6 Clockify-style Tabs) */}
       <Dialog
         open={Boolean(selectedProject)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedProjectId(null);
-            setSelectedTaskIds(new Set());
-          }
-        }}
+        onOpenChange={(open) => { if (!open) closeProjectDetail(); }}
       >
         <DialogContent className="w-[min(1080px,calc(100vw-32px))] max-h-[88vh] overflow-y-auto p-6">
           {selectedProject ? (() => {
@@ -717,10 +728,12 @@ function ProjectsContent() {
                         {visibleTasks.map(({ task, isSubtask }) => {
                           const canDeleteTask = task.owner === CURRENT_USER;
                           const canUpdateTask = canEditTask(task);
+                          const isLinkedTask =
+                            selectedProject.id === linkedProjectId && task.id === linkedTaskId;
                           return (
                           <TableRow
                             key={task.id}
-                            className={isSubtask ? "bg-[#faf8ff]" : ""}
+                            className={isLinkedTask ? "bg-[#efeaff]" : isSubtask ? "bg-[#faf8ff]" : ""}
                           >
                             <TableCell>
                               <input
@@ -786,7 +799,11 @@ function ProjectsContent() {
                                 ) : null}
                                 <div>
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    <p className={isSubtask ? "text-sm font-medium text-[#29213d]" : "font-semibold text-[#29213d]"}>
+                                    <p
+                                      ref={isLinkedTask ? focusLinkedTask : undefined}
+                                      tabIndex={isLinkedTask ? -1 : undefined}
+                                      className={isSubtask ? "text-sm font-medium text-[#29213d]" : "font-semibold text-[#29213d]"}
+                                    >
                                       {task.name}
                                     </p>
                                     {isSubtask ? (
@@ -796,6 +813,11 @@ function ProjectsContent() {
                                   <p className="text-xs text-[#625878]">
                                     {task.type} · {task.label}
                                   </p>
+                                  {isLinkedTask && (
+                                    <p className="mt-1 whitespace-pre-wrap text-xs text-[#625878]">
+                                      {task.description?.trim() || "No task description yet."}
+                                    </p>
+                                  )}
                                 </div>
                               </div>
                             </TableCell>
@@ -1114,7 +1136,7 @@ function ProjectsContent() {
                       rows={8}
                       placeholder="Write project notes, scope, links, or conventions..."
                       value={noteDraft}
-                      onChange={(e) => setNoteDraft(e.target.value)}
+                      onChange={(e) => setNoteChange(e.target.value)}
                     />
                     <div className="flex justify-end">
                       <Button
@@ -1158,14 +1180,14 @@ function ProjectsContent() {
                       <Field label="Project name">
                         <Input
                           value={settingsDraft.name}
-                          onChange={(e) => setSettingsDraft((s) => ({ ...s, name: e.target.value }))}
+                          onChange={(e) => setSettingsChanges((s) => ({ ...s, name: e.target.value }))}
                           required
                         />
                       </Field>
                       <Field label="Department">
                         <Input
                           value={settingsDraft.department}
-                          onChange={(e) => setSettingsDraft((s) => ({ ...s, department: e.target.value }))}
+                          onChange={(e) => setSettingsChanges((s) => ({ ...s, department: e.target.value }))}
                           required
                         />
                       </Field>
@@ -1174,7 +1196,7 @@ function ProjectsContent() {
                       <Field label="Lead">
                         <Input
                           value={settingsDraft.lead}
-                          onChange={(e) => setSettingsDraft((s) => ({ ...s, lead: e.target.value }))}
+                          onChange={(e) => setSettingsChanges((s) => ({ ...s, lead: e.target.value }))}
                           required
                         />
                       </Field>
@@ -1182,7 +1204,7 @@ function ProjectsContent() {
                         <Select
                           value={settingsDraft.health}
                           onChange={(e) =>
-                            setSettingsDraft((s) => ({
+                            setSettingsChanges((s) => ({
                               ...s,
                               health: e.target.value as "On track" | "At risk" | "Needs review",
                             }))
@@ -1196,7 +1218,7 @@ function ProjectsContent() {
                       <Field label="Phase">
                         <Input
                           value={settingsDraft.phase}
-                          onChange={(e) => setSettingsDraft((s) => ({ ...s, phase: e.target.value }))}
+                          onChange={(e) => setSettingsChanges((s) => ({ ...s, phase: e.target.value }))}
                           required
                         />
                       </Field>
@@ -1205,7 +1227,7 @@ function ProjectsContent() {
                       <Textarea
                         rows={3}
                         value={settingsDraft.description}
-                        onChange={(e) => setSettingsDraft((s) => ({ ...s, description: e.target.value }))}
+                        onChange={(e) => setSettingsChanges((s) => ({ ...s, description: e.target.value }))}
                       />
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -1213,7 +1235,7 @@ function ProjectsContent() {
                         <input
                           type="checkbox"
                           checked={settingsDraft.billable}
-                          onChange={(e) => setSettingsDraft((s) => ({ ...s, billable: e.target.checked }))}
+                          onChange={(e) => setSettingsChanges((s) => ({ ...s, billable: e.target.checked }))}
                           className="h-4 w-4 accent-[#613ae5]"
                         />
                         Billable by default
@@ -1225,7 +1247,7 @@ function ProjectsContent() {
                           max={200}
                           value={settingsDraft.alertThreshold}
                           onChange={(e) =>
-                            setSettingsDraft((s) => ({ ...s, alertThreshold: Number(e.target.value) || 80 }))
+                            setSettingsChanges((s) => ({ ...s, alertThreshold: Number(e.target.value) || 80 }))
                           }
                         />
                       </Field>
@@ -1237,7 +1259,7 @@ function ProjectsContent() {
                           variant="danger"
                           onClick={() => {
                             setConfirmDeleteProject(selectedProject);
-                            setSelectedProjectId(null);
+                            closeProjectDetail();
                           }}
                         >
                           Delete project
@@ -1369,6 +1391,9 @@ function ProjectsContent() {
             </DialogHeader>
             <Field label="Task name" error={taskForm.formState.errors.name?.message as string}>
               <Input invalid={Boolean(taskForm.formState.errors.name)} {...taskForm.register("name")} />
+            </Field>
+            <Field label="Description" error={taskForm.formState.errors.description?.message as string}>
+              <Textarea rows={3} {...taskForm.register("description")} />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Type">
