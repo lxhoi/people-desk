@@ -25,7 +25,17 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
 import { useAppMutation, useAppState, useIsHydrated } from "@/lib/queries";
 import { manualTimeEntrySchema } from "@/lib/schemas";
-import type { RecurrenceOption, Task, TimeEntry, TimesheetRow } from "@/lib/types";
+import {
+  addLocalDays,
+  COMPLETED_TASK_LOCK,
+  hasRunningTaskTimer,
+  isHistoricalTaskLocked,
+  localDayKey,
+  plannedRowKey,
+  RUNNING_TIMER_DELETE_LOCK,
+  weekStartKey,
+} from "@/lib/timesheet";
+import type { AppState, RecurrenceOption, Task, TimeEntry, TimesheetRow } from "@/lib/types";
 import {
   DAILY_TIME_TARGET_SECONDS,
   formatDateDMY,
@@ -36,22 +46,31 @@ import {
 const DEFAULT_RECURRENCE_DAYS = 28;
 const CURRENT_USER = "linh";
 
-function localDayKey(date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+class TimesheetActionError extends Error {}
+
+function assertDateEditable(state: AppState, item: Pick<TimeEntry, "day" | "task">) {
+  const status = state.tasks.find((task) => task.id === item.task)?.status;
+  if (isHistoricalTaskLocked(item.day, localDayKey(), status)) {
+    throw new TimesheetActionError(COMPLETED_TASK_LOCK);
+  }
 }
 
-function addLocalDays(day: string, amount: number): string {
-  const date = new Date(`${day}T12:00:00`);
-  date.setDate(date.getDate() + amount);
-  return localDayKey(date);
-}
+function movePlannedRow(draft: AppState, row: TimesheetRow, day: string, keepPlan = false) {
+  const sourceKey = plannedRowKey(row);
+  const nextRow = { ...row, day, week: weekStartKey(day) };
+  const nextKey = plannedRowKey(nextRow);
+  const matchingEntry = draft.entries.find((item) =>
+    item.person === CURRENT_USER && item.day === day &&
+    item.project === row.project && item.task === row.task
+  );
+  const duplicate = draft.timesheetRows.some((item) => item !== row && plannedRowKey(item) === nextKey);
 
-function weekStartKey(day: string): string {
-  const date = new Date(`${day}T12:00:00`);
-  return addLocalDays(day, -((date.getDay() + 6) % 7));
+  if (duplicate || (matchingEntry && !keepPlan)) draft.timesheetRows = draft.timesheetRows.filter((item) => item !== row);
+  else Object.assign(row, nextRow);
+
+  if (draft.activeTimer?.sourceKey === sourceKey) {
+    draft.activeTimer.sourceKey = matchingEntry ? `entry:${matchingEntry.id}` : nextKey;
+  }
 }
 
 function monthEndKey(day: string): string {
@@ -200,12 +219,8 @@ function TimeTrackingContent() {
   const [recurringWeekdays, setRecurringWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [manualRecurrenceDays, setManualRecurrenceDays] = useState<number[]>([]);
-  const [changeDateTarget, setChangeDateTarget] = useState<
-    { kind: "entry"; entry: TimeEntry } | { kind: "row"; row: TimesheetRow } | null
-  >(null);
-  const [changeDateValue, setChangeDateValue] = useState<string>(today);
-  const [deleteConfirmEntry, setDeleteConfirmEntry] = useState<TimeEntry | null>(null);
-  const [deleteConfirmRow, setDeleteConfirmRow] = useState<TimesheetRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TimeEntry | TimesheetRow | null>(null);
+  const [noOpenTaskDialog, setNoOpenTaskDialog] = useState(false);
   const [pastTimerPrompt, setPastTimerPrompt] = useState<{
     taskId: string;
     sourceKey: string;
@@ -225,7 +240,6 @@ function TimeTrackingContent() {
     startTime: string;
     endTime: string;
     seconds: number;
-    existingDaySeconds: number;
     projectedTotalSeconds: number;
     notes?: string;
     recurrence?: RecurrenceOption;
@@ -377,6 +391,12 @@ function TimeTrackingContent() {
   };
 
   const openEditEntry = (entry: TimeEntry) => {
+    try {
+      assertDateEditable(state, entry);
+    } catch {
+      notify(COMPLETED_TASK_LOCK);
+      return;
+    }
     setSelectedDay(entry.day);
     setEditingEntryId(entry.id);
     const defaultWeekday = new Date(`${entry.day}T12:00:00`).getDay();
@@ -396,6 +416,86 @@ function TimeTrackingContent() {
       skipNonWorkingDays: entry.skipNonWorkingDays ?? false,
     });
     setManualOpen(true);
+  };
+
+  const moveTimeEntry = async (
+    entry: TimeEntry,
+    day: string,
+    times?: Pick<TimeEntry, "startTime" | "endTime">,
+  ) => {
+    try {
+      let merged = false;
+      await mutation.mutateAsync((draft) => {
+        const target = draft.entries.find((item) => item.id === entry.id && item.person === CURRENT_USER);
+        if (!target) throw new TimesheetActionError("This time entry is no longer available.");
+        assertDateEditable(draft, target);
+        assertDateEditable(draft, { task: target.task, day });
+
+        const matchingEntry = draft.entries.find((item) =>
+          item.id !== target.id && item.person === CURRENT_USER && item.day === day &&
+          item.project === target.project && item.task === target.task
+        );
+        const plannedRow = times && day !== target.day ? draft.timesheetRows.find((row) =>
+          row.day === target.day && row.project === target.project && row.task === target.task
+        ) : undefined;
+
+        if (matchingEntry) {
+          mergeEntryDuration(matchingEntry, target.seconds, target);
+          draft.entries = draft.entries.filter((item) => item.id !== target.id);
+          if (draft.activeTimer?.sourceKey === `entry:${target.id}`) {
+            draft.activeTimer.sourceKey = `entry:${matchingEntry.id}`;
+          }
+          merged = true;
+        } else {
+          Object.assign(target, { day, ...times });
+        }
+
+        if (plannedRow) movePlannedRow(draft, plannedRow, day, true);
+      });
+      notify(merged ? `Merged into existing entry on ${formatDateDMY(day)}.` : `Moved to ${formatDateDMY(day)}.`);
+    } catch (error) {
+      notify(error instanceof TimesheetActionError ? error.message : "Could not move this time entry. Try again.");
+    }
+  };
+
+  const changePlannedRowDate = async (row: TimesheetRow, day: string) => {
+    try {
+      await mutation.mutateAsync((draft) => {
+        const target = draft.timesheetRows.find((item) => plannedRowKey(item) === plannedRowKey(row));
+        if (!target) throw new TimesheetActionError("This planned row is no longer available.");
+        assertDateEditable(draft, target);
+        assertDateEditable(draft, { task: target.task, day });
+        movePlannedRow(draft, target, day);
+      });
+      notify(`Moved to ${formatDateDMY(day)}.`);
+    } catch (error) {
+      notify(error instanceof TimesheetActionError ? error.message : "Could not move this planned row. Try again.");
+    }
+  };
+
+  const deleteTime = async () => {
+    if (!deleteTarget) return;
+    try {
+      const entry = "id" in deleteTarget ? deleteTarget : null;
+      const row = "week" in deleteTarget ? deleteTarget : null;
+      await mutation.mutateAsync((draft) => {
+        const target = entry
+          ? draft.entries.find((item) => item.id === entry.id && item.person === CURRENT_USER)
+          : row && draft.timesheetRows.find((item) => plannedRowKey(item) === plannedRowKey(row));
+        if (!target) throw new TimesheetActionError("This row is no longer available.");
+        assertDateEditable(draft, target);
+        if (hasRunningTaskTimer(draft.activeTimer, target)) {
+          throw new TimesheetActionError(RUNNING_TIMER_DELETE_LOCK);
+        }
+        if ("id" in target) draft.entries = draft.entries.filter((item) => item !== target);
+        else draft.timesheetRows = draft.timesheetRows.filter((item) => item !== target);
+      });
+      setDeleteTarget(null);
+      notify(entry ? "Time entry deleted." : "Planned row removed.");
+    } catch (error) {
+      if (error instanceof TimesheetActionError) setDeleteTarget(null);
+      notify(error instanceof TimesheetActionError ? error.message : "Could not delete this row. Try again.");
+    }
   };
 
   const handleCopyPreviousDay = async (day: string, week: string) => {
@@ -535,7 +635,7 @@ function TimeTrackingContent() {
       (project) => openTimerTasks.some((task) => task.project === project.id)
     );
     if (!firstProject) {
-      notify("Create an open task in an assigned project before starting a timer.");
+      setNoOpenTaskDialog(true);
       return;
     }
     setStartTimerProjectId(firstProject.id);
@@ -742,6 +842,9 @@ function TimeTrackingContent() {
       const existing = editingEntryId
         ? draft.entries.find((entry) => entry.id === editingEntryId)
         : null;
+      if (editingEntryId && !existing) throw new TimesheetActionError("This time entry is no longer available.");
+      if (existing) assertDateEditable(draft, existing);
+
       const sameTaskEntry = draft.entries.find(
         (entry) =>
           entry.id !== editingEntryId &&
@@ -750,6 +853,16 @@ function TimeTrackingContent() {
           entry.project === payload.project &&
           entry.task === payload.task
       );
+      const isPlanned = draft.timesheetRows.some((row) =>
+        row.day === payload.day && row.project === payload.project && row.task === payload.task
+      );
+      if (existing || sameTaskEntry || isPlanned) assertDateEditable(draft, payload);
+
+      if (existing && draft.activeTimer?.sourceKey === `entry:${existing.id}` &&
+        (existing.project !== payload.project || existing.task !== payload.task)) {
+        throw new TimesheetActionError("Stop the timer before changing the task on this entry.");
+      }
+
       if (existing && sameTaskEntry) {
         mergeEntryDuration(sameTaskEntry, payload.seconds, {
           notes: payload.notes,
@@ -852,8 +965,8 @@ function TimeTrackingContent() {
       }
       draft.pendingEntry = null;
       });
-    } catch {
-      notify("Could not save this time entry. Check browser storage and try again.");
+    } catch (error) {
+      notify(error instanceof TimesheetActionError ? error.message : "Could not save this time entry. Check browser storage and try again.");
       return;
     }
     setSelectedDay(payload.day);
@@ -905,7 +1018,6 @@ function TimeTrackingContent() {
         startTime: values.startTime,
         endTime: values.endTime,
         seconds: secs,
-        existingDaySeconds,
         projectedTotalSeconds: projectedTotal,
         notes: values.notes,
         recurrence,
@@ -1199,7 +1311,7 @@ function TimeTrackingContent() {
               entries={state.entries.filter((entry) => entry.person === CURRENT_USER)}
               rows={state.timesheetRows}
               projects={assignedProjects}
-              tasks={state.tasks.filter((task) => !task.deleted)}
+              tasks={state.tasks}
               activeTimer={activeTimer}
               activeElapsedLabel={activeElapsedLabel}
               onSelectDay={(day) => {
@@ -1210,63 +1322,17 @@ function TimeTrackingContent() {
               onAddRow={() => openManualFor("", "", selectedDay)}
               onOpenRecurring={() => setRecurringOpen(true)}
               onEditEntry={openEditEntry}
-              onChangeEntryDate={(entry) => {
-                setChangeDateTarget({ kind: "entry", entry });
-                setChangeDateValue(entry.day);
-              }}
-              onDeleteEntry={(entry) => setDeleteConfirmEntry(entry)}
-              onChangeRowDate={(row) => {
-                setChangeDateTarget({ kind: "row", row });
-                setChangeDateValue(row.day);
-              }}
-              onDeleteRow={(row) => setDeleteConfirmRow(row)}
+              onChangeEntryDate={moveTimeEntry}
+              onDeleteEntry={setDeleteTarget}
+              onChangeRowDate={changePlannedRowDate}
+              onDeleteRow={setDeleteTarget}
               onStartTimer={requestTimerAction}
               onStartTimerForDay={startTimerForDay}
               onCopyPreviousDay={handleCopyPreviousDay}
               onCopyPreviousWeek={handleCopyPreviousWeek}
-              onMoveEntry={(entry, day, startTime, endTime) => {
-                void mutation.mutateAsync((draft) => {
-                  const target = draft.entries.find((item) => item.id === entry.id);
-                  if (target) {
-                    const existingOnTargetDay = draft.entries.find(
-                      (item) =>
-                        item.id !== entry.id &&
-                        item.person === CURRENT_USER &&
-                        item.day === day &&
-                        item.project === target.project &&
-                        item.task === target.task
-                    );
-                    if (existingOnTargetDay) {
-                      mergeEntryDuration(existingOnTargetDay, target.seconds, {
-                        notes: target.notes,
-                        recurrence: target.recurrence,
-                        recurrenceDays: target.recurrenceDays,
-                        recurrenceUntil: target.recurrenceUntil,
-                        recurrenceInterval: target.recurrenceInterval,
-                        skipNonWorkingDays: target.skipNonWorkingDays,
-                      });
-                      draft.entries = draft.entries.filter((item) => item.id !== entry.id);
-                      if (draft.activeTimer?.sourceKey === `entry:${entry.id}`) {
-                        draft.activeTimer.sourceKey = `entry:${existingOnTargetDay.id}`;
-                      }
-                    } else {
-                      target.day = day;
-                      target.startTime = startTime;
-                      target.endTime = endTime;
-                    }
-                  }
-                  for (const row of draft.timesheetRows) {
-                    if (
-                      row.day === entry.day &&
-                      row.project === entry.project &&
-                      row.task === entry.task
-                    ) {
-                      row.day = day;
-                      row.week = weekStartKey(day);
-                    }
-                  }
-                });
-              }}
+              onMoveEntry={(entry, day, startTime, endTime) =>
+                void moveTimeEntry(entry, day, { startTime, endTime })
+              }
               onAddCalendarTime={(day, startTime, endTime) =>
                 openManualFor("", "", day, startTime, endTime)
               }
@@ -1709,19 +1775,11 @@ function TimeTrackingContent() {
           <DialogHeader>
             <DialogTitle>Over-8h daily total warning</DialogTitle>
             <DialogDescription>
-              Saving this entry ({formatDecimalHours(over8Warning?.seconds ?? 0)}) brings your total
-              on {over8Warning ? formatDateDMY(over8Warning.day) : ""} to{" "}
-              <strong>{formatDecimalHours(over8Warning?.projectedTotalSeconds ?? 0)}</strong> (over
-              8h). Is the duration accurate?
+              Saving this entry will bring your total on {over8Warning ? formatDateDMY(over8Warning.day) : ""} to{" "}
+              <strong>{formatDecimalHours(over8Warning?.projectedTotalSeconds ?? 0)}</strong>.
+              The daily target is 8 hours.
             </DialogDescription>
           </DialogHeader>
-          {over8Warning ? (
-            <div className="rounded-xl border border-[#efdca9] bg-[#fff8e9] px-4 py-3 text-xs font-semibold text-[#65491b]">
-              Existing today: {formatDecimalHours(over8Warning.existingDaySeconds)} + New entry:{" "}
-              {formatDecimalHours(over8Warning.seconds)} = Projected:{" "}
-              {formatDecimalHours(over8Warning.projectedTotalSeconds)} (Target 8.00h)
-            </div>
-          ) : null}
           <DialogFooter>
             <Button
               variant="secondary"
@@ -1740,131 +1798,24 @@ function TimeTrackingContent() {
         </DialogContent>
       </Dialog>
 
-      {/* Change Date Modal */}
-      <Dialog
-        open={Boolean(changeDateTarget)}
-        onOpenChange={(open) => {
-          if (!open) setChangeDateTarget(null);
-        }}
-      >
+      <Dialog open={noOpenTaskDialog} onOpenChange={setNoOpenTaskDialog}>
         <DialogContent>
-          <form
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (!changeDateTarget || !changeDateValue) return;
-              let mergedExisting = false;
-              await mutation.mutateAsync((draft) => {
-                if (changeDateTarget.kind === "entry") {
-                  const movedId = changeDateTarget.entry.id;
-                  const target = draft.entries.find((e) => e.id === movedId);
-                  if (target) {
-                    const existingOnTargetDay = draft.entries.find(
-                      (e) =>
-                        e.id !== movedId &&
-                        e.person === CURRENT_USER &&
-                        e.day === changeDateValue &&
-                        e.project === target.project &&
-                        e.task === target.task
-                    );
-                    if (existingOnTargetDay) {
-                      mergeEntryDuration(existingOnTargetDay, target.seconds, {
-                        notes: target.notes,
-                        recurrence: target.recurrence,
-                        recurrenceDays: target.recurrenceDays,
-                        recurrenceUntil: target.recurrenceUntil,
-                        recurrenceInterval: target.recurrenceInterval,
-                        skipNonWorkingDays: target.skipNonWorkingDays,
-                      });
-                      draft.entries = draft.entries.filter((e) => e.id !== movedId);
-                      if (draft.activeTimer?.sourceKey === `entry:${movedId}`) {
-                        draft.activeTimer.sourceKey = `entry:${existingOnTargetDay.id}`;
-                      }
-                      mergedExisting = true;
-                    } else {
-                      target.day = changeDateValue;
-                    }
-                  }
-                } else {
-                  const movedRow = changeDateTarget.row;
-                  const targetWeek = weekStartKey(changeDateValue);
-                  const duplicateRowExists =
-                    draft.timesheetRows.some(
-                      (r) =>
-                        r !== movedRow &&
-                        r.week === targetWeek &&
-                        r.day === changeDateValue &&
-                        r.project === movedRow.project &&
-                        r.task === movedRow.task
-                    ) ||
-                    draft.entries.some(
-                      (e) =>
-                        e.person === CURRENT_USER &&
-                        e.day === changeDateValue &&
-                        e.project === movedRow.project &&
-                        e.task === movedRow.task
-                    );
-                  if (duplicateRowExists) {
-                    draft.timesheetRows = draft.timesheetRows.filter(
-                      (r) =>
-                        !(
-                          r.week === movedRow.week &&
-                          r.day === movedRow.day &&
-                          r.project === movedRow.project &&
-                          r.task === movedRow.task
-                        )
-                    );
-                  } else {
-                    const target = draft.timesheetRows.find(
-                      (r) =>
-                        r.week === movedRow.week &&
-                        r.day === movedRow.day &&
-                        r.project === movedRow.project &&
-                        r.task === movedRow.task
-                    );
-                    if (target) {
-                      target.day = changeDateValue;
-                      target.week = targetWeek;
-                    }
-                  }
-                }
-              });
-              const movedDay = changeDateValue;
-              setChangeDateTarget(null);
-              notify(
-                mergedExisting
-                  ? `Merged into existing entry on ${formatDateDMY(movedDay)}.`
-                  : `Moved to ${formatDateDMY(movedDay)}.`
-              );
-            }}
-            className="grid gap-3.5"
-          >
-            <DialogHeader>
-              <DialogTitle>Change date</DialogTitle>
-              <DialogDescription>
-                Choose a new date for this{" "}
-                {changeDateTarget?.kind === "row" ? "planned row" : "time entry"}.
-              </DialogDescription>
-            </DialogHeader>
-            <Field label="New date">
-              <Input
-                aria-label="New date"
-                type="date"
-                required
-                value={changeDateValue}
-                onChange={(event) => setChangeDateValue(event.target.value)}
-              />
-            </Field>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setChangeDateTarget(null)}
-              >
-                Cancel
+          <DialogHeader>
+            <DialogTitle>No open tasks</DialogTitle>
+            <DialogDescription>
+              Create an open task in an assigned project to start a timer.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setNoOpenTaskDialog(false)}>Cancel</Button>
+            {defaultProject && (
+              <Button asChild>
+                <Link href={{ pathname: "/projects", query: { project: defaultProject.id, newTask: "1" } }}>
+                  Create task
+                </Link>
               </Button>
-              <Button type="submit">Move to date</Button>
-            </DialogFooter>
-          </form>
+            )}
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -1939,90 +1890,24 @@ function TimeTrackingContent() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Entry Confirmation Modal */}
-      <Dialog
-        open={Boolean(deleteConfirmEntry || deleteConfirmRow)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDeleteConfirmEntry(null);
-            setDeleteConfirmRow(null);
-          }
-        }}
-      >
+      <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {deleteConfirmEntry ? "Delete time entry?" : "Delete planned row?"}
-            </DialogTitle>
-            <DialogDescription>
-              {deleteConfirmEntry
-                ? `Remove ${
-                    state.tasks.find((t) => t.id === deleteConfirmEntry.task)?.name ??
-                    deleteConfirmEntry.task
-                  } (${deleteConfirmEntry.startTime}–${deleteConfirmEntry.endTime}) from ${formatDateDMY(
-                    deleteConfirmEntry.day
-                  )}?`
-                : deleteConfirmRow
-                ? `Remove ${
-                    state.tasks.find((t) => t.id === deleteConfirmRow.task)?.name ??
-                    deleteConfirmRow.task
-                  } from ${formatDateDMY(deleteConfirmRow.day)}?`
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                setDeleteConfirmEntry(null);
-                setDeleteConfirmRow(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              onClick={async () => {
-                if (deleteConfirmEntry) {
-                  const id = deleteConfirmEntry.id;
-                  const sourceKey = `entry:${id}`;
-                  await mutation.mutateAsync((draft) => {
-                    draft.entries = draft.entries.filter((e) => e.id !== id);
-                    if (draft.activeTimer?.sourceKey === sourceKey) {
-                      draft.activeTimer = null;
-                      draft.pendingEntry = null;
-                    }
-                  });
-                  setDeleteConfirmEntry(null);
-                  notify("Time entry deleted.");
-                } else if (deleteConfirmRow) {
-                  const row = deleteConfirmRow;
-                  const sourceKey = `row:${row.week}:${row.day}:${row.project}:${row.task}`;
-                  await mutation.mutateAsync((draft) => {
-                    draft.timesheetRows = draft.timesheetRows.filter(
-                      (r) =>
-                        !(
-                          r.week === row.week &&
-                          r.day === row.day &&
-                          r.project === row.project &&
-                          r.task === row.task
-                        )
-                    );
-                    if (draft.activeTimer?.sourceKey === sourceKey) {
-                      draft.activeTimer = null;
-                      draft.pendingEntry = null;
-                    }
-                  });
-                  setDeleteConfirmRow(null);
-                  notify("Planned row removed.");
-                }
-              }}
-            >
-              Delete
-            </Button>
-          </DialogFooter>
+          {deleteTarget && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{"id" in deleteTarget ? "Delete time entry?" : "Delete planned row?"}</DialogTitle>
+                <DialogDescription>
+                  Remove {state.tasks.find((task) => task.id === deleteTarget.task)?.name ?? deleteTarget.task}
+                  {"id" in deleteTarget ? ` (${deleteTarget.startTime}–${deleteTarget.endTime})` : ""}
+                  {" "}from {formatDateDMY(deleteTarget.day)}?
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+                <Button variant="danger" disabled={mutation.isPending} onClick={() => void deleteTime()}>Delete</Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </>

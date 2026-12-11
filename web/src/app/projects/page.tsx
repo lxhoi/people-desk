@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Check, CornerDownRight, Download, Lock, MoreHorizontal, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -81,10 +81,26 @@ function MultiSelectFilter({ label, options, value, onChange, className = "" }: 
   );
 }
 
+function taskFormValues(project: string, today: string, task?: Task, parent?: string): z.infer<typeof taskSchema> {
+  return {
+    project: task?.project ?? project,
+    name: task?.name ?? "",
+    description: task?.description ?? "",
+    type: task?.type ?? "task",
+    parent: task?.parent ?? parent ?? "",
+    priority: task?.priority ?? "Medium",
+    owner: task?.owner ?? CURRENT_USER,
+    due: task?.due ?? today,
+    estimate: task?.estimate ?? 4,
+    label: task?.label ?? "Delivery",
+  };
+}
+
 function ProjectsContent() {
   const searchParams = useSearchParams();
   const linkedProjectId = searchParams.get("project");
   const linkedTaskId = searchParams.get("task");
+  const createLinkedTask = searchParams.get("newTask") === "1";
   const focusLinkedTask = useCallback((node: HTMLParagraphElement | null) => {
     if (!node) return;
     requestAnimationFrame(() => {
@@ -155,6 +171,7 @@ function ProjectsContent() {
       const url = new URL(window.location.href);
       url.searchParams.delete("project");
       url.searchParams.delete("task");
+      url.searchParams.delete("newTask");
       window.history.replaceState(null, "", url);
     }
   };
@@ -194,6 +211,23 @@ function ProjectsContent() {
     resolver: zodResolver(taskSchema),
   });
 
+  const linkedTaskProject = createLinkedTask && selectedProject?.id === linkedProjectId
+    ? selectedProject.id
+    : null;
+  const resetTaskForm = taskForm.reset;
+  useEffect(() => {
+    if (linkedTaskProject) resetTaskForm(taskFormValues(linkedTaskProject, today));
+  }, [linkedTaskProject, resetTaskForm, today]);
+
+  const closeTaskModal = () => {
+    setTaskModalOpen(false);
+    if (createLinkedTask) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("newTask");
+      window.history.replaceState(null, "", url);
+    }
+  };
+
   const canManageProjects = state.role === "admin" || state.role === "manager";
   const canEditTask = (task: Task) => canManageProjects || task.owner === CURRENT_USER;
 
@@ -213,18 +247,7 @@ function ProjectsContent() {
   const openTaskModal = (task?: Task, defaultParentId?: string) => {
     if (!selectedProject) return;
     setEditingTask(task ?? null);
-    taskForm.reset({
-      project: task?.project ?? selectedProject.id,
-      name: task?.name ?? "",
-      description: task?.description ?? "",
-      type: task?.type ?? "task",
-      parent: task?.parent ?? defaultParentId ?? "",
-      priority: task?.priority ?? "Medium",
-      owner: task?.owner ?? "linh",
-      due: task?.due ?? today,
-      estimate: task?.estimate ?? 4,
-      label: task?.label ?? "Delivery",
-    });
+    taskForm.reset(taskFormValues(selectedProject.id, today, task, defaultParentId));
     setTaskModalOpen(true);
   };
 
@@ -285,7 +308,7 @@ function ProjectsContent() {
       }
     });
     notify(editingTask ? "Task updated." : "Task created.");
-    setTaskModalOpen(false);
+    closeTaskModal();
   };
 
   const toggleTaskDone = async (taskId: string) => {
@@ -556,7 +579,7 @@ function ProjectsContent() {
 
       {/* Big Floating Modal: Project Detail (6 Clockify-style Tabs) */}
       <Dialog
-        open={Boolean(selectedProject)}
+        open={Boolean(selectedProject) && !linkedTaskProject}
         onOpenChange={(open) => { if (!open) closeProjectDetail(); }}
       >
         <DialogContent className="w-[min(1080px,calc(100vw-32px))] max-h-[88vh] overflow-y-auto p-6">
@@ -1383,11 +1406,12 @@ function ProjectsContent() {
       </Dialog>
 
       {/* Task Modal */}
-      <Dialog open={taskModalOpen} onOpenChange={setTaskModalOpen}>
+      <Dialog open={taskModalOpen || Boolean(linkedTaskProject)} onOpenChange={(open) => !open && closeTaskModal()}>
         <DialogContent>
           <form onSubmit={taskForm.handleSubmit(handleSaveTask)} className="grid gap-3.5" noValidate>
             <DialogHeader>
               <DialogTitle>{editingTask ? "Edit task" : "New task / sub-task"}</DialogTitle>
+              {selectedProject && <DialogDescription>Project: {selectedProject.name}</DialogDescription>}
             </DialogHeader>
             <Field label="Task name" error={taskForm.formState.errors.name?.message as string}>
               <Input invalid={Boolean(taskForm.formState.errors.name)} {...taskForm.register("name")} />
@@ -1435,7 +1459,7 @@ function ProjectsContent() {
               </Field>
             </div>
             <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => setTaskModalOpen(false)}>
+              <Button type="button" variant="secondary" onClick={closeTaskModal}>
                 Cancel
               </Button>
               <Button type="submit">Save task</Button>

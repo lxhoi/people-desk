@@ -1,36 +1,27 @@
 "use client";
 
-import { Calendar, Info, MoreVertical, Pencil, Play, Repeat2, Square, Trash2, TriangleAlert } from "lucide-react";
+import { Info, Play, Repeat2, Square, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
+import { TimesheetRowActions } from "@/components/time/timesheet-row-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  addLocalDays,
+  COMPLETED_TASK_LOCK,
+  hasRunningTaskTimer,
+  isHistoricalTaskLocked,
+  localDayKey,
+  plannedRowKey,
+  RUNNING_TIMER_DELETE_LOCK,
+  weekStartKey,
+} from "@/lib/timesheet";
 import type { ActiveTimer, Project, Task, TimeEntry, TimesheetRow } from "@/lib/types";
 import { DAILY_TIME_TARGET_SECONDS, formatDateDMY, formatShortDateDM } from "@/lib/utils";
-
-const dayKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-    date.getDate()
-  ).padStart(2, "0")}`;
-
-const addDays = (day: string, amount: number) => {
-  const date = new Date(`${day}T12:00:00`);
-  date.setDate(date.getDate() + amount);
-  return dayKey(date);
-};
-
-const weekStart = (day: string) =>
-  addDays(day, -((new Date(`${day}T12:00:00`).getDay() + 6) % 7));
 
 const duration = (seconds: number) => {
   const minutes = Math.floor(seconds / 60);
@@ -47,6 +38,8 @@ const weekdayShort = (day: string) =>
 
 const weekdayLong = (day: string) =>
   new Intl.DateTimeFormat("en", { weekday: "long" }).format(new Date(`${day}T12:00:00`));
+
+const STOP_TIMER_STYLE = "border-[#a61b33] bg-[#b4233b] text-white hover:bg-[#901a2e]";
 
 const RECURRENCE_LABELS: Record<NonNullable<TimeEntry["recurrence"]>, string> = {
   none: "Doesn't repeat",
@@ -189,7 +182,7 @@ function TaskLink({
   fallback: string;
   className: string;
 }) {
-  if (!task || !project) return <span className={className}>{task?.name ?? fallback}</span>;
+  if (!task || task.deleted || !project) return <span className={className}>{task?.name ?? fallback}</span>;
 
   return (
     <Link
@@ -240,9 +233,9 @@ type Props = {
   onAddRow(): void;
   onOpenRecurring(): void;
   onEditEntry(entry: TimeEntry): void;
-  onChangeEntryDate(entry: TimeEntry): void;
+  onChangeEntryDate(entry: TimeEntry, day: string): void;
   onDeleteEntry(entry: TimeEntry): void;
-  onChangeRowDate(row: TimesheetRow): void;
+  onChangeRowDate(row: TimesheetRow, day: string): void;
   onDeleteRow(row: TimesheetRow): void;
   onStartTimer(task: string, sourceKey: string, day: string): void;
   onStartTimerForDay(day: string): void;
@@ -277,10 +270,10 @@ export function TimesheetView({
   onMoveEntry,
   onAddCalendarTime,
 }: Props) {
-  const today = dayKey(new Date());
-  const week = weekStart(selectedDay);
-  const weekEnd = addDays(week, 6);
-  const days = Array.from({ length: 7 }, (_, index) => addDays(week, index));
+  const today = localDayKey();
+  const week = weekStartKey(selectedDay);
+  const weekEnd = addLocalDays(week, 6);
+  const days = Array.from({ length: 7 }, (_, index) => addLocalDays(week, index));
   const weekEntries = entries.filter((entry) => entry.day >= week && entry.day <= weekEnd);
   const dayEntries = weekEntries.filter((entry) => entry.day === selectedDay);
   const dayRows = rows.filter((row) => row.day === selectedDay && row.week === week);
@@ -308,10 +301,15 @@ export function TimesheetView({
       safeMinutes % 60
     ).padStart(2, "0")}`;
   };
+  const editLock = (item: Pick<TimeEntry, "day" | "task">) =>
+    isHistoricalTaskLocked(item.day, today, taskMap.get(item.task)?.status) ? COMPLETED_TASK_LOCK : undefined;
+  const deleteLock = (item: Pick<TimeEntry, "day" | "project" | "task">) =>
+    editLock(item) ?? (hasRunningTaskTimer(activeTimer, item) ? RUNNING_TIMER_DELETE_LOCK : undefined);
+
   const handleCalendarDrop = (event: DragEvent<HTMLDivElement>, day: string) => {
     event.preventDefault();
     const entry = weekEntries.find((item) => item.id === event.dataTransfer.getData("text/plain"));
-    if (!entry) return;
+    if (!entry || editLock(entry)) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
     const startMinutes = Math.floor((ratio * 24 * 60) / 15) * 15;
@@ -372,11 +370,11 @@ export function TimesheetView({
     task: Task | undefined,
     timerIsActive: boolean
   ): string => {
-    if (!task) return "This task is no longer available.";
-    if (task.status !== "open") return "Completed tasks cannot be timed with the timer.";
     if (timerIsActive && activeTimer) {
       return `Timer started at ${timerStartedLabel(activeTimer)} · elapsed ${activeElapsedLabel}`;
     }
+    if (!task || task.deleted) return "This task is no longer available.";
+    if (task.status !== "open") return "Completed tasks cannot be timed with the timer.";
     if (activeTimer) {
       return `Start this task. The running timer for ${
         taskMap.get(activeTimer.task)?.name ?? activeTimer.task
@@ -391,7 +389,7 @@ export function TimesheetView({
     const sourceKey = `entry:${entry.id}`;
     const timerIsActive =
       activeTimer?.task === entry.task && activeTimer.sourceKey === sourceKey;
-    const activeTimerDay = activeTimer ? dayKey(new Date(activeTimer.start)) : "";
+    const activeTimerDay = activeTimer ? localDayKey(new Date(activeTimer.start)) : "";
     const isSameDayActive = timerIsActive && entry.day === activeTimerDay;
     const startLabel = timerIsActive ? "Stop" : "Start";
     const TimerIcon = timerIsActive ? Square : Play;
@@ -429,7 +427,8 @@ export function TimesheetView({
         <Button
           size="sm"
           variant={timerIsActive ? "danger" : "default"}
-          disabled={!timerIsActive && (!task || task.status !== "open")}
+          className={timerIsActive ? STOP_TIMER_STYLE : undefined}
+          disabled={!timerIsActive && (!task || task.deleted || task.status !== "open")}
           aria-label={`${startLabel} ${task?.name ?? "task"}`}
           title={timerTitle}
           onClick={() => (task || timerIsActive) && onStartTimer(entry.task, sourceKey, entry.day)}
@@ -437,31 +436,15 @@ export function TimesheetView({
           <TimerIcon className="h-3.5 w-3.5" />
           {startLabel}
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="icon"
-              variant="secondary"
-              aria-label={`More actions for ${task?.name ?? entry.task}`}
-            >
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => onEditEntry(entry)}>
-              <Pencil className="mr-2 h-3.5 w-3.5 text-[#625878]" />
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => onChangeEntryDate(entry)}>
-              <Calendar className="mr-2 h-3.5 w-3.5 text-[#625878]" />
-              Change date
-            </DropdownMenuItem>
-            <DropdownMenuItem destructive onSelect={() => onDeleteEntry(entry)}>
-              <Trash2 className="mr-2 h-3.5 w-3.5" />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <TimesheetRowActions
+          name={task?.name ?? entry.task}
+          day={entry.day}
+          editLock={editLock(entry)}
+          deleteLock={deleteLock(entry)}
+          onEdit={() => onEditEntry(entry)}
+          onChangeDate={(day) => onChangeEntryDate(entry, day)}
+          onDelete={() => onDeleteEntry(entry)}
+        />
       </div>
     );
   };
@@ -525,7 +508,7 @@ export function TimesheetView({
                   {missingRows.map((row) => {
                     const task = taskMap.get(row.task);
                     const project = projectMap.get(row.project);
-                    const sourceKey = `row:${week}:${row.day}:${row.project}:${row.task}`;
+                    const sourceKey = plannedRowKey(row);
                     const timerIsActive =
                       activeTimer?.task === row.task && activeTimer.sourceKey === sourceKey;
                     const timerTitle = timerButtonTitle(task, timerIsActive);
@@ -543,7 +526,8 @@ export function TimesheetView({
                         <Button
                           size="sm"
                           variant={timerIsActive ? "danger" : "default"}
-                          disabled={!timerIsActive && (!task || task.status !== "open")}
+                          className={timerIsActive ? STOP_TIMER_STYLE : undefined}
+                          disabled={!timerIsActive && (!task || task.deleted || task.status !== "open")}
                           aria-label={`${timerIsActive ? "Stop" : "Start"} ${task?.name ?? row.task}`}
                           title={timerTitle}
                           onClick={() => (task || timerIsActive) && onStartTimer(row.task, sourceKey, row.day)}
@@ -560,33 +544,15 @@ export function TimesheetView({
                             </>
                           )}
                         </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              size="icon"
-                              variant="secondary"
-                              aria-label={`More actions for ${task?.name ?? row.task}`}
-                            >
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onSelect={() => onAddTime(row.project, row.task, selectedDay)}
-                            >
-                              <Pencil className="mr-2 h-3.5 w-3.5 text-[#625878]" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onSelect={() => onChangeRowDate(row)}>
-                              <Calendar className="mr-2 h-3.5 w-3.5 text-[#625878]" />
-                              Change date
-                            </DropdownMenuItem>
-                            <DropdownMenuItem destructive onSelect={() => onDeleteRow(row)}>
-                              <Trash2 className="mr-2 h-3.5 w-3.5" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <TimesheetRowActions
+                          name={task?.name ?? row.task}
+                          day={row.day}
+                          editLock={editLock(row)}
+                          deleteLock={deleteLock(row)}
+                          onEdit={() => onAddTime(row.project, row.task, row.day)}
+                          onChangeDate={(day) => onChangeRowDate(row, day)}
+                          onDelete={() => onDeleteRow(row)}
+                        />
                       </div>
                     );
                   })}
@@ -683,6 +649,10 @@ export function TimesheetView({
                           const seconds = dayItem.reduce((sum, entry) => sum + entry.seconds, 0);
                           const isSelected = day === selectedDay;
                           const isToday = day === today;
+                          const hasRow = dayItem.length > 0 || rows.some(
+                            (row) => row.day === day && row.project === project && row.task === task,
+                          );
+                          const lock = hasRow ? editLock({ day, task }) : undefined;
                           return (
                             <td
                               key={day}
@@ -692,6 +662,8 @@ export function TimesheetView({
                             >
                               <button
                                 type="button"
+                                disabled={Boolean(lock)}
+                                title={lock}
                                 aria-label={`Log ${
                                   projectMap.get(project)?.name ?? project
                                 } ${taskInfo?.name ?? task} on ${day}, ${duration(seconds)}`}
@@ -702,8 +674,8 @@ export function TimesheetView({
                                 }
                                 className={
                                   seconds
-                                    ? "min-w-14 cursor-pointer rounded-md border border-[#dfd8f7] bg-[#efeaff] px-3 py-1.5 font-mono text-xs font-bold text-[#4c2cc7] hover:bg-[#e5dcff]"
-                                    : "min-w-14 cursor-pointer rounded-md border border-[#e7e1f7] bg-white px-3 py-1.5 font-mono text-xs text-[#8b81a3] hover:border-[#dfd8f7] hover:bg-[#faf8ff]"
+                                    ? "min-w-14 cursor-pointer rounded-md border border-[#dfd8f7] bg-[#efeaff] px-3 py-1.5 font-mono text-xs font-bold text-[#4c2cc7] enabled:hover:bg-[#e5dcff] disabled:cursor-default"
+                                    : "min-w-14 cursor-pointer rounded-md border border-[#e7e1f7] bg-white px-3 py-1.5 font-mono text-xs text-[#8b81a3] enabled:hover:border-[#dfd8f7] enabled:hover:bg-[#faf8ff] disabled:cursor-default"
                                 }
                               >
                                 {seconds ? duration(seconds) : "+"}
@@ -883,10 +855,12 @@ export function TimesheetView({
                         const height = (visibleMinutes / 60) * 48;
                         const task = taskMap.get(entry.task);
                         const project = projectMap.get(entry.project);
+                        const lock = editLock(entry);
                         return (
                           <div
                             key={entry.id}
-                            draggable
+                            draggable={!lock}
+                            onPointerDown={(event) => event.stopPropagation()}
                             onDragStart={(event) => {
                               event.dataTransfer.effectAllowed = "move";
                               event.dataTransfer.setData("text/plain", entry.id);
@@ -904,9 +878,10 @@ export function TimesheetView({
                             <button
                               type="button"
                               aria-label={`Edit time entry for ${task?.name ?? entry.task}`}
-                              title="Edit time entry"
+                              disabled={Boolean(lock)}
+                              title={lock ?? "Edit time entry"}
                               onClick={() => onEditEntry(entry)}
-                              className="absolute inset-0 cursor-pointer focus-visible:-outline-offset-2 focus-visible:outline-white"
+                              className="absolute inset-0 cursor-pointer disabled:cursor-default focus-visible:-outline-offset-2 focus-visible:outline-white"
                             />
                             <span className="pointer-events-none relative flex items-center justify-between gap-1 font-semibold">
                               <TaskLink
