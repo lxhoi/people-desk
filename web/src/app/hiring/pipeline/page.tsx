@@ -37,7 +37,6 @@ function PipelineContent() {
 
   const jobId = searchParams.get("job") || state.hiring.jobs[0]?.id || "";
   const candidateId = searchParams.get("candidate") || "";
-  const [stageFilter, setStageFilter] = useState(searchParams.get("stage") || "all");
   const [candidateFilters, setCandidateFilters] = useState<FilterClause[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [candidateSection, setCandidateSection] = useState<"profile" | "activity" | "inbox">("profile");
@@ -62,6 +61,22 @@ function PipelineContent() {
   }
 
   const job = state.hiring.jobs.find((j) => j.id === jobId) ?? state.hiring.jobs[0];
+  const requestedStage = searchParams.get("stage");
+  const stageFilter = requestedStage && job?.stages.some((_, index) => String(index) === requestedStage)
+    ? requestedStage : "all";
+
+  const pipelineUrl = (stage: string, candidate?: string) => {
+    const params = new URLSearchParams({ job: job?.id ?? "" });
+    if (stage !== "all") params.set("stage", stage);
+    if (candidate) params.set("candidate", candidate);
+    return `/hiring/pipeline?${params}`;
+  };
+
+  const selectStage = (stage: string) => {
+    setCandidateSection("profile");
+    router.replace(pipelineUrl(stage), { scroll: false });
+  };
+
   const jobCandidates = state.hiring.applications.filter((a) => a.job === job?.id);
   const candidates = jobCandidates.filter(
     (a) => (stageFilter === "all" || String(a.stage) === stageFilter) && matchesFilters(a, candidateFilters, CANDIDATE_FILTER_FIELDS)
@@ -139,8 +154,8 @@ function PipelineContent() {
 
       <section aria-label="Hiring stages" className="border-b border-[#e7e1f7]">
         <div className="flex gap-6 overflow-x-auto" role="tablist" aria-label="Filter candidates by stage">
-          <button type="button" role="tab" aria-selected={stageFilter === "all"} onClick={() => { setStageFilter("all"); setCandidateSection("profile"); }} className={`min-w-fit border-b-2 px-1 py-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#613ae5] ${stageFilter === "all" ? "border-[#613ae5] text-[#5147bd]" : "border-transparent text-[#625878] hover:text-[#29213d]"}`}><span className="block font-semibold">All candidates</span><span className="mt-0.5 block text-xs text-[#777087]">{jobCandidates.length} total</span></button>
-          {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => { setStageFilter(String(idx)); setCandidateSection("profile"); }} className={`min-w-fit border-b-2 px-1 py-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#613ae5] ${active ? "border-[#613ae5] text-[#5147bd]" : "border-transparent text-[#625878] hover:text-[#29213d]"}`}><span className="block font-semibold">{stage.name}</span><span className="mt-0.5 block text-xs text-[#777087]">{count} active</span></button>; })}
+          <button type="button" role="tab" aria-selected={stageFilter === "all"} onClick={() => selectStage("all")} className={`min-w-fit border-b-2 px-1 py-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#613ae5] ${stageFilter === "all" ? "border-[#613ae5] text-[#5147bd]" : "border-transparent text-[#625878] hover:text-[#29213d]"}`}><span className="block font-semibold">All candidates</span><span className="mt-0.5 block text-xs text-[#777087]">{jobCandidates.length} total</span></button>
+          {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => selectStage(String(idx))} className={`min-w-fit border-b-2 px-1 py-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#613ae5] ${active ? "border-[#613ae5] text-[#5147bd]" : "border-transparent text-[#625878] hover:text-[#29213d]"}`}><span className="block font-semibold">{stage.name}</span><span className="mt-0.5 block text-xs text-[#777087]">{count} active</span></button>; })}
         </div>
       </section>
 
@@ -151,10 +166,10 @@ function PipelineContent() {
             <span className="text-xs text-[#777087]">{candidates.length} shown</span>
           </div>
           <div className="max-h-[720px] overflow-y-auto">
-            {candidates.length ? candidates.map((item) => { const active = selected?.id === item.id; const outcomeClass = item.outcome === "hired" ? "text-[#267347]" : item.outcome === "rejected" ? "text-[#b4233b]" : "text-[#5147bd]"; return <button key={item.id} type="button" onClick={() => { setCandidateSection("profile"); router.push(`/hiring/pipeline?job=${job?.id}&candidate=${item.id}`); }} aria-current={active ? "true" : undefined} className={`flex w-full items-start gap-3 border-b border-[#f0edf5] px-4 py-3.5 text-left transition-colors ${active ? "bg-[#f6f2ff] shadow-[inset_3px_0_0_#613ae5]" : "hover:bg-[#faf9fc]"}`}>
+            {candidates.length ? candidates.map((item) => { const active = selected?.id === item.id; const outcomeClass = item.outcome === "hired" ? "text-[#267347]" : item.outcome === "rejected" ? "text-[#b4233b]" : "text-[#5147bd]"; return <button key={item.id} type="button" onClick={() => { setCandidateSection("profile"); router.push(pipelineUrl(stageFilter, item.id), { scroll: false }); }} aria-current={active ? "true" : undefined} className={`flex w-full items-start gap-3 border-b border-[#f0edf5] px-4 py-3.5 text-left transition-colors ${active ? "bg-[#f6f2ff] shadow-[inset_3px_0_0_#613ae5]" : "hover:bg-[#faf9fc]"}`}>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#eee8ff] text-sm font-bold text-[#5147bd]">{item.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
               <span className="min-w-0 flex-1"><span className="flex items-start justify-between gap-2"><span className="truncate text-sm font-semibold text-[#29213d]">{item.name}</span><span className={`shrink-0 text-xs font-medium ${outcomeClass}`}>{OUTCOME_LABELS[item.outcome]}</span></span><span className="mt-1 block truncate text-xs text-[#777087]">{item.email}</span><span className="mt-2 flex items-center justify-between gap-2 text-xs text-[#625878]"><span className="truncate">{item.stages[item.stage]?.name}</span><span>{formatDateTime(item.created)}</span></span></span>
-            </button>; }) : <div className="px-5 py-12 text-center"><p className="text-sm text-[#625878]">No candidates match these filters.</p><Button variant="secondary" size="sm" className="mt-3" onClick={() => { setCandidateFilters([]); setStageFilter("all"); }}>Clear filters</Button></div>}
+            </button>; }) : <div className="px-5 py-12 text-center"><p className="text-sm text-[#625878]">No candidates match these filters.</p><Button variant="secondary" size="sm" className="mt-3" onClick={() => { setCandidateFilters([]); selectStage("all"); }}>Clear filters</Button></div>}
           </div>
         </aside>
 

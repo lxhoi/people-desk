@@ -29,6 +29,14 @@ import { useAppMutation, useAppState } from "@/lib/queries";
 import type { Invoice } from "@/lib/types";
 import { formatDateDMY, formatDecimalHours, uid } from "@/lib/utils";
 
+function formatInvoiceAmount(invoice: Pick<Invoice, "amount" | "currency">) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: invoice.currency,
+    currencyDisplay: "code",
+  }).format(invoice.amount);
+}
+
 function InvoicesContent() {
   const searchParams = useSearchParams();
   const initialProj = searchParams.get("project") || "";
@@ -114,7 +122,7 @@ function InvoicesInner({
       if (target) target.status = "Paid";
     });
     setInvoiceFeedback({
-      message: `${inv.number} marked as Paid ($${inv.amount.toLocaleString()} ${inv.currency}).`,
+      message: `${inv.number} marked as paid (${formatInvoiceAmount(inv)}).`,
       badge: "STATUS: PAID",
     });
     notify("Invoice marked as Paid.");
@@ -160,8 +168,7 @@ function InvoicesInner({
     <div className="grid gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#6c5baa]">Insights</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">Invoices</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Invoices</h1>
         </div>
         <Button onClick={() => setCreateOpen(true)}>Create invoice</Button>
       </header>
@@ -190,10 +197,10 @@ function InvoicesInner({
             <TableRow>
               <TableHead>Invoice</TableHead>
               <TableHead>Recipient</TableHead>
-              <TableHead>Hours</TableHead>
-              <TableHead>Amount</TableHead>
+              <TableHead className="text-right">Hours</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Action</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -203,16 +210,16 @@ function InvoicesInner({
                   <button
                     type="button"
                     onClick={() => setViewingInvoice(inv)}
-                    className="cursor-pointer font-bold text-[#5833d8] hover:underline"
+                    className="cursor-pointer font-semibold text-accent-hover hover:underline"
                   >
                     {inv.number}
                   </button>
                   <p className="text-xs text-[#625878]">{formatDateDMY(inv.date)}</p>
                 </TableCell>
                 <TableCell>{inv.recipient}</TableCell>
-                <TableCell className="font-mono">{formatDecimalHours(inv.seconds)}</TableCell>
-                <TableCell className="font-semibold">
-                  ${inv.amount.toLocaleString()} {inv.currency}
+                <TableCell className="text-right tabular-nums whitespace-nowrap">{formatDecimalHours(inv.seconds)}</TableCell>
+                <TableCell className="text-right font-semibold tabular-nums whitespace-nowrap">
+                  {formatInvoiceAmount(inv)}
                 </TableCell>
                 <TableCell>
                   <Badge
@@ -228,16 +235,11 @@ function InvoicesInner({
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="inline-flex gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => setViewingInvoice(inv)}>
-                      View
+                  {inv.status !== "Paid" && (
+                    <Button size="sm" variant="secondary" onClick={() => markPaid(inv)}>
+                      Mark paid
                     </Button>
-                    {inv.status !== "Paid" ? (
-                      <Button size="sm" variant="secondary" onClick={() => markPaid(inv)}>
-                        Mark Paid
-                      </Button>
-                    ) : null}
-                  </div>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -335,7 +337,7 @@ function InvoicesInner({
                   <div className="text-right">
                     <p className="text-xs font-bold uppercase text-[#625878]">Total amount due</p>
                     <p className="text-xl font-bold text-[#4c2cc7]">
-                      ${viewingInvoice.amount.toLocaleString()} {viewingInvoice.currency}
+                      {formatInvoiceAmount(viewingInvoice)}
                     </p>
                   </div>
                 </div>

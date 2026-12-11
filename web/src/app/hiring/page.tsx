@@ -4,10 +4,8 @@ import {
   BriefcaseBusiness,
   Clock3,
   Eye,
-  MapPin,
   MoreVertical,
   Search,
-  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -218,16 +216,13 @@ function HiringContent() {
   }, {});
   const maxStageColumns = Math.max(
     1,
-    ...state.hiring.jobs.map((job) => {
-      const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
-      return (workflow?.stages ?? job.stages).length;
-    }),
+    ...state.hiring.jobs.map((job) => job.stages.length),
   );
   return (
     <div className="grid gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
             {headingByTab[activeTab].title}
           </h1>
           {headingByTab[activeTab].subtitle ? (
@@ -295,22 +290,22 @@ function HiringContent() {
                       const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
                       const applications = state.hiring.applications.filter((item) => item.job === job.id);
                       return (
-                        <article key={job.id} className="overflow-hidden rounded-xl border border-[#e1e2e8] bg-white">
+                        <article key={job.id} className="overflow-hidden rounded-xl border border-line bg-surface">
                           <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-5">
                             <div className="min-w-0 flex-1">
-                              <Link href={`/hiring/jobs/${job.id}`} className="text-xl font-bold tracking-tight text-[#25242a] hover:text-[#5147bd]">{job.title}</Link>
-                              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-[#53525b]">
-                                <label className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#e1e2e8] bg-white px-2.5"><BriefcaseBusiness className="h-3.5 w-3.5" /><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-7 border-0 bg-transparent px-0 py-0 text-xs font-semibold focus-visible:ring-0"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open{!canOpenJob(job) ? " · missing details" : ""}</option><option value="closed">Closed</option></Select></label>
-                                <button type="button" onClick={() => handleToggleJobStatus(job)} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Eye className="h-3.5 w-3.5" />{job.status === "published" ? "Visible" : "Not visible"}</button>
-                                <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Users className="h-3.5 w-3.5" />{job.department}</button>
-                                <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><MapPin className="h-3.5 w-3.5" />{job.location}</button>
-                                <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><BriefcaseBusiness className="h-3.5 w-3.5" />{job.employmentType ?? "Full time"}</button>
-                                <button type="button" onClick={() => { setEditingJob(job); setJobModalOpen(true); }} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#e1e2e8] px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Users className="h-3.5 w-3.5" />{job.hiringTeam?.join(", ") || workflow?.name || "Hiring team"}</button>
+                              <Link href={`/hiring/jobs/${job.id}`} className="text-lg font-semibold text-foreground hover:text-accent-hover hover:underline">{job.title}</Link>
+                              <p className="mt-1 text-sm text-muted">
+                                {[job.department, job.location, job.employmentType ?? "Full time"].filter(Boolean).join(" · ")}
+                              </p>
+                              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
+                                <label className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-white px-2.5"><BriefcaseBusiness className="h-3.5 w-3.5" /><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-7 border-0 bg-transparent px-0 py-0 text-xs font-semibold focus-visible:ring-0"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open{!canOpenJob(job) ? " · missing details" : ""}</option><option value="closed">Closed</option></Select></label>
+                                <button type="button" onClick={() => handleToggleJobStatus(job)} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Eye className="h-3.5 w-3.5" />{job.status === "published" ? "Visible" : "Not visible"}</button>
+                                <span className="px-1">{job.hiringTeam?.join(", ") || workflow?.name || "Hiring team"}</span>
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
                               <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.filter((item) => item.outcome === "active").length}</p><Link href={`/hiring/jobs/${job.id}#top-fits`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View Top-fits</Link></div>
-                              <button type="button" onClick={() => setForecastJob(job)} aria-label={`View projected hires for ${job.title}`} title="Projected hires and openings" className="grid h-10 w-10 place-items-center rounded-lg border border-[#e1e2e8] text-[#5147bd] hover:bg-[#f4f0ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Clock3 className="h-4 w-4" /></button>
+                              <button type="button" onClick={() => setForecastJob(job)} aria-label={`View projected hires for ${job.title}`} title="Projected hires and openings" className="grid h-10 w-10 place-items-center rounded-lg border border-line text-[#5147bd] hover:bg-[#f4f0ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Clock3 className="h-4 w-4" /></button>
                               <div className="h-10 w-px bg-[#e1e2e8]" />
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="secondary" size="icon" aria-label={`More actions for ${job.title}`}><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -323,19 +318,23 @@ function HiringContent() {
                               </DropdownMenu>
                             </div>
                           </div>
-                          <div className="flex overflow-x-auto border-t border-[#e1e2e8] px-4 py-3 sm:px-5">
-                            <div className="mr-3 grid min-w-[116px] shrink-0 content-center gap-1 border-r border-[#e1e2e8] pr-4 text-xs text-[#777680]">
-                              <span>Lead stages <strong className="float-right text-[#44434c]">{applications.filter((app) => app.outcome === "active" && app.stage === 0).length}</strong></span>
-                              <span>Applicants <strong className="float-right text-[#44434c]">{applications.length}</strong></span>
+                          <div className="flex overflow-x-auto border-t border-line px-4 py-3 sm:px-5">
+                            <div className="mr-3 grid min-w-[116px] shrink-0 content-center gap-1 border-r border-line pr-4 text-xs text-[#777680]">
+                              <span>Applicants <strong className="float-right tabular-nums text-foreground">{applications.length}</strong></span>
                             </div>
                             <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${maxStageColumns}, minmax(130px, 1fr))` }}>
-                              {(workflow?.stages ?? job.stages).map((stage, index) => {
+                              {job.stages.map((stage, index) => {
                                 const count = applications.filter((app) => app.outcome === "active" && app.stage === index).length;
-                                const accent = ["#db5a5c", "#e7c944", "#54a477", "#8b7bea"][index % 4];
-                                return <Link key={stage.id} href={`/hiring/pipeline?job=${job.id}`} className="flex min-w-0 items-center gap-2 px-3 py-1.5 hover:bg-[#fafaff]">
-                                  <span className="h-11 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />
-                                  <span className="min-w-0"><span className="block truncate text-xs text-[#777680]">{stage.name}</span><strong className="mt-0.5 block text-lg font-medium leading-none text-[#48474f]">{count}</strong></span>
-                                </Link>;
+                                return (
+                                  <Link
+                                    key={stage.id}
+                                    href={{ pathname: "/hiring/pipeline", query: { job: job.id, stage: index } }}
+                                    className="min-w-0 border-l border-line px-3 py-1.5 text-muted outline-none hover:bg-background hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                                  >
+                                    <span className="block truncate text-xs">{stage.name}</span>
+                                    <span className={`text-sm font-semibold tabular-nums ${count ? "text-foreground" : "text-muted"}`}>{count}<span className="sr-only"> active</span></span>
+                                  </Link>
+                                );
                               })}
                             </div>
                           </div>

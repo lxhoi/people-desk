@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { Check, CornerDownRight, Download, Lock, MoreHorizontal, Search } from "lucide-react";
+import { Check, CornerDownRight, Download, Filter, Lock, MoreHorizontal, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { AppShell } from "@/components/app-shell";
@@ -190,6 +190,7 @@ function ProjectsContent() {
   const [billingFilter, setBillingFilter] = useState<string[]>([]);
   const [clientFilter, setClientFilter] = useState<string[]>([]);
   const [managerFilter, setManagerFilter] = useState<string[]>([]);
+  const [projectFiltersOpen, setProjectFiltersOpen] = useState(false);
   const [appliedFilters, setAppliedFilters] = useState({
     department: [] as string[],
     health: [] as string[],
@@ -484,6 +485,10 @@ function ProjectsContent() {
     URL.revokeObjectURL(url);
   };
 
+  const appliedFilterLabels = Object.entries(appliedFilters).flatMap(([field, values]) =>
+    values.map((value) => ({ key: `${field}:${value}`, value })),
+  );
+
   if (!isHydrated) return <PageLoadingSkeleton label="Loading projects..." />;
 
   return (
@@ -491,7 +496,7 @@ function ProjectsContent() {
       <div className="grid gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground">
               Projects
             </h1>
           </div>
@@ -501,24 +506,44 @@ function ProjectsContent() {
         </header>
 
         <Card className="overflow-visible">
-          <div className="flex flex-wrap items-center gap-2 border-b border-[#efeafd] p-3.5">
-            <span className="px-1 text-xs font-semibold uppercase tracking-wide text-[#8a8299]">Filter</span>
-            <MultiSelectFilter label="departments" options={[...new Set(activeProjects.map((project) => project.department))].sort()} value={departmentFilter} onChange={setDepartmentFilter} className="w-44" />
-            <MultiSelectFilter label="health" options={["On track", "At risk", "Needs review"]} value={healthFilter} onChange={setHealthFilter} className="w-36" />
-            <MultiSelectFilter label="billing" options={["Invoiced", "Not invoiced"]} value={billingFilter} onChange={setBillingFilter} className="w-36" />
-            <MultiSelectFilter label="clients" options={[...clientOptions, ...(activeProjects.some((project) => !(projectMetrics.get(project.id)?.invoices.length)) ? ["No billed client"] : [])]} value={clientFilter} onChange={setClientFilter} className="w-40" />
-            <MultiSelectFilter label="managers" options={managerOptions} value={managerFilter} onChange={setManagerFilter} className="w-40" />
-            <Button variant="secondary" onClick={applyProjectFilters}>Apply filters</Button>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efeafd] px-4 py-3">
-            <p className="text-sm text-[#625878]">
-              {filteredProjects.length} active project{filteredProjects.length === 1 ? "" : "s"}{" "}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+            <p className="text-sm text-muted">
+              {filteredProjects.length} project{filteredProjects.length === 1 ? "" : "s"}
             </p>
             <div className="flex items-center gap-2">
-              {selectedProjectRows.size > 0 ? <span className="text-xs text-[#625878]">{selectedProjectRows.size} selected</span> : null}
+              {selectedProjectRows.size > 0 ? <span className="text-xs text-muted">{selectedProjectRows.size} selected</span> : null}
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                aria-expanded={projectFiltersOpen}
+                aria-controls="project-filters"
+                onClick={() => setProjectFiltersOpen((open) => !open)}
+              >
+                <Filter className="size-3.5" aria-hidden="true" />
+                Filters{appliedFilterLabels.length ? ` (${appliedFilterLabels.length})` : ""}
+              </Button>
               <Button size="sm" variant="secondary" onClick={() => exportProjects(selectedProjectRows.size ? filteredProjects.filter((project) => selectedProjectRows.has(project.id)) : filteredProjects)}><Download className="h-3.5 w-3.5" /> {selectedProjectRows.size ? "Export selected" : "Export"}</Button>
             </div>
           </div>
+          <div id="project-filters" hidden={!projectFiltersOpen}>
+            <div className="flex flex-wrap items-center gap-2 border-b border-line bg-background p-3">
+              <MultiSelectFilter label="departments" options={[...new Set(activeProjects.map((project) => project.department))].sort()} value={departmentFilter} onChange={setDepartmentFilter} className="w-44" />
+              <MultiSelectFilter label="health" options={["On track", "At risk", "Needs review"]} value={healthFilter} onChange={setHealthFilter} className="w-36" />
+              <MultiSelectFilter label="billing" options={["Invoiced", "Not invoiced"]} value={billingFilter} onChange={setBillingFilter} className="w-36" />
+              <MultiSelectFilter label="clients" options={[...clientOptions, ...(activeProjects.some((project) => !(projectMetrics.get(project.id)?.invoices.length)) ? ["No billed client"] : [])]} value={clientFilter} onChange={setClientFilter} className="w-40" />
+              <MultiSelectFilter label="managers" options={managerOptions} value={managerFilter} onChange={setManagerFilter} className="w-40" />
+              <Button size="sm" onClick={() => {
+                applyProjectFilters();
+                setProjectFiltersOpen(false);
+              }}>Apply filters</Button>
+            </div>
+          </div>
+          {appliedFilterLabels.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2" aria-label="Applied filters">
+              {appliedFilterLabels.map(({ key, value }) => <Badge key={key} variant="muted">{value}</Badge>)}
+            </div>
+          )}
           <Table>
             <TableHeader>
               <TableRow>
@@ -527,9 +552,9 @@ function ProjectsContent() {
                 </TableHead>
                 <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("name")}>Project <span aria-hidden="true">↕</span></button></TableHead>
                 <TableHead>Department / lead</TableHead>
-                <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("tracked")}>Tracked <span aria-hidden="true">↕</span></button></TableHead>
-                <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("amount")}>Invoiced <span aria-hidden="true">↕</span></button></TableHead>
-                <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("progress")}>Task progress <span aria-hidden="true">↕</span></button></TableHead>
+                <TableHead className="text-right"><button className="inline-flex items-center gap-1" onClick={() => toggleSort("tracked")}>Tracked <span aria-hidden="true">↕</span></button></TableHead>
+                <TableHead className="text-right"><button className="inline-flex items-center gap-1" onClick={() => toggleSort("amount")}>Invoiced <span aria-hidden="true">↕</span></button></TableHead>
+                <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("progress")}>Hours vs. estimate <span aria-hidden="true">↕</span></button></TableHead>
                 <TableHead>Team</TableHead>
                 <TableHead className="w-20 text-right">Actions</TableHead>
               </TableRow>
@@ -546,15 +571,15 @@ function ProjectsContent() {
                     </TableCell>
                     <TableCell>
                       <button className="text-left" onClick={() => openProjectDetail(project)}>
-                        <span className="flex items-center gap-2 font-semibold text-[#29213d]"><span className="h-2 w-2 rounded-full bg-[#613ae5]" />{project.name}</span>
+                        <span className="font-semibold text-foreground hover:text-accent-hover hover:underline">{project.name}</span>
                         <span className="mt-1 block max-w-64 truncate text-xs text-[#625878]">{project.description}</span>
                       </button>
                     </TableCell>
                     <TableCell><span className="block">{project.department}</span><span className="text-xs text-[#625878]">Lead: {project.lead}</span></TableCell>
-                    <TableCell className="whitespace-nowrap font-mono">{formatDecimalHours(metrics.tracked)}</TableCell>
-                    <TableCell className="whitespace-nowrap"><span className={metrics.invoices.some((invoice) => invoice.status === "Overdue") ? "font-semibold text-[#b42318]" : ""}>{metrics.amount ? new Intl.NumberFormat("en-US", { style: "currency", currency: metrics.currency, maximumFractionDigits: 0 }).format(metrics.amount) : "—"}</span>{metrics.invoices.length ? <span className="block text-xs text-[#625878]">{metrics.invoices.length} invoice{metrics.invoices.length === 1 ? "" : "s"}</span> : null}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">{formatDecimalHours(metrics.tracked)}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap"><span className={metrics.invoices.some((invoice) => invoice.status === "Overdue") ? "font-semibold text-[#b42318]" : ""}>{metrics.amount ? new Intl.NumberFormat("en-US", { style: "currency", currency: metrics.currency, maximumFractionDigits: 0 }).format(metrics.amount) : "—"}</span>{metrics.invoices.length ? <span className="block text-xs text-[#625878]">{metrics.invoices.length} invoice{metrics.invoices.length === 1 ? "" : "s"}</span> : null}</TableCell>
                     <TableCell className="min-w-36">
-                      {metrics.progress === null ? <span className="text-[#8a8299]">No estimates</span> : <><span>{metrics.progress}%</span><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#e8e4ee]"><div className={`h-full rounded-full ${metrics.progress > 100 ? "bg-[#e5484d]" : "bg-[#60a561]"}`} style={{ width: `${progressWidth}%` }} /></div><span className="text-xs text-[#8a8299]">{formatDecimalHours(metrics.tracked)} / {metrics.estimates}h estimated</span></>}
+                      {metrics.progress === null ? <span className="text-[#8a8299]">No estimates</span> : <><span>{metrics.progress}%</span><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted"><div className={`h-full rounded-full ${metrics.progress > 100 ? "bg-[#b4233b]" : "bg-muted/45"}`} style={{ width: `${progressWidth}%` }} /></div><span className="text-xs text-[#8a8299]">{formatDecimalHours(metrics.tracked)} / {metrics.estimates}h estimated</span></>}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{project.members.length} members</TableCell>
                     <TableCell className="text-right">
@@ -665,7 +690,6 @@ function ProjectsContent() {
                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f1c4cc] bg-[#fff5f6] px-4 py-2.5 text-sm text-[#9f2338]"
                       >
                         <span className="font-semibold">Error: {taskPermissionError}</span>
-                        <Badge variant="danger">403 PERMISSION RULE</Badge>
                       </div>
                     ) : null}
                   <div className="overflow-hidden rounded-xl border border-[#e7e1f7]">
@@ -1052,7 +1076,7 @@ function ProjectsContent() {
                                 <TableCell>{task.estimate}h</TableCell>
                                 <TableCell className="min-w-40">
                                   <div className="flex items-center gap-2">
-                                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e8e4ee]">
+                                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
                                       <div
                                         className={`h-full rounded-full ${pct > 100 ? "bg-[#e5484d]" : "bg-[#613ae5]"}`}
                                         style={{ width: `${Math.min(pct, 100)}%` }}

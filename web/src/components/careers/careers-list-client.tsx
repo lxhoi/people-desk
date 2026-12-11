@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAppState } from "@/lib/queries";
 import type { Job } from "@/lib/types";
@@ -14,23 +13,22 @@ export function CareersListClient({ initialJobs }: { initialJobs: Job[] }) {
     <div className="grid gap-4 sm:grid-cols-2">
       {jobs.length ? (
         jobs.map((job) => (
-          <Card key={job.id} className="transition-shadow hover:shadow-md">
+          <Card key={job.id} className="transition-colors hover:border-accent/40">
             <CardContent className="flex h-full flex-col justify-between p-6">
               <div>
-                <div className="mb-2 flex items-center gap-2">
-                  <Badge>{job.department}</Badge>
-                  <span className="text-xs font-medium text-[#625878]">{job.location}</span>
-                </div>
-                <h2 className="text-lg font-bold text-[#29213d]">{job.title}</h2>
-                <p className="mt-2 line-clamp-3 text-sm text-[#625878]">{job.description}</p>
+                <h2 className="text-lg font-semibold text-foreground">{job.title}</h2>
+                <p className="mt-1 text-xs font-medium text-muted">
+                  {[job.department, job.location, job.employmentType].filter(Boolean).join(" · ")}
+                </p>
+                <p className="mt-3 line-clamp-3 text-sm text-muted">{job.description}</p>
               </div>
-              <div className="mt-5 flex items-center justify-between border-t border-[#efeafd] pt-4">
-                <span className="text-xs font-medium text-[#625878]">
+              <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
+                <span className="text-xs font-medium text-muted">
                   {job.stages.length} hiring stages
                 </span>
                 <Link
                   href={`/careers/${job.id}`}
-                  className="text-sm font-semibold text-[#613ae5] hover:underline"
+                  className="text-sm font-semibold text-accent-hover hover:underline"
                 >
                   View job & apply →
                 </Link>
@@ -40,7 +38,7 @@ export function CareersListClient({ initialJobs }: { initialJobs: Job[] }) {
         ))
       ) : (
         <Card className="sm:col-span-2">
-          <CardContent className="p-8 text-center text-sm text-[#625878]">
+          <CardContent className="p-8 text-center text-sm text-muted">
             No published roles at the moment.
           </CardContent>
         </Card>

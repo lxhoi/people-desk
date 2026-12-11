@@ -32,6 +32,7 @@ import {
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { leaveRequestSchema } from "@/lib/schemas";
 import { PEOPLE } from "@/lib/seed";
+import { localDayKey } from "@/lib/timesheet";
 import { formatDateDMY, uid } from "@/lib/utils";
 
 const LEAVE_FILTER_FIELDS: FilterField[] = [
@@ -43,12 +44,14 @@ const LEAVE_FILTER_FIELDS: FilterField[] = [
 
 function LeaveContent() {
   const searchParams = useSearchParams();
-  const dayParam = searchParams.get("day");
+  const requestedDay = searchParams.get("day");
+  const dayParam = requestedDay && localDayKey(new Date(`${requestedDay}T12:00:00`)) === requestedDay
+    ? requestedDay : null;
   return <LeaveInner key={dayParam ?? "default"} dayParam={dayParam} />;
 }
 
 function LeaveInner({ dayParam }: { dayParam: string | null }) {
-  const requestedDay = dayParam || "2026-11-28";
+  const requestedDay = dayParam ?? localDayKey();
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
@@ -61,7 +64,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
       from: requestedDay,
       to: requestedDay,
       type: "Annual leave",
-      notes: dayParam ? "Half-day afternoon leave (missing hours)" : "",
+      notes: "",
     },
   });
 
@@ -103,23 +106,22 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
     .map((item) => ({ ...item, person: PEOPLE[item.person] ?? item.person }))
     .filter((item) => matchesFilters(item, leaveFilters, LEAVE_FILTER_FIELDS));
 
+  const pendingCount = filteredRequests.filter((request) => request.status === "Pending").length;
+
   return (
     <div className="grid gap-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#6c5baa]">Workspace</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">Leave requests</h1>
-          <p className="mt-1 text-sm text-[#625878]">
-            Request time off for missing hours or review team leave requests.
-          </p>
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Leave requests</h1>
         </div>
         <Button onClick={() => setOpen(true)}>Request time off</Button>
       </header>
 
-      <SavedFilterBar scope="leave" fields={LEAVE_FILTER_FIELDS} clauses={leaveFilters} onClausesChange={setLeaveFilters} onUndoClear={setLeaveFilters} canSeeShared={canApprove} />
+      <SavedFilterBar scope="leave" fields={LEAVE_FILTER_FIELDS} clauses={leaveFilters} onClausesChange={setLeaveFilters} onUndoClear={setLeaveFilters} canSeeShared={canApprove} compact />
       <Card>
         <CardHeader>
-          <CardTitle>{canApprove ? "Team leave requests" : "My Leave Requests"}</CardTitle>
+          <CardTitle>{canApprove ? "Team requests" : "My requests"}</CardTitle>
+          {pendingCount > 0 && <span className="text-sm font-medium tabular-nums text-amber-800">{pendingCount} pending</span>}
         </CardHeader>
         <Table>
           <TableHeader>
@@ -183,7 +185,18 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
                   </TableCell>
                 ) : null}
               </TableRow>
-            )) : <TableRow><TableCell colSpan={canApprove ? 6 : 5} className="py-10 text-center"><p className="text-sm text-[#625878]">No leave requests match these filters.</p><Button variant="secondary" size="sm" className="mt-3" onClick={() => setLeaveFilters([])}>Clear filters</Button></TableCell></TableRow>}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={canApprove ? 6 : 5} className="py-10 text-center">
+                  <p className="text-sm text-muted">
+                    {leaveFilters.length ? "No leave requests match these filters." : "No leave requests yet."}
+                  </p>
+                  {leaveFilters.length > 0 && (
+                    <Button variant="secondary" size="sm" className="mt-3" onClick={() => setLeaveFilters([])}>Clear filters</Button>
+                  )}
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </Card>
@@ -193,11 +206,9 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
           <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
             <DialogHeader>
               <DialogTitle>Request time off</DialogTitle>
-              {dayParam ? (
-                <DialogDescription>
-                  Prefilled from Time tracking missing hours ({formatDateDMY(dayParam)}).
-                </DialogDescription>
-              ) : null}
+              <DialogDescription>
+                {dayParam ? "The dates are prefilled from Time tracking." : "Choose the dates and leave type for your request."}
+              </DialogDescription>
             </DialogHeader>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="From date" error={form.formState.errors.from?.message}>

@@ -36,6 +36,7 @@ const timerStartedLabel = (timer: ActiveTimer) =>
 const weekdayShort = (day: string) =>
   new Intl.DateTimeFormat("en", { weekday: "short" }).format(new Date(`${day}T12:00:00`));
 
+const CALENDAR_HOUR_HEIGHT = 48;
 const SCROLL_AREA = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent lg:min-h-0 lg:flex-1 lg:overflow-auto";
 const ROW_LAYOUT = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-4";
 const ROW_TIME = "col-start-1 row-start-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums sm:col-start-2 sm:row-start-1 sm:justify-end sm:gap-x-4";
@@ -146,7 +147,14 @@ function InfoTooltip({
   );
 }
 
-function DailyTotal({ seconds, showTarget = false }: { seconds: number; showTarget?: boolean }) {
+function DailyTotal({
+  seconds,
+  leaveDay,
+}: {
+  seconds: number;
+  leaveDay?: string;
+}) {
+  const showTarget = Boolean(leaveDay);
   const difference = seconds - DAILY_TIME_TARGET_SECONDS;
   const showWarning = seconds >= 60 && difference !== 0;
   const minutes = Math.round(Math.abs(difference) / 60);
@@ -177,6 +185,14 @@ function DailyTotal({ seconds, showTarget = false }: { seconds: number; showTarg
           />
           {showTarget && <span className="text-xs font-medium">{amount} {short ? "short" : "over"}</span>}
         </span>
+      )}
+      {showWarning && short && leaveDay && (
+        <Link
+          href={{ pathname: "/leave", query: { day: leaveDay } }}
+          className="text-xs font-medium text-accent-hover underline decoration-accent/40 underline-offset-2 hover:decoration-accent-hover"
+        >
+          Request time off
+        </Link>
       )}
     </span>
   );
@@ -297,6 +313,7 @@ export function TimesheetView({
   }
   const dayTotal = dailyTotals.get(selectedDay) ?? 0;
   const weekTotal = weekEntries.reduce((sum, entry) => sum + entry.seconds, 0);
+  const calendarViewport = useRef<HTMLDivElement>(null);
   const [calendarView, setCalendarView] = useState<"day" | "five-day" | "week">("week");
   const [calendarSelection, setCalendarSelection] = useState<{
     day: string;
@@ -332,6 +349,20 @@ export function TimesheetView({
   const calendarDays =
     calendarView === "day" ? [selectedDay] : calendarView === "five-day" ? days.slice(0, 5) : days;
   const calendarEntries = weekEntries.filter((entry) => calendarDays.includes(entry.day));
+  const calendarRangeStart = calendarDays[0];
+  const calendarStartTime = calendarEntries.reduce<string | null>(
+    (first, entry) => first === null || entry.startTime < first ? entry.startTime : first,
+    null,
+  ) ?? "08:00";
+
+  useLayoutEffect(() => {
+    const viewport = calendarViewport.current;
+    if (period !== "month" || !viewport || !window.matchMedia("(min-width: 64rem)").matches) return;
+
+    const [hour, minute] = calendarStartTime.split(":").map(Number);
+    // The day labels are sticky, so this offset places the first working hour just below them.
+    viewport.scrollTop = (hour + minute / 60) * CALENDAR_HOUR_HEIGHT;
+  }, [period, calendarView, calendarRangeStart, calendarStartTime]);
   const calendarTotal = calendarEntries.reduce((sum, entry) => sum + entry.seconds, 0);
   const calendarGridStyle = {
     gridTemplateColumns: `52px repeat(${calendarDays.length}, minmax(120px, 1fr))`,
@@ -499,7 +530,7 @@ export function TimesheetView({
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
               <div>
                 <p className="text-xs font-medium text-muted">Daily total</p>
-                <DailyTotal seconds={dayTotal} showTarget />
+                <DailyTotal seconds={dayTotal} leaveDay={selectedDay} />
               </div>
               <Button
                 size="sm"
@@ -738,7 +769,7 @@ export function TimesheetView({
                 Connect to Calendar
               </Button>
             </div>
-            <div className={cn("overflow-x-auto", SCROLL_AREA)} role="region" aria-label="Calendar timesheet" tabIndex={0}>
+            <div ref={calendarViewport} className={cn("overflow-x-auto", SCROLL_AREA)} role="region" aria-label="Calendar timesheet" tabIndex={0}>
               <div
                 className="grid border-b border-line bg-background text-xs lg:sticky lg:top-0 lg:z-30"
                 style={calendarGridStyle}
@@ -801,14 +832,14 @@ export function TimesheetView({
                       style={{
                         backgroundImage:
                           "linear-gradient(to bottom, var(--line) 1px, transparent 1px)",
-                        backgroundSize: "100% 48px",
+                        backgroundSize: `100% ${CALENDAR_HOUR_HEIGHT}px`,
                       }}
                     >
                       {Array.from({ length: 24 }, (_, hour) => (
                         <div
                           key={`${day}-${hour}`}
                           className="group/hour absolute left-0 right-0 z-[1] h-12"
-                          style={{ top: hour * 48 }}
+                          style={{ top: hour * CALENDAR_HOUR_HEIGHT }}
                         >
                           <button
                             type="button"
@@ -831,16 +862,16 @@ export function TimesheetView({
                         <div
                           className="pointer-events-none absolute left-1 right-1 z-20 rounded-md border border-accent bg-accent-soft/90 px-2 py-1 text-xs font-semibold text-accent-hover"
                           style={{
-                            top: (calendarSelection.start / 60) * 48,
-                            height: Math.max(24, ((calendarSelection.end - calendarSelection.start) / 60) * 48),
+                            top: (calendarSelection.start / 60) * CALENDAR_HOUR_HEIGHT,
+                            height: Math.max(24, ((calendarSelection.end - calendarSelection.start) / 60) * CALENDAR_HOUR_HEIGHT),
                           }}
                         >
                           {timeFromMinutes(calendarSelection.start)}–{timeFromMinutes(calendarSelection.end)}
                         </div>
                       ) : null}
                       {positionedItems.map(({ entry, lane, startMinutes, visibleMinutes }) => {
-                        const top = (startMinutes / 60) * 48;
-                        const height = (visibleMinutes / 60) * 48;
+                        const top = (startMinutes / 60) * CALENDAR_HOUR_HEIGHT;
+                        const height = (visibleMinutes / 60) * CALENDAR_HOUR_HEIGHT;
                         const task = taskMap.get(entry.task);
                         const project = projectMap.get(entry.project);
                         const lock = editLock(entry);
