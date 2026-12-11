@@ -66,7 +66,7 @@ function DatePicker({ day, onSelect }: { day: string; onSelect(day: string): voi
       </div>
       <div className="grid grid-cols-7 gap-0.5 text-center">
         {weekdays.map((weekday) => (
-          <span key={weekday} className="pb-1 text-[11px] font-medium text-[#625878]">{weekday}</span>
+          <span key={weekday} className="pb-1 text-[11px] font-medium text-muted">{weekday}</span>
         ))}
         {Array.from({ length: 42 }, (_, index) => addLocalDays(firstDay, index)).map((date) => {
           const selected = date === day;
@@ -98,7 +98,7 @@ function DatePicker({ day, onSelect }: { day: string; onSelect(day: string): voi
                 selected
                   ? "bg-[#613ae5] text-white"
                   : date.startsWith(currentMonth)
-                  ? "text-[#29213d] hover:bg-[#efeaff]"
+                  ? "text-foreground hover:bg-[#efeaff]"
                   : "text-[#786e90] hover:bg-[#efeaff]"
               }`}
             >
@@ -142,6 +142,7 @@ export function TimesheetRowActions({
               ref={trigger}
               size="icon"
               variant="secondary"
+              className="size-10 border-line bg-surface text-muted hover:bg-surface-muted hover:text-foreground sm:size-8"
               aria-label={`More actions for ${name}`}
             >
               <MoreVertical className="size-4" aria-hidden="true" />
@@ -149,6 +150,7 @@ export function TimesheetRowActions({
           </DropdownMenuTrigger>
         </Popover.Anchor>
         <DropdownMenuContent
+          className="border-line bg-surface"
           onCloseAutoFocus={(event) => {
             if (!openingPicker.current) return;
             openingPicker.current = false;
@@ -156,7 +158,7 @@ export function TimesheetRowActions({
           }}
         >
           <DropdownMenuItem disabled={Boolean(editLock)} onSelect={onEdit}>
-            <Pencil className="mr-2 size-3.5 text-[#625878]" aria-hidden="true" />
+            <Pencil className="mr-2 size-3.5 text-muted" aria-hidden="true" />
             Edit
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -166,7 +168,7 @@ export function TimesheetRowActions({
               setPickerOpen(true);
             }}
           >
-            <Calendar className="mr-2 size-3.5 text-[#625878]" aria-hidden="true" />
+            <Calendar className="mr-2 size-3.5 text-muted" aria-hidden="true" />
             Change date
           </DropdownMenuItem>
           <DropdownMenuItem destructive disabled={Boolean(deleteLock)} onSelect={onDelete}>
@@ -174,7 +176,7 @@ export function TimesheetRowActions({
             Delete
           </DropdownMenuItem>
           {(editLock || deleteLock) && (
-            <p className="max-w-48 px-3 py-1.5 text-xs text-[#625878]">{editLock || deleteLock}</p>
+            <p className="max-w-48 px-3 py-1.5 text-xs text-muted">{editLock || deleteLock}</p>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -193,7 +195,7 @@ export function TimesheetRowActions({
             event.preventDefault();
             trigger.current?.focus();
           }}
-          className="z-50 rounded-xl border border-[#e7e1f7] bg-white p-3 text-[#29213d] shadow-xl"
+          className="z-50 rounded-xl border border-line bg-surface p-3 text-foreground shadow-xl"
         >
           <DatePicker
             day={day}

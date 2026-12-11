@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
@@ -10,7 +10,6 @@ import type { z } from "zod";
 import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { TimesheetView } from "@/components/time/timesheet-view";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -71,11 +70,6 @@ function movePlannedRow(draft: AppState, row: TimesheetRow, day: string, keepPla
   if (draft.activeTimer?.sourceKey === sourceKey) {
     draft.activeTimer.sourceKey = matchingEntry ? `entry:${matchingEntry.id}` : nextKey;
   }
-}
-
-function monthEndKey(day: string): string {
-  const [year, month] = day.split("-").map(Number);
-  return localDayKey(new Date(year, month, 0));
 }
 
 function clockString(ts: number): string {
@@ -147,45 +141,13 @@ function formatElapsedHM(seconds: number): string {
   return `${hours}:${minutes}`;
 }
 
-function formatToolbarDayLabel(day: string, today: string): string {
-  const date = new Date(`${day}T12:00:00`);
-  if (Number.isNaN(date.getTime())) return day;
-  const weekday = new Intl.DateTimeFormat("en", { weekday: "long" }).format(date);
-  const dd = String(date.getDate()).padStart(2, "0");
-  const month = new Intl.DateTimeFormat("en", { month: "short" }).format(date);
-  const formatted = `${weekday}, ${dd} ${month}`;
-  return day === today ? `Today ${formatted}` : formatted;
-}
+const toolbarDayFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short", day: "numeric", month: "short", year: "numeric",
+});
 
-function GoogleCalendarIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-4 w-4 shrink-0"
-      fill="none"
-    >
-      <path d="M18 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9l5-5V6a2 2 0 0 0-2-2Z" fill="#fff" />
-      <path d="M6 3a3 3 0 0 0-3 3v3h4V7h10V3H6Z" fill="#4285F4" />
-      <path d="M17 3v4h4V6a3 3 0 0 0-3-3h-1Z" fill="#1967D2" />
-      <path d="M3 9v9a3 3 0 0 0 3 3h3v-4H7V9H3Z" fill="#FBBC04" />
-      <path d="M9 21h6l2-4H9v4Z" fill="#34A853" />
-      <path d="M17 9v6h4V9h-4Z" fill="#34A853" />
-      <path d="M15 21l6-6h-4v4l-2 2Z" fill="#EA4335" />
-      <text
-        x="12"
-        y="15.2"
-        textAnchor="middle"
-        fontSize="7.5"
-        fontWeight="700"
-        fontFamily="system-ui, -apple-system, sans-serif"
-        fill="#1A73E8"
-      >
-        31
-      </text>
-    </svg>
-  );
-}
+const toolbarWeekFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric",
+});
 
 function TimeTrackingContent() {
   const searchParams = useSearchParams();
@@ -207,10 +169,6 @@ function TimeTrackingContent() {
     assignedProjects[0];
   const [selectedDay, setSelectedDay] = useState<string>(today);
   const [period, setPeriod] = useState<"day" | "week" | "month">("day");
-  const [calendarRange, setCalendarRange] = useState(() => ({
-    from: `${today.slice(0, 7)}-01`,
-    to: monthEndKey(today),
-  }));
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [recurringOpen, setRecurringOpen] = useState(false);
   const [recurringProject, setRecurringProject] = useState(assignedProjects[0]?.id ?? "");
@@ -1182,52 +1140,46 @@ function TimeTrackingContent() {
     setManualOpen(true);
   };
 
-  const isCurrentPeriod =
-    period === "day"
-      ? selectedDay === today
-      : weekStartKey(selectedDay) === weekStartKey(today);
+  const selectedWeek = weekStartKey(selectedDay);
+  const isCurrentPeriod = period === "day" ? selectedDay === today : selectedWeek === weekStartKey(today);
+  const periodLabel = period === "day"
+    ? toolbarDayFormat.format(new Date(`${selectedDay}T12:00:00`))
+    : toolbarWeekFormat.formatRange(
+        new Date(`${selectedWeek}T12:00:00`),
+        new Date(`${addLocalDays(selectedWeek, 6)}T12:00:00`),
+      );
   const lastSavedLabel = state.lastSavedAt
     ? new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(
         new Date(state.lastSavedAt)
       )
-    : "Not saved yet";
+    : null;
   const movePeriod = (amount: number) => {
-    if (period === "month") {
-      setSelectedDay((day) => addLocalDays(day, amount * 7));
-    } else {
-      const step = period === "day" ? 1 : 7;
-      setSelectedDay((day) => addLocalDays(day, amount * step));
-    }
+    const step = period === "day" ? 1 : 7;
+    setSelectedDay((day) => addLocalDays(day, amount * step));
   };
 
   return (
     <>
-      <div className="grid gap-5">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">Time tracking</h1>
-          </div>
+      <div className="grid min-w-0 gap-4">
+        <header>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-foreground sm:text-[32px]">Time tracking</h1>
         </header>
 
         {!assignedProjects.length ? (
-          <Card>
-            <CardContent className="grid justify-items-center gap-3 p-10 text-center">
-              <Badge variant="warning">0 ASSIGNED PROJECTS</Badge>
-              <h2 className="text-xl font-bold text-[#29213d]">No assigned projects available</h2>
-              <p className="text-sm text-[#625878]">
-                Create or open an authorized project first before logging time.
-              </p>
-              <Button asChild className="mt-2">
+          <Card className="rounded-xl border-line bg-surface shadow-none">
+            <CardContent className="grid justify-items-center gap-3 p-8 text-center">
+              <h2 className="text-lg font-semibold text-foreground">No assigned projects</h2>
+              <p className="max-w-sm text-sm text-muted">You need access to a project before you can log time.</p>
+              <Button asChild className="mt-1">
                 <Link href="/projects">Go to Projects & tasks</Link>
               </Button>
             </CardContent>
           </Card>
         ) : (
           <>
-            {/* View mode & date toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2 sm:gap-3 sm:px-3 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto]">
               <div
-                className="inline-flex rounded-lg bg-[#f0edf8] p-1"
+                className="inline-flex w-fit items-center rounded-lg bg-surface-muted p-0.5"
                 role="group"
                 aria-label="Time entry view"
               >
@@ -1235,74 +1187,65 @@ function TimeTrackingContent() {
                   <Button
                     key={mode}
                     size="sm"
-                    variant={period === mode ? "default" : "ghost"}
+                    variant="ghost"
                     aria-pressed={period === mode}
                     onClick={() => setPeriod(mode)}
+                    className="h-10 rounded-md px-1.5 text-muted hover:bg-surface hover:text-foreground aria-pressed:bg-surface aria-pressed:text-accent-hover aria-pressed:shadow-xs min-[360px]:px-2.5 md:h-8"
                   >
                     {mode === "day" ? "Day" : mode === "week" ? "Week" : "Calendar"}
                   </Button>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#e7e1f7] bg-white p-1">
+
+              <div className="order-last flex w-full flex-wrap items-center gap-x-2 gap-y-1 md:order-none md:w-auto md:justify-center">
+                <div role="group" aria-label="Navigate time period" className="flex items-center rounded-lg border border-line">
                   <Button
-                    size="sm"
-                    variant="secondary"
+                    type="button"
+                    size="icon"
+                    variant="ghost"
                     aria-label="Previous period"
+                    className="size-10 rounded-r-none text-muted hover:bg-surface-muted md:size-8"
                     onClick={() => movePeriod(-1)}
                   >
-                    ‹
+                    <ChevronLeft className="size-4" aria-hidden="true" />
                   </Button>
-                  {period === "month" ? (
-                    <span className="px-2 text-xs font-semibold text-[#29213d]" aria-live="polite">
-                      This week: {formatDateDMY(weekStartKey(selectedDay))} – {formatDateDMY(
-                        addLocalDays(weekStartKey(selectedDay), 6)
-                      )}
-                    </span>
-                  ) : (
-                    <span className="px-2 text-xs font-semibold text-[#29213d]" aria-live="polite">
-                      {period === "day"
-                        ? formatToolbarDayLabel(selectedDay, today)
-                        : `This week: ${formatDateDMY(weekStartKey(selectedDay))} – ${formatDateDMY(
-                            addLocalDays(weekStartKey(selectedDay), 6)
-                          )}`}
-                    </span>
-                  )}
+                  <span className="px-2 text-center text-xs font-medium tabular-nums text-foreground sm:px-3 sm:text-sm" aria-live="polite">
+                    {isCurrentPeriod && period === "day" && <span className="mr-1.5 text-accent-hover">Today</span>}
+                    {periodLabel}
+                  </span>
                   <Button
-                    size="sm"
-                    variant="secondary"
+                    type="button"
+                    size="icon"
+                    variant="ghost"
                     aria-label="Next period"
+                    className="size-10 rounded-l-none text-muted hover:bg-surface-muted md:size-8"
                     onClick={() => movePeriod(1)}
                   >
-                    ›
+                    <ChevronRight className="size-4" aria-hidden="true" />
                   </Button>
-                  {!isCurrentPeriod ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        setSelectedDay(today);
-                        if (period === "month") {
-                          setCalendarRange({
-                            from: `${today.slice(0, 7)}-01`,
-                            to: monthEndKey(today),
-                          });
-                        }
-                      }}
-                    >
-                      Return to today
-                    </Button>
-                  ) : null}
                 </div>
-                <span className="px-2 text-xs font-medium text-[#625878]">
-                  Last saved at {lastSavedLabel}
-                </span>
-                {period === "month" ? (
-                  <Button size="sm" variant="secondary" onClick={() => setCalendarOpen(true)}>
-                    <GoogleCalendarIcon /> Connect to Calendar
+                {!isCurrentPeriod && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setSelectedDay(today)}
+                    className="h-10 text-accent-hover hover:bg-accent-soft hover:text-accent-hover md:h-8"
+                  >
+                    Back to today
                   </Button>
-                ) : null}
+                )}
               </div>
+
+              <Button
+                type="button"
+                size="sm"
+                className="h-11 justify-self-end gap-1.5 bg-accent px-2 hover:bg-accent-hover sm:gap-2 sm:px-3 md:h-9"
+                onClick={() => openManualFor("", "", selectedDay)}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Track time
+              </Button>
             </div>
 
             <TimesheetView
@@ -1319,7 +1262,7 @@ function TimeTrackingContent() {
                 if (period === "month") setPeriod("day");
               }}
               onAddTime={openManualFor}
-              onAddRow={() => openManualFor("", "", selectedDay)}
+              onConnectCalendar={() => setCalendarOpen(true)}
               onOpenRecurring={() => setRecurringOpen(true)}
               onEditEntry={openEditEntry}
               onChangeEntryDate={moveTimeEntry}
@@ -1337,6 +1280,7 @@ function TimeTrackingContent() {
                 openManualFor("", "", day, startTime, endTime)
               }
             />
+            {lastSavedLabel && <p className="text-right text-xs text-muted">Last saved at {lastSavedLabel}</p>}
           </>
         )}
       </div>

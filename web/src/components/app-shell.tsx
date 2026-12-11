@@ -1,23 +1,32 @@
 "use client";
 
+import * as Popover from "@radix-ui/react-popover";
 import {
   BarChart3,
   Briefcase,
   CalendarDays,
+  ChevronDown,
   Clock,
   FolderKanban,
   Globe,
   LayoutDashboard,
+  Menu,
   Receipt,
   RotateCcw,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import React from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useToast } from "@/components/providers";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Field, Select } from "@/components/ui/input";
 import { useAppMutation, useAppState, useResetAppState } from "@/lib/queries";
 import type { Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -43,17 +52,67 @@ const NAV_GROUPS = [
     label: "Recruiting",
     items: [
       { href: "/hiring", label: "Hiring", icon: Briefcase },
-      { href: "/careers", label: "Public Careers", icon: Globe },
+      { href: "/careers", label: "Public careers", icon: Globe },
     ],
   },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function WorkspaceNavigation({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav className="grid gap-5" aria-label="Main navigation">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label}>
+          <p className="mb-1 px-3 text-xs font-medium text-muted">{group.label}</p>
+          <div className="grid gap-0.5">
+            {group.items.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  onNavigate={onNavigate}
+                  className={cn(
+                    "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent lg:min-h-9",
+                    active ? "bg-accent-soft text-accent-hover" : "text-muted hover:bg-surface-muted hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const resetMutation = useResetAppState();
   const { notify } = useToast();
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const closeMobileNavigation = (event: MediaQueryListEvent) => {
+      if (event.matches) setNavigationOpen(false);
+    };
+    desktop.addEventListener("change", closeMobileNavigation);
+    return () => desktop.removeEventListener("change", closeMobileNavigation);
+  }, []);
 
   const handleRoleChange = (role: Role) => {
     mutation.mutate((draft) => {
@@ -64,101 +123,104 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const handleReset = async () => {
     await resetMutation.mutateAsync();
+    setDemoOpen(false);
     notify("Demo data reset to initial state.");
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f6f4fb]">
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-[#e7e1f7] bg-white p-5 lg:flex">
-        <div>
-          <Link href="/" className="mb-7 flex items-center gap-3">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#613ae5] font-bold text-white">
-              K
-            </div>
-            <div>
-              <p className="text-sm font-bold text-[#29213d]">Kobizo</p>
-              <p className="text-xs text-[#625878]">Workspace</p>
-            </div>
-          </Link>
-
-          <nav className="grid gap-6" aria-label="Main navigation">
-            {NAV_GROUPS.map((group) => (
-              <div key={group.label}>
-                <p className="mb-2 px-2.5 text-[11px] font-bold uppercase tracking-wider text-[#8b81a3]">
-                  {group.label}
-                </p>
-                <div className="grid gap-1">
-                  {group.items.map((item) => {
-                    const active =
-                      item.href === "/"
-                        ? pathname === "/"
-                        : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={cn(
-                          "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
-                          active
-                            ? "bg-[#efeaff] text-[#4c2cc7]"
-                            : "text-[#574d70] hover:bg-[#f6f4fb] hover:text-[#29213d]"
-                        )}
-                      >
-                        <Icon className="h-4 w-4" />
-                        {item.label}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
-        </div>
-
-        <div className="border-t border-[#efeafd] pt-4">
-          <p className="text-xs font-semibold text-[#29213d]">peopleDesk</p>
-          <p className="mt-0.5 text-xs text-[#625878]">Next.js · Local-first store</p>
-        </div>
+    <div className="flex min-h-screen bg-background text-foreground">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-surface p-4 lg:block">
+        <Link href="/" className="mb-6 flex items-center gap-3 rounded-lg px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-sm font-semibold text-white" aria-hidden="true">K</span>
+          <span>
+            <span className="block text-sm font-semibold">Kobizo</span>
+            <span className="block text-xs text-muted">Workspace</span>
+          </span>
+        </Link>
+        <WorkspaceNavigation pathname={pathname} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-[#e7e1f7] bg-white/90 px-6 py-3 backdrop-blur-sm">
-          <div className="flex items-center gap-2.5">
-            <span className="text-sm font-bold text-[#29213d]">peopleDesk</span>
-            <Badge>Next.js App Router</Badge>
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-line bg-surface px-4 sm:px-6 xl:px-8">
+          <div className="flex min-w-0 items-center gap-2">
+            <Dialog open={navigationOpen} onOpenChange={setNavigationOpen}>
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Open navigation"
+                  className="size-11 text-foreground hover:bg-surface-muted lg:hidden"
+                >
+                  <Menu className="size-5" aria-hidden="true" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="inset-y-0 left-0 flex h-dvh max-h-none w-[min(19rem,calc(100vw-2rem))] translate-x-0 translate-y-0 flex-col gap-5 rounded-none border-0 border-r border-line p-4">
+                <div className="flex min-h-8 flex-col justify-center pr-10">
+                  <DialogTitle className="text-base font-semibold text-foreground">Kobizo workspace</DialogTitle>
+                  <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
+                </div>
+                <WorkspaceNavigation pathname={pathname} onNavigate={() => setNavigationOpen(false)} />
+              </DialogContent>
+            </Dialog>
+            <span className="truncate text-sm font-semibold">peopleDesk</span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-xs font-semibold text-[#625878]">
-              <span>Demo role</span>
-              <Select
-                aria-label="Demo role"
-                value={state?.role ?? "admin"}
-                onChange={(e) => handleRoleChange(e.target.value as Role)}
-                className="h-8 w-36 text-xs"
-              >
-                <option value="admin">Admin / HR</option>
-                <option value="manager">Manager</option>
-                <option value="employee">Employee</option>
-              </Select>
-            </label>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleReset}
-              title="Reset local demo data"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </Button>
-            <div className="grid h-8 w-8 place-items-center rounded-full bg-[#efeaff] text-xs font-bold text-[#4c2cc7]">
-              HL
-            </div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <Popover.Root open={demoOpen} onOpenChange={setDemoOpen}>
+              <Popover.Trigger asChild>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-11 text-muted hover:bg-surface-muted hover:text-foreground sm:h-8"
+                >
+                  Demo <ChevronDown className="size-3.5" aria-hidden="true" />
+                </Button>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content
+                  aria-label="Demo options"
+                  align="end"
+                  sideOffset={8}
+                  collisionPadding={12}
+                  className="z-50 grid w-56 gap-3 rounded-xl border border-line bg-surface p-3 shadow-lg"
+                >
+                  <Field label="Demo role">
+                    <Select
+                      value={state.role}
+                      onChange={(event) => handleRoleChange(event.target.value as Role)}
+                      className="border-line text-foreground"
+                    >
+                      <option value="admin">Admin / HR</option>
+                      <option value="manager">Manager</option>
+                      <option value="employee">Employee</option>
+                    </Select>
+                  </Field>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleReset}
+                    disabled={resetMutation.isPending}
+                    className="justify-start text-muted hover:bg-surface-muted hover:text-foreground"
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                    Reset demo data
+                  </Button>
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
+            <span className="grid size-8 place-items-center rounded-full bg-surface-muted text-xs font-semibold text-foreground" aria-hidden="true">HL</span>
           </div>
         </header>
 
-        <main className={`mx-auto w-full ${pathname === "/hiring" ? "max-w-none" : "max-w-6xl"} flex-1 px-6 py-7`}>{children}</main>
+        <main className={cn(
+          "mx-auto w-full flex-1 px-4 py-6 sm:px-6 xl:px-8",
+          pathname === "/hiring" ? "max-w-none" : pathname === "/time" ? "max-w-[1440px]" : "max-w-6xl",
+        )}>
+          {children}
+        </main>
       </div>
     </div>
   );
