@@ -1160,8 +1160,8 @@ function TimeTrackingContent() {
 
   return (
     <>
-      <div className="grid min-w-0 gap-4">
-        <header>
+      <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:flex-1">
+        <header className="shrink-0">
           <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-foreground sm:text-[32px]">Time tracking</h1>
         </header>
 
@@ -1177,7 +1177,7 @@ function TimeTrackingContent() {
           </Card>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2 sm:gap-3 sm:px-3 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2 sm:gap-3 sm:px-3 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto]">
               <div
                 className="inline-flex w-fit items-center rounded-lg bg-surface-muted p-0.5"
                 role="group"
@@ -1280,7 +1280,7 @@ function TimeTrackingContent() {
                 openManualFor("", "", day, startTime, endTime)
               }
             />
-            {lastSavedLabel && <p className="text-right text-xs text-muted">Last saved at {lastSavedLabel}</p>}
+            {lastSavedLabel && <p className="shrink-0 text-right text-xs text-muted">Last saved at {lastSavedLabel}</p>}
           </>
         )}
       </div>

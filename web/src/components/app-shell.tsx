@@ -98,6 +98,7 @@ function WorkspaceNavigation({
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const isTimesheet = pathname === "/time";
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const resetMutation = useResetAppState();
@@ -128,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className={cn("flex min-h-screen bg-background text-foreground", isTimesheet && "lg:h-dvh lg:min-h-0")}>
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-surface p-4 lg:block">
         <Link href="/" className="mb-6 flex items-center gap-3 rounded-lg px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-sm font-semibold text-white" aria-hidden="true">K</span>
@@ -141,7 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-line bg-surface px-4 sm:px-6 xl:px-8">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-4 sm:px-6 xl:px-8">
           <div className="flex min-w-0 items-center gap-2">
             <Dialog open={navigationOpen} onOpenChange={setNavigationOpen}>
               <DialogTrigger asChild>
@@ -217,7 +218,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main className={cn(
           "mx-auto w-full flex-1 px-4 py-6 sm:px-6 xl:px-8",
-          pathname === "/hiring" ? "max-w-none" : pathname === "/time" ? "max-w-[1440px]" : "max-w-6xl",
+          pathname === "/hiring" ? "max-w-none" : isTimesheet ? "max-w-[1440px]" : "max-w-6xl",
+          isTimesheet && "lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto",
         )}>
           {children}
         </main>
