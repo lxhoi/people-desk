@@ -9,6 +9,7 @@ import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem, RowActionsMenu } from "@/components/ui/dropdown-menu";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -23,6 +24,7 @@ import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
 import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import {
   Table,
+  TableActionsHead,
   TableBody,
   TableCell,
   TableHead,
@@ -131,7 +133,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
               <TableHead>Type</TableHead>
               <TableHead>Notes</TableHead>
               <TableHead>Status</TableHead>
-              {canApprove ? <TableHead className="text-right">Action</TableHead> : null}
+              {canApprove ? <TableActionsHead /> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -163,25 +165,11 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
                 {canApprove ? (
                   <TableCell className="text-right">
                     {item.status === "Pending" ? (
-                      <div className="inline-flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => handleDecision(item.id, "Approved")}
-                        >
-                          Approve
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          onClick={() => handleDecision(item.id, "Rejected")}
-                        >
-                          Reject
-                        </Button>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-[#8b81a3]">—</span>
-                    )}
+                      <RowActionsMenu label={`More actions for ${PEOPLE[item.person] ?? item.person} on ${formatDateDMY(item.from)}`}>
+                        <DropdownMenuItem onSelect={() => handleDecision(item.id, "Approved")}>Approve</DropdownMenuItem>
+                        <DropdownMenuItem destructive onSelect={() => handleDecision(item.id, "Rejected")}>Reject</DropdownMenuItem>
+                      </RowActionsMenu>
+                    ) : null}
                   </TableCell>
                 ) : null}
               </TableRow>

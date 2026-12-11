@@ -25,6 +25,10 @@ export function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTa
   return <th scope="col" className={cn("px-4 py-3 font-medium", className)} {...props} />;
 }
 
+export function TableActionsHead() {
+  return <TableHead className="w-16" aria-label="Row actions" />;
+}
+
 export function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return <td className={cn("px-4 py-3 align-middle text-foreground", className)} {...props} />;
 }

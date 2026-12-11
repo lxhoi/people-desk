@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import type { z } from "zod";
+import { z } from "zod";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -828,12 +828,21 @@ export function PreviewJdDialog({
   );
 }
 
+const pipelineEditSchema = jobSchema.extend({
+  title: z.string(),
+  department: z.string(),
+  location: z.string(),
+  description: z.string(),
+});
+
 export function JobFormDialog({
   job,
+  mode = "description",
   open,
   onOpenChange,
 }: {
   job?: Job | null;
+  mode?: "description" | "pipeline";
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -841,6 +850,7 @@ export function JobFormDialog({
   const mutation = useAppMutation();
   const { notify } = useToast();
   const [stageError, setStageError] = useState("");
+  const isPipelineEdit = Boolean(job && mode === "pipeline");
 
   const {
     register,
@@ -849,7 +859,7 @@ export function JobFormDialog({
     setValue,
     formState: { errors },
   } = useForm<z.infer<typeof jobSchema>>({
-    resolver: zodResolver(jobSchema),
+    resolver: zodResolver(isPipelineEdit ? pipelineEditSchema : jobSchema),
   });
 
   useEffect(() => {
@@ -880,8 +890,11 @@ export function JobFormDialog({
       if (job) {
         const idx = draft.hiring.jobs.findIndex((j) => j.id === job.id);
         if (idx >= 0) {
-          draft.hiring.jobs[idx] = {
-            ...draft.hiring.jobs[idx],
+          const target = draft.hiring.jobs[idx];
+          target.workflow = values.workflow;
+          target.stages = stages;
+          if (isPipelineEdit) return;
+          Object.assign(target, {
             title: values.title,
             department: values.department,
             team: values.team ?? "",
@@ -889,9 +902,7 @@ export function JobFormDialog({
             employmentType: values.employmentType ?? "Full time",
             hiringTeam: values.hiringTeam?.split(",").map((person) => person.trim()).filter(Boolean) ?? [],
             description: values.description,
-            workflow: values.workflow,
-            stages,
-          };
+          });
         }
       } else {
         draft.hiring.jobs.unshift({
@@ -909,7 +920,7 @@ export function JobFormDialog({
         });
       }
     });
-    notify(job ? "Job description updated." : "Job description created.");
+    notify(isPipelineEdit ? "Pipeline updated." : job ? "Job description updated." : "Job description created.");
     onOpenChange(false);
   };
 
@@ -918,38 +929,42 @@ export function JobFormDialog({
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
           <DialogHeader>
-            <DialogTitle>{job ? "Edit job description" : "Create job description"}</DialogTitle>
+            <DialogTitle>{isPipelineEdit ? "Edit pipeline" : job ? "Edit job description" : "Create job description"}</DialogTitle>
             <DialogDescription>
               Choose a saved recruitment workflow, then configure the stages for this job.
             </DialogDescription>
           </DialogHeader>
-          <Field label="Job title" error={errors.title?.message}>
-            <Input {...register("title")} />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Department" error={errors.department?.message}>
-              <Input {...register("department")} />
-            </Field>
-            <Field label="Team">
-              <Input {...register("team")} />
-            </Field>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Location" error={errors.location?.message}>
-              <Input {...register("location")} />
-            </Field>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Employment type">
-              <Select {...register("employmentType")}><option>Full time</option><option>Part time</option><option>Contract</option><option>Temporary</option><option>Internship</option></Select>
-            </Field>
-            <Field label="Hiring team" error={errors.hiringTeam?.message}>
-              <Input {...register("hiringTeam")} placeholder="Names separated by commas" />
-            </Field>
-          </div>
-          <Field label="Description" error={errors.description?.message}>
-            <Textarea rows={3} {...register("description")} />
-          </Field>
+          {!isPipelineEdit ? (
+            <>
+              <Field label="Job title" error={errors.title?.message}>
+                <Input {...register("title")} />
+              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Department" error={errors.department?.message}>
+                  <Input {...register("department")} />
+                </Field>
+                <Field label="Team">
+                  <Input {...register("team")} />
+                </Field>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Location" error={errors.location?.message}>
+                  <Input {...register("location")} />
+                </Field>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Employment type">
+                  <Select {...register("employmentType")}><option>Full time</option><option>Part time</option><option>Contract</option><option>Temporary</option><option>Internship</option></Select>
+                </Field>
+                <Field label="Hiring team" error={errors.hiringTeam?.message}>
+                  <Input {...register("hiringTeam")} placeholder="Names separated by commas" />
+                </Field>
+              </div>
+              <Field label="Description" error={errors.description?.message}>
+                <Textarea rows={3} {...register("description")} />
+              </Field>
+            </>
+          ) : null}
           <Field label="Recruitment workflow" error={errors.workflow?.message}>
             <Select
               {...register("workflow")}

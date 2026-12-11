@@ -14,6 +14,7 @@ import {
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DropdownMenuItem, RowActionsMenu } from "@/components/ui/dropdown-menu";
 import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import { Select } from "@/components/ui/input";
 import { useAppMutation, useAppState } from "@/lib/queries";
@@ -180,7 +181,15 @@ function PipelineContent() {
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#eee8ff] text-base font-bold text-[#5147bd]">{selected.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
                 <div className="min-w-0"><h2 className="text-base font-semibold text-[#29213d]">{selected.name}</h2><p className="mt-1 break-all text-xs text-[#625878]">{selected.email}</p><p className="mt-2 text-xs text-[#625878]">{selected.stages[selected.stage]?.name ?? "Application"}<span aria-hidden="true"> · </span><span className={selected.outcome === "hired" ? "font-medium text-[#267347]" : selected.outcome === "rejected" ? "font-medium text-[#b4233b]" : "font-medium text-[#5147bd]"}>{OUTCOME_LABELS[selected.outcome]}</span></p></div>
               </div>
-              {selected.outcome === "active" ? <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => setAcceptOpen(true)}>Review stage</Button>{selected.interviews[selected.stage]?.status === "Change requested" ? <Button size="sm" variant="secondary" onClick={() => setAcceptOpen(true)}>Respond to schedule request</Button> : null}<Button size="sm" variant="danger" onClick={() => setDeclineOpen(true)}>Decline</Button></div> : null}
+              {selected.outcome === "active" ? (
+                <RowActionsMenu label={`More actions for ${selected.name}`}>
+                  <DropdownMenuItem onSelect={() => setAcceptOpen(true)}>Review stage</DropdownMenuItem>
+                  {selected.interviews[selected.stage]?.status === "Change requested" ? (
+                    <DropdownMenuItem onSelect={() => setAcceptOpen(true)}>Respond to schedule request</DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuItem destructive onSelect={() => setDeclineOpen(true)}>Decline</DropdownMenuItem>
+                </RowActionsMenu>
+              ) : null}
             </div>
           </div>
           <nav aria-label="Candidate details" className="flex gap-5 border-b border-[#eeeaf6] px-4 sm:px-5" role="tablist">

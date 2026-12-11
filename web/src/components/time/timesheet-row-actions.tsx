@@ -1,7 +1,7 @@
 "use client";
 
 import * as Popover from "@radix-ui/react-popover";
-import { Calendar, ChevronLeft, ChevronRight, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,6 +9,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  RowActionsButton,
 } from "@/components/ui/dropdown-menu";
 import { addLocalDays, localDayKey, weekStartKey } from "@/lib/timesheet";
 
@@ -138,15 +139,11 @@ export function TimesheetRowActions({
       <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
         <Popover.Anchor asChild>
           <DropdownMenuTrigger asChild>
-            <Button
+            <RowActionsButton
               ref={trigger}
-              size="icon"
-              variant="secondary"
-              className="size-10 border-line bg-surface text-muted hover:bg-surface-muted hover:text-foreground sm:size-8"
+              className="size-10 sm:size-8"
               aria-label={`More actions for ${name}`}
-            >
-              <MoreVertical className="size-4" aria-hidden="true" />
-            </Button>
+            />
           </DropdownMenuTrigger>
         </Popover.Anchor>
         <DropdownMenuContent

@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem, RowActionsMenu } from "@/components/ui/dropdown-menu";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
@@ -19,6 +20,7 @@ import { Field, Input, Select } from "@/components/ui/input";
 import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
 import {
   Table,
+  TableActionsHead,
   TableBody,
   TableCell,
   TableHead,
@@ -200,7 +202,7 @@ function InvoicesInner({
               <TableHead className="text-right">Hours</TableHead>
               <TableHead className="text-right">Amount</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableActionsHead />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -236,9 +238,9 @@ function InvoicesInner({
                 </TableCell>
                 <TableCell className="text-right">
                   {inv.status !== "Paid" && (
-                    <Button size="sm" variant="secondary" onClick={() => markPaid(inv)}>
-                      Mark paid
-                    </Button>
+                    <RowActionsMenu label={`More actions for ${inv.number}`}>
+                      <DropdownMenuItem onSelect={() => markPaid(inv)}>Mark paid</DropdownMenuItem>
+                    </RowActionsMenu>
                   )}
                 </TableCell>
               </TableRow>

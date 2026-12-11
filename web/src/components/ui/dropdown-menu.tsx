@@ -1,7 +1,9 @@
 "use client";
 
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
+import { EllipsisVertical } from "lucide-react";
 import * as React from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const DropdownMenu = DropdownMenuPrimitive.Root;
@@ -42,3 +44,31 @@ export const DropdownMenuItem = React.forwardRef<
   />
 ));
 DropdownMenuItem.displayName = "DropdownMenuItem";
+
+export const RowActionsButton = React.forwardRef<
+  HTMLButtonElement,
+  React.ComponentPropsWithoutRef<"button">
+>(({ className, ...props }, ref) => (
+  <Button
+    ref={ref}
+    type="button"
+    variant="secondary"
+    size="icon"
+    className={cn("size-8 text-muted hover:text-foreground", className)}
+    {...props}
+  >
+    <EllipsisVertical className="size-4" aria-hidden="true" />
+  </Button>
+));
+RowActionsButton.displayName = "RowActionsButton";
+
+export function RowActionsMenu({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <RowActionsButton aria-label={label} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="border-line bg-surface">{children}</DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

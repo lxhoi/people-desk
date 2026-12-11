@@ -2,9 +2,8 @@
 
 import {
   BriefcaseBusiness,
-  Clock3,
+  ChevronDown,
   Eye,
-  MoreVertical,
   Search,
 } from "lucide-react";
 import Link from "next/link";
@@ -31,15 +30,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, RowActionsMenu } from "@/components/ui/dropdown-menu";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import {
   Table,
+  TableActionsHead,
   TableBody,
   TableCell,
   TableHead,
@@ -125,7 +120,7 @@ function HiringContent() {
   const lifecycleStatus = (job: Job): JobLifecycleStatus => job.lifecycleStatus ?? (job.status === "draft" ? "draft" : "open");
   const canOpenJob = (job: Job) => Boolean(job.title.trim() && job.department.trim() && job.location.trim() && job.description.trim() && job.workflow && (job.stages.length > 0));
   const changeLifecycleStatus = async (job: Job, status: JobLifecycleStatus) => {
-    if (status === "open" && !canOpenJob(job)) { notify("Complete the job title, department, location, description and interview plan before opening this job."); return; }
+    if (status === "open" && !canOpenJob(job)) { notify("Complete the job title, department, location, description and pipeline before opening this job."); return; }
     await mutation.mutateAsync((draft) => {
       const target = draft.hiring.jobs.find((item) => item.id === job.id);
       if (target) {
@@ -135,13 +130,6 @@ function HiringContent() {
     });
     notify(`${job.title} is now ${status === "open" ? "Open" : status === "closed" ? "Closed" : "Draft"}.`);
   };
-  const updateJob = async (job: Job, patch: Partial<Job>) => {
-    await mutation.mutateAsync((draft) => {
-      const target = draft.hiring.jobs.find((item) => item.id === job.id);
-      if (target) Object.assign(target, patch);
-    });
-  };
-
   const handleConfirmDeleteJobs = async () => {
     if (!confirmDeleteJobs?.length) return;
     const ids = new Set(confirmDeleteJobs.map((j) => j.id));
@@ -280,12 +268,27 @@ function HiringContent() {
             </label>
           </div>
             <div className="grid gap-5 py-4">
-              {Object.entries(jobsByDepartment).map(([department, jobs]) => (
+              {Object.entries(jobsByDepartment).map(([department, jobs]) => {
+                const isExpanded = !collapsedDepartments.has(department);
+                const groupId = `jobs-${encodeURIComponent(department)}`;
+                return (
                 <section key={department}>
-                  <button type="button" onClick={() => setCollapsedDepartments((previous) => { const next = new Set(previous); if (next.has(department)) next.delete(department); else next.add(department); return next; })} className="mb-3 inline-flex items-center gap-2 px-1 text-sm font-semibold text-[#6c6b75]">
-                    {department}<span className={`transition-transform ${collapsedDepartments.has(department) ? "-rotate-90" : "rotate-90"}`}>⌄</span><span className="text-xs font-normal text-[#96959e]">{jobs.length}</span>
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    aria-controls={groupId}
+                    onClick={() => setCollapsedDepartments((previous) => {
+                      const next = new Set(previous);
+                      if (!next.delete(department)) next.add(department);
+                      return next;
+                    })}
+                    className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-foreground hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <ChevronDown aria-hidden="true" className={`size-4 text-muted transition-transform ${isExpanded ? "" : "-rotate-90"}`} />
+                    {department}
+                    <span className="rounded-full bg-surface-muted px-1.5 text-xs font-medium tabular-nums text-muted">{jobs.length}</span>
                   </button>
-                  {!collapsedDepartments.has(department) ? <div className="grid gap-3">
+                  <div id={groupId} hidden={!isExpanded} className={isExpanded ? "mt-3 grid gap-3" : undefined}>
                     {jobs.map((job) => {
                       const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
                       const applications = state.hiring.applications.filter((item) => item.job === job.id);
@@ -299,23 +302,19 @@ function HiringContent() {
                               </p>
                               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
                                 <label className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-white px-2.5"><BriefcaseBusiness className="h-3.5 w-3.5" /><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-7 border-0 bg-transparent px-0 py-0 text-xs font-semibold focus-visible:ring-0"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open{!canOpenJob(job) ? " · missing details" : ""}</option><option value="closed">Closed</option></Select></label>
-                                <button type="button" onClick={() => handleToggleJobStatus(job)} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line px-2.5 hover:border-[#613ae5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Eye className="h-3.5 w-3.5" />{job.status === "published" ? "Visible" : "Not visible"}</button>
+                                <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line px-2.5"><Eye className="size-3.5" aria-hidden="true" />{job.status === "published" ? "Visible" : "Not visible"}</span>
                                 <span className="px-1">{job.hiringTeam?.join(", ") || workflow?.name || "Hiring team"}</span>
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
                               <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.filter((item) => item.outcome === "active").length}</p><Link href={`/hiring/jobs/${job.id}#top-fits`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View Top-fits</Link></div>
-                              <button type="button" onClick={() => setForecastJob(job)} aria-label={`View projected hires for ${job.title}`} title="Projected hires and openings" className="grid h-10 w-10 place-items-center rounded-lg border border-line text-[#5147bd] hover:bg-[#f4f0ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"><Clock3 className="h-4 w-4" /></button>
-                              <div className="h-10 w-px bg-[#e1e2e8]" />
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild><Button variant="secondary" size="icon" aria-label={`More actions for ${job.title}`}><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                <DropdownMenuContent>
-                                  <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
-                                  <DropdownMenuItem onSelect={() => handleToggleJobStatus(job)}>{job.status === "published" ? "Unpublish" : "Publish"}</DropdownMenuItem>
-                                  <DropdownMenuItem destructive onSelect={() => setConfirmDeleteJobs([job])}>Delete</DropdownMenuItem>
-                                  <DropdownMenuItem asChild><Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate pipeline</Link></DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
+                              <RowActionsMenu label={`More actions for ${job.title}`}>
+                                <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => setForecastJob(job)}>View hiring forecast</DropdownMenuItem>
+                                <DropdownMenuItem asChild><Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate pipeline</Link></DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => handleToggleJobStatus(job)}>{job.status === "published" ? "Unpublish" : "Publish"}</DropdownMenuItem>
+                                <DropdownMenuItem destructive onSelect={() => setConfirmDeleteJobs([job])}>Delete</DropdownMenuItem>
+                              </RowActionsMenu>
                             </div>
                           </div>
                           <div className="flex overflow-x-auto border-t border-line px-4 py-3 sm:px-5">
@@ -341,9 +340,10 @@ function HiringContent() {
                         </article>
                       );
                     })}
-                  </div> : null}
+                  </div>
                 </section>
-              ))}
+                );
+              })}
               {!filteredJobs.length ? <div className="rounded-xl border border-dashed border-[#d9dae1] bg-white p-10 text-center"><p className="text-sm text-[#625878]">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
             </div>
           </section>
@@ -361,7 +361,7 @@ function HiringContent() {
                 <TableHead>Workflow</TableHead>
                 <TableHead>Stage order</TableHead>
                 <TableHead>Assigned jobs</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableActionsHead />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -381,32 +381,18 @@ function HiringContent() {
                     {state.hiring.jobs.filter((j) => j.workflow === wf.id).length}
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="inline-flex gap-2">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setViewingWorkflow(wf)}
-                      >
-                        View
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
+                    <RowActionsMenu label={`More actions for ${wf.name}`}>
+                      <DropdownMenuItem onSelect={() => setViewingWorkflow(wf)}>View</DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
                           setEditingWorkflow(wf);
                           setWorkflowModalOpen(true);
                         }}
                       >
                         Edit
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        onClick={() => setDeletingWorkflow(wf)}
-                      >
-                        Delete
-                      </Button>
-                    </div>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem destructive onSelect={() => setDeletingWorkflow(wf)}>Delete</DropdownMenuItem>
+                    </RowActionsMenu>
                   </TableCell>
                 </TableRow>
               ))}
@@ -426,7 +412,7 @@ function HiringContent() {
                 <TableHead>Assessment</TableHead>
                 <TableHead>Duration</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableActionsHead />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -443,32 +429,20 @@ function HiringContent() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="inline-flex gap-2">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setPreviewAssessment(test)}
-                      >
-                        Preview
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
+                    <RowActionsMenu label={`More actions for ${test.title}`}>
+                      <DropdownMenuItem onSelect={() => setPreviewAssessment(test)}>Preview</DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
                           setEditingAssessment(test);
                           setAssessmentModalOpen(true);
                         }}
                       >
                         Edit
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => handleToggleTest(test)}
-                      >
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => handleToggleTest(test)}>
                         {test.status === "published" ? "Unpublish" : "Publish"}
-                      </Button>
-                    </div>
+                      </DropdownMenuItem>
+                    </RowActionsMenu>
                   </TableCell>
                 </TableRow>
               ))}
@@ -516,7 +490,7 @@ function HiringContent() {
             <p className="flex justify-between"><span>Active candidates</span><strong>{state.hiring.applications.filter((item) => item.job === forecastJob?.id && item.outcome === "active").length}</strong></p>
             <p className="border-t border-[#e7e1f7] pt-3 text-xs text-[#625878]">Projected hires are not available yet. This view summarizes opening capacity and current pipeline activity.</p>
           </div>
-          <DialogFooter><Button variant="secondary" onClick={() => setForecastJob(null)}>Close</Button><Button asChild><Link href={`/hiring/jobs/${forecastJob?.id}?tab=openings`}>Manage openings</Link></Button></DialogFooter>
+          <DialogFooter><Button variant="secondary" onClick={() => setForecastJob(null)}>Close</Button><Button asChild><Link href={`/hiring/jobs/${forecastJob?.id}#positions`}>Manage openings</Link></Button></DialogFooter>
         </DialogContent>
       </Dialog>
       <WorkflowFormDialog

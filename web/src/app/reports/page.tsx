@@ -6,10 +6,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  MoreHorizontal,
   Plus,
   Printer,
-  Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -32,11 +30,13 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  RowActionsMenu,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
 import {
   Table,
+  TableActionsHead,
   TableBody,
   TableCell,
   TableHead,
@@ -1787,7 +1787,7 @@ function ReportsContent() {
                       <th className="px-4 py-3 text-right font-medium">Hours</th>
                       <th className="px-4 py-3 text-right font-medium">Billable hours</th>
                       <th className="py-3 pl-4 text-right font-medium">Billable amount</th>
-                      {reportTab === "Projects" || reportTab === "Tasks" ? <th className="w-12 py-3 pl-2 text-right font-medium">Actions</th> : null}
+                      {reportTab === "Projects" || reportTab === "Tasks" ? <TableActionsHead /> : null}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -1804,6 +1804,9 @@ function ReportsContent() {
                       </tr>
                     ) : (
                       breakdown.map((item) => {
+                        const editKind = reportTab === "Projects" ? "project" : "task";
+                        const canDeleteRow = editKind === "project"
+                          ? canManageProjects : taskMap.get(item.id)?.owner === CURRENT_USER;
                         const barWidthPct =
                           item.seconds > 0
                             ? Math.max(4, Math.round((item.seconds / maxSeconds) * 100))
@@ -1892,18 +1895,22 @@ function ReportsContent() {
                               {formatUSD(item.billableAmount)}
                             </td>
                             {reportTab === "Projects" || reportTab === "Tasks" ? (
-                              <td className="py-2 pl-2 text-right" onClick={(event) => event.stopPropagation()}>
-                                <details className="group relative inline-block text-left">
-                                  <summary aria-label={`Actions for ${item.name}`} className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-[#625878] hover:bg-[#efeafd]"><MoreHorizontal className="h-4 w-4" /></summary>
-                                  <div className="absolute right-0 z-20 mt-1 grid min-w-32 gap-1 rounded-lg border border-[#dfd8f7] bg-white p-1.5 shadow-lg">
-                                    {reportTab === "Projects" ? (canManageProjects ? <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => setEditItem({ kind: "project", id: item.id, name: item.name })}>Edit</button> : null) : (canManageProjects || taskMap.get(item.id)?.owner === CURRENT_USER ? <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => setEditItem({ kind: "task", id: item.id, name: item.name })}>Edit</button> : null)}
-                                    {reportTab === "Projects" && canManageProjects ? (
-                                      <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs text-[#9f2338] hover:bg-[#fff5f6]" onClick={() => setDeleteProject({ id: item.id, name: item.name })}>Delete</button>
-                                    ) : taskMap.get(item.id)?.owner === CURRENT_USER ? (
-                                      <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs text-[#9f2338] hover:bg-[#fff5f6]" onClick={() => setDeleteTaskIds([item.id])}>Delete</button>
+                              <td className="px-4 py-2 text-right" onClick={(event) => event.stopPropagation()}>
+                                {canManageProjects || canDeleteRow ? (
+                                  <RowActionsMenu label={`More actions for ${item.name}`}>
+                                    <DropdownMenuItem onSelect={() => setEditItem({ kind: editKind, id: item.id, name: item.name })}>
+                                      Edit
+                                    </DropdownMenuItem>
+                                    {canDeleteRow ? (
+                                      <DropdownMenuItem destructive onSelect={() => {
+                                        if (editKind === "project") setDeleteProject({ id: item.id, name: item.name });
+                                        else setDeleteTaskIds([item.id]);
+                                      }}>
+                                        Delete
+                                      </DropdownMenuItem>
                                     ) : null}
-                                  </div>
-                                </details>
+                                  </RowActionsMenu>
+                                ) : null}
                               </td>
                             ) : null}
                           </tr>
@@ -2131,7 +2138,7 @@ function ReportsContent() {
                   <TableHead>Report name</TableHead>
                   <TableHead>Range</TableHead>
                   <TableHead>Breakdown</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableActionsHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -2147,11 +2154,9 @@ function ReportsContent() {
                       <Badge variant="muted">{saved.tab}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => {
+                      <RowActionsMenu label={`More actions for ${saved.name}`}>
+                        <DropdownMenuItem
+                          onSelect={() => {
                             setPeriod(saved.period);
                             if (saved.from && saved.to) {
                               setRange([saved.from, saved.to]);
@@ -2164,12 +2169,10 @@ function ReportsContent() {
                           }}
                         >
                           Open
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          aria-label={`Delete ${saved.name}`}
-                          onClick={() => {
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          destructive
+                          onSelect={() => {
                             const next = savedReports.filter((r) => r.id !== saved.id);
                             window.localStorage.setItem(
                               "peopledesk-saved-reports",
@@ -2178,9 +2181,9 @@ function ReportsContent() {
                             setSavedReports(next);
                           }}
                         >
-                          <Trash2 className="h-4 w-4 text-[#9f2338]" />
-                        </Button>
-                      </div>
+                          Delete
+                        </DropdownMenuItem>
+                      </RowActionsMenu>
                     </TableCell>
                   </TableRow>
                 ))}

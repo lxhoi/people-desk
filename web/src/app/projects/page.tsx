@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { Check, CornerDownRight, Download, Filter, Lock, MoreHorizontal, Search } from "lucide-react";
+import { Check, CornerDownRight, Download, Filter, Lock, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { AppShell } from "@/components/app-shell";
@@ -19,10 +19,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DropdownMenuItem, RowActionsMenu } from "@/components/ui/dropdown-menu";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { PageLoadingSkeleton } from "@/components/ui/page-skeleton";
 import {
   Table,
+  TableActionsHead,
   TableBody,
   TableCell,
   TableHead,
@@ -556,7 +558,7 @@ function ProjectsContent() {
                 <TableHead className="text-right"><button className="inline-flex items-center gap-1" onClick={() => toggleSort("amount")}>Invoiced <span aria-hidden="true">↕</span></button></TableHead>
                 <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("progress")}>Hours vs. estimate <span aria-hidden="true">↕</span></button></TableHead>
                 <TableHead>Team</TableHead>
-                <TableHead className="w-20 text-right">Actions</TableHead>
+                <TableActionsHead />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -583,15 +585,15 @@ function ProjectsContent() {
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{project.members.length} members</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex items-center justify-end">
-                        <details className="group relative">
-                          <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-[#625878] hover:bg-[#efeafd]" aria-label={`Actions for ${project.name}`}><MoreHorizontal className="h-4 w-4" /></summary>
-                          <div className="absolute right-0 z-20 mt-1 grid min-w-36 gap-1 rounded-lg border border-[#dfd8f7] bg-white p-1.5 shadow-lg">
-                            <button className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => openProjectDetail(project)}>Open tasks</button>
-                            {canManageProjects ? <><button className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => openProjectModal(project)}>Edit project</button><button className="rounded px-2.5 py-1.5 text-left text-xs text-[#9f2338] hover:bg-[#fff5f6]" onClick={() => setConfirmDeleteProject(project)}>Delete project</button></> : null}
-                          </div>
-                        </details>
-                      </div>
+                      <RowActionsMenu label={`More actions for ${project.name}`}>
+                        <DropdownMenuItem onSelect={() => openProjectDetail(project)}>Open tasks</DropdownMenuItem>
+                        {canManageProjects ? (
+                          <>
+                            <DropdownMenuItem onSelect={() => openProjectModal(project)}>Edit project</DropdownMenuItem>
+                            <DropdownMenuItem destructive onSelect={() => setConfirmDeleteProject(project)}>Delete project</DropdownMenuItem>
+                          </>
+                        ) : null}
+                      </RowActionsMenu>
                     </TableCell>
                   </TableRow>
                 );
@@ -607,7 +609,10 @@ function ProjectsContent() {
         open={Boolean(selectedProject) && !linkedTaskProject}
         onOpenChange={(open) => { if (!open) closeProjectDetail(); }}
       >
-        <DialogContent className="w-[min(1080px,calc(100vw-32px))] max-h-[88vh] overflow-y-auto p-6">
+        <DialogContent
+          aria-describedby={undefined}
+          className="flex h-[min(720px,calc(100dvh-48px))] max-h-none w-[min(1080px,calc(100vw-32px))] flex-col overflow-hidden p-6"
+        >
           {selectedProject ? (() => {
             const selectedMetrics = projectMetrics.get(selectedProject.id);
             const trackedSeconds = selectedMetrics?.tracked ?? 0;
@@ -632,10 +637,10 @@ function ProjectsContent() {
             const visibility = selectedProject.visibility ?? "public";
 
             return (
-              <div className="grid gap-4">
-                <DialogHeader>
+              <>
+                <DialogHeader className="shrink-0 gap-2">
+                  <DialogTitle>{selectedProject.name}</DialogTitle>
                   <div className="flex flex-wrap items-center gap-2">
-                    <DialogTitle>{selectedProject.name}</DialogTitle>
                     <Badge variant="default">{selectedProject.department}</Badge>
                     <Badge
                       variant={
@@ -650,13 +655,10 @@ function ProjectsContent() {
                     </Badge>
                     <Badge variant="default">{selectedProject.phase}</Badge>
                   </div>
-                  <DialogDescription>
-                    {selectedProject.description} · Lead: {selectedProject.lead}
-                  </DialogDescription>
                 </DialogHeader>
 
                 {/* Clockify-style 6 Tabs */}
-                <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Project detail sections">
+                <div className="flex shrink-0 flex-wrap gap-1.5" role="tablist" aria-label="Project detail sections">
                   {PROJECT_TABS.map((tab) => {
                     const active = projectDetailTab === tab;
                     return (
@@ -664,7 +666,9 @@ function ProjectsContent() {
                         key={tab}
                         type="button"
                         role="tab"
+                        id={`project-tab-${tab}`}
                         aria-selected={active}
+                        aria-controls={active ? "project-tab-panel" : undefined}
                         onClick={() => {
                           setProjectDetailTab(tab);
                           setTaskPermissionError(null);
@@ -681,6 +685,14 @@ function ProjectsContent() {
                   })}
                 </div>
 
+                <div
+                  key={projectDetailTab}
+                  id="project-tab-panel"
+                  role="tabpanel"
+                  aria-labelledby={`project-tab-${projectDetailTab}`}
+                  className="min-h-0 flex-1 overflow-y-auto"
+                  tabIndex={0}
+                >
                 {/* TAB 1: TASKS */}
                 {projectDetailTab === "TASKS" ? (
                   <div className="grid gap-3">
@@ -768,7 +780,7 @@ function ProjectsContent() {
                           <TableHead>Priority</TableHead>
                           <TableHead>Estimate</TableHead>
                           <TableHead>Status</TableHead>
-                          <TableHead className="text-right">Actions</TableHead>
+                          <TableActionsHead />
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -877,33 +889,24 @@ function ProjectsContent() {
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right">
-                              <div className="inline-flex flex-wrap justify-end gap-1.5">
-                                {!isSubtask ? (
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => openTaskModal(undefined, task.id)}
+                              {!isSubtask || canUpdateTask || canDeleteTask ? (
+                                <RowActionsMenu label={`More actions for ${task.name}`}>
+                                  {!isSubtask ? (
+                                    <DropdownMenuItem onSelect={() => openTaskModal(undefined, task.id)}>
+                                      Add sub-task
+                                    </DropdownMenuItem>
+                                  ) : null}
+                                  <DropdownMenuItem
+                                    disabled={!canUpdateTask}
+                                    title={!canUpdateTask ? "You can only update tasks you created" : undefined}
+                                    onSelect={() => toggleTaskDone(task.id)}
                                   >
-                                    + Sub-task
-                                  </Button>
-                                ) : null}
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  disabled={!canUpdateTask}
-                                  title={!canUpdateTask ? "You can only update tasks you created" : undefined}
-                                  onClick={() => toggleTaskDone(task.id)}
-                                >
-                                  {task.status === "done" ? "Reopen" : "Complete"}
-                                </Button>
-                                <details className="group relative">
-                                  <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-[#625878] hover:bg-[#efeafd]" aria-label={`Actions for ${task.name}`}><MoreHorizontal className="h-4 w-4" /></summary>
-                                  <div className="absolute right-0 z-20 mt-1 grid min-w-32 gap-1 rounded-lg border border-[#dfd8f7] bg-white p-1.5 shadow-lg">
-                                    {canUpdateTask ? <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#f4f0ff]" onClick={() => openTaskModal(task)}>Edit</button> : null}
-                                    {canDeleteTask ? <button type="button" className="rounded px-2.5 py-1.5 text-left text-xs text-[#9f2338] hover:bg-[#fff5f6]" onClick={() => setConfirmDeleteTask(task)}>Delete</button> : null}
-                                  </div>
-                                </details>
-                              </div>
+                                    {task.status === "done" ? "Reopen" : "Complete"}
+                                  </DropdownMenuItem>
+                                  {canUpdateTask ? <DropdownMenuItem onSelect={() => openTaskModal(task)}>Edit</DropdownMenuItem> : null}
+                                  {canDeleteTask ? <DropdownMenuItem destructive onSelect={() => setConfirmDeleteTask(task)}>Delete</DropdownMenuItem> : null}
+                                </RowActionsMenu>
+                              ) : null}
                             </TableCell>
                           </TableRow>
                           );
@@ -972,7 +975,8 @@ function ProjectsContent() {
                           <TableRow>
                             <TableHead>Member</TableHead>
                             <TableHead>Role</TableHead>
-                            <TableHead className="text-right">Access</TableHead>
+                            <TableHead>Access</TableHead>
+                            {canManageProjects ? <TableActionsHead /> : null}
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -984,31 +988,34 @@ function ProjectsContent() {
                                 <TableCell className="text-xs text-[#625878]">
                                   {memberName === selectedProject.lead ? "Project Lead" : "Team Member"}
                                 </TableCell>
-                                <TableCell className="text-right">
-                                  <Button
-                                    size="sm"
-                                    variant={hasAccess ? "secondary" : "default"}
-                                    disabled={!canManageProjects}
-                                    onClick={async () => {
-                                      await mutation.mutateAsync((draft) => {
-                                        const target = draft.projects.find((p) => p.id === selectedProject.id);
-                                        if (!target) return;
-                                        if (target.members.includes(memberId)) {
-                                          target.members = target.members.filter((m) => m !== memberId);
-                                        } else {
-                                          target.members.push(memberId);
-                                        }
-                                      });
-                                      notify(
-                                        hasAccess
-                                          ? `Removed ${memberName} from project.`
-                                          : `Added ${memberName} to project.`
-                                      );
-                                    }}
-                                  >
-                                    {hasAccess ? "Remove" : "Add"}
-                                  </Button>
+                                <TableCell>
+                                  <Badge variant={hasAccess ? "success" : "muted"}>
+                                    {hasAccess ? "Assigned" : "Not assigned"}
+                                  </Badge>
                                 </TableCell>
+                                {canManageProjects ? (
+                                  <TableCell className="text-right">
+                                    <RowActionsMenu label={`More actions for ${memberName}`}>
+                                      <DropdownMenuItem
+                                        destructive={hasAccess}
+                                        onSelect={async () => {
+                                          await mutation.mutateAsync((draft) => {
+                                            const target = draft.projects.find((p) => p.id === selectedProject.id);
+                                            if (!target) return;
+                                            if (hasAccess) {
+                                              target.members = target.members.filter((id) => id !== memberId);
+                                            } else if (!target.members.includes(memberId)) {
+                                              target.members.push(memberId);
+                                            }
+                                          });
+                                          notify(hasAccess ? `Removed ${memberName} from project.` : `Added ${memberName} to project.`);
+                                        }}
+                                      >
+                                        {hasAccess ? "Remove from project" : "Add to project"}
+                                      </DropdownMenuItem>
+                                    </RowActionsMenu>
+                                  </TableCell>
+                                ) : null}
                               </TableRow>
                             );
                           })}
@@ -1318,7 +1325,8 @@ function ProjectsContent() {
                     </div>
                   </form>
                 ) : null}
-              </div>
+                </div>
+              </>
             );
           })() : null}
         </DialogContent>
