@@ -2,6 +2,7 @@ export type Role = "admin" | "manager" | "employee";
 export type JobStatus = "draft" | "published" | "unpublished";
 export type JobLifecycleStatus = "draft" | "open" | "closed";
 export type StageKind = "review" | "test" | "interview";
+export type PipelinePhase = "sourced" | "applied" | "phone-screen" | "assessment" | "interview" | "offer" | "hired";
 export type CandidateOutcome = "active" | "hired" | "rejected";
 export type EvaluationRating = "strong" | "meets" | "needs";
 export type EmailTemplateKey =
@@ -17,12 +18,15 @@ export interface WorkflowStage {
   name: string;
   kind: StageKind;
   criteria: string;
+  phase?: PipelinePhase;
 }
 
 export interface Workflow {
   id: string;
   name: string;
   stages: WorkflowStage[];
+  department?: string;
+  location?: string;
 }
 
 export interface Job {

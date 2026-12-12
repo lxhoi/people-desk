@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import React, { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { retainStagePhases, workflowMatchesJob } from "@/lib/pipelines";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import {
   assessmentSchema,
@@ -793,10 +794,23 @@ export function JobFormDialog({
     handleSubmit,
     reset,
     setValue,
+    setError,
+    control,
     formState: { errors },
   } = useForm<z.infer<typeof jobSchema>>({
     resolver: zodResolver(isPipelineEdit ? pipelineEditSchema : jobSchema),
   });
+  const [department, location, workflowId] = useWatch({
+    control,
+    name: ["department", "location", "workflow"],
+  });
+  const availableWorkflows = state.hiring.workflows.filter((workflow) => workflowMatchesJob(workflow, {
+    department: department ?? "",
+    location: location ?? "",
+  }));
+  const unavailableSelection = state.hiring.workflows.find(
+    (workflow) => workflow.id === workflowId && !availableWorkflows.includes(workflow),
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -817,11 +831,18 @@ export function JobFormDialog({
   }, [open, job, state.hiring.workflows, reset]);
 
   const onSubmit = async (values: z.infer<typeof jobSchema>) => {
-    const stages = parseStagesText(values.stagesText);
-    if (!stages) {
+    const workflow = state.hiring.workflows.find((item) => item.id === values.workflow);
+    const scopeUnchanged = job?.workflow === values.workflow && job.department === values.department && job.location === values.location;
+    if (!workflow || (!scopeUnchanged && !workflowMatchesJob(workflow, values))) {
+      setError("workflow", { message: "Choose a pipeline available for this department and location." });
+      return;
+    }
+    const parsedStages = parseStagesText(values.stagesText);
+    if (!parsedStages) {
       setStageError("Each line must be: Name | review, test, or interview | criteria");
       return;
     }
+    const stages = retainStagePhases(parsedStages, job?.workflow === workflow.id ? job.stages : workflow.stages);
     await mutation.mutateAsync((draft) => {
       if (job) {
         const idx = draft.hiring.jobs.findIndex((j) => j.id === job.id);
@@ -915,7 +936,8 @@ export function JobFormDialog({
                 }
               }}
             >
-              {state.hiring.workflows.map((w) => (
+              {unavailableSelection ? <option value={unavailableSelection.id} disabled>{unavailableSelection.name} (outside scope)</option> : null}
+              {availableWorkflows.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name}
                 </option>
@@ -945,7 +967,7 @@ export function WorkflowFormDialog({
   open,
   onOpenChange,
 }: {
-  workflow?: Workflow | null;
+  workflow: Workflow;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -964,8 +986,8 @@ export function WorkflowFormDialog({
   useEffect(() => {
     if (!open) return;
     reset({
-      name: workflow?.name ?? "",
-      stagesText: (workflow?.stages ?? []).map((s) => `${s.name} | ${s.kind} | ${s.criteria}`).join("\n"),
+      name: workflow.name,
+      stagesText: workflow.stages.map((s) => `${s.name} | ${s.kind} | ${s.criteria}`).join("\n"),
     });
   }, [open, workflow, reset]);
 
@@ -976,12 +998,10 @@ export function WorkflowFormDialog({
       return;
     }
     await mutation.mutateAsync((draft) => {
-      if (workflow) {
-        const idx = draft.hiring.workflows.findIndex((w) => w.id === workflow.id);
-        if (idx >= 0) draft.hiring.workflows[idx] = { ...workflow, name: values.name, stages };
-      } else {
-        draft.hiring.workflows.push({ id: uid().slice(0, 8), name: values.name, stages });
-      }
+      const target = draft.hiring.workflows.find((item) => item.id === workflow.id);
+      if (!target) return;
+      target.name = values.name;
+      target.stages = retainStagePhases(stages, target.stages);
     });
     notify("Recruitment workflow saved.");
     onOpenChange(false);
@@ -992,7 +1012,7 @@ export function WorkflowFormDialog({
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
           <DialogHeader>
-            <DialogTitle>{workflow ? "Edit workflow" : "New workflow"}</DialogTitle>
+            <DialogTitle>Edit workflow</DialogTitle>
             <DialogDescription>
               Enter stages in order, one per line: Name | review, test or interview | criteria.
             </DialogDescription>

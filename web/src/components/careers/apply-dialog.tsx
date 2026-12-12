@@ -76,7 +76,7 @@ export function ApplyDialog({ job }: { job: Job }) {
         answer: values.answer,
         token,
         stages: job.stages.map((s, idx) => ({ ...s, id: `stage-${idx}` })),
-        stage: 0,
+        stage: Math.max(0, job.stages.findIndex((stage) => stage.phase === "applied")),
         outcome: "active",
         created: now,
         reviews: {},

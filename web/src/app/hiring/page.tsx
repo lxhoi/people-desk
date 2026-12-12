@@ -21,6 +21,7 @@ import {
   PreviewAssessmentDialog,
   WorkflowFormDialog,
 } from "@/components/hiring/candidate-modals";
+import { CreatePipelineDialog } from "@/components/hiring/create-pipeline-dialog";
 import { WORKFLOW_SETTINGS_HREF, type HiringTab } from "@/components/hiring/hiring-nav";
 import { useToast } from "@/components/providers";
 import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
@@ -47,6 +48,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
+import { PIPELINE_PHASES } from "@/lib/pipelines";
 import { DEFAULT_PIPELINE_ID, EMAIL_TYPE_LABELS, JOB_STATUS_LABELS, STAGE_KIND_LABELS } from "@/lib/seed";
 import type { Assessment, EmailTemplateKey, Job, JobLifecycleStatus, StageKind, Workflow } from "@/lib/types";
 
@@ -82,6 +84,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const [editingJob, setEditingJob] = useState<Job | null>(null);
 
   const [workflowModalOpen, setWorkflowModalOpen] = useState(false);
+  const [createPipelineOpen, setCreatePipelineOpen] = useState(false);
   const [editingWorkflow, setEditingWorkflow] = useState<Workflow | null>(null);
   const [viewingWorkflow, setViewingWorkflow] = useState<Workflow | null>(null);
   const [deletingWorkflow, setDeletingWorkflow] = useState<Workflow | null>(null);
@@ -353,7 +356,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                   <div>
                     <CardTitle>{workflow.name}</CardTitle>
                     <p className="mt-1 text-sm text-muted">
-                      {assignedJobs} {assignedJobs === 1 ? "assigned job" : "assigned jobs"}
+                      {assignedJobs} {assignedJobs === 1 ? "assigned job" : "assigned jobs"} · {workflow.department ?? "All departments"} · {workflow.location ?? "All locations"}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -397,7 +400,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                               <Icon className="size-4" aria-hidden="true" />
                             </span>
                             <span className="text-sm font-semibold text-foreground wrap-anywhere">{stage.name}</span>
-                            <span className="text-xs text-muted">{STAGE_KIND_LABELS[stage.kind]}</span>
+                            <span className="text-xs text-muted">{stage.phase ? PIPELINE_PHASES[stage.phase].label : STAGE_KIND_LABELS[stage.kind]}</span>
                           </li>
                         );
                       })}
@@ -411,10 +414,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
             type="button"
             variant="secondary"
             className="h-12 w-full border-dashed text-accent-hover"
-            onClick={() => {
-              setEditingWorkflow(null);
-              setWorkflowModalOpen(true);
-            }}
+            onClick={() => setCreatePipelineOpen(true)}
           >
             <Plus className="size-4" aria-hidden="true" />
             Create new pipeline
@@ -540,11 +540,14 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
           ) : null}
         </DialogContent>
       </Dialog>
-      <WorkflowFormDialog
-        workflow={editingWorkflow}
-        open={workflowModalOpen}
-        onOpenChange={setWorkflowModalOpen}
-      />
+      {editingWorkflow ? (
+        <WorkflowFormDialog
+          workflow={editingWorkflow}
+          open={workflowModalOpen}
+          onOpenChange={setWorkflowModalOpen}
+        />
+      ) : null}
+      {createPipelineOpen ? <CreatePipelineDialog onClose={() => setCreatePipelineOpen(false)} /> : null}
       <AssessmentFormDialog
         assessment={editingAssessment}
         open={assessmentModalOpen}
