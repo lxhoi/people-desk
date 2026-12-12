@@ -51,6 +51,19 @@ const RECURRENCE_LABELS: Record<NonNullable<TimeEntry["recurrence"]>, string> = 
   custom: "Custom",
 };
 
+function TimerActionIcon({ active, paused }: { active: boolean; paused: boolean }) {
+  if (!active) return <Play className="size-3.5" aria-hidden="true" />;
+
+  return (
+    <span className="relative grid size-4 shrink-0 place-items-center" aria-hidden="true">
+      {!paused ? (
+        <span className="pointer-events-none absolute inset-0.5 rounded-full border border-white/75 motion-safe:animate-ping motion-safe:[animation-duration:1.6s] motion-reduce:hidden" />
+      ) : null}
+      <Square className="relative size-3" />
+    </span>
+  );
+}
+
 function InfoTooltip({
   icon: Icon,
   label,
@@ -437,7 +450,6 @@ export function TimesheetView({
     const activeTimerDay = activeTimer ? localDayKey(new Date(activeTimer.start)) : "";
     const isSameDayActive = timerIsActive && entry.day === activeTimerDay;
     const startLabel = timerIsActive ? "Stop" : "Start";
-    const TimerIcon = timerIsActive ? Square : Play;
     const timerTitle = timerButtonTitle(task, timerIsActive);
     return (
       <div
@@ -479,7 +491,7 @@ export function TimesheetView({
             title={timerTitle}
             onClick={() => (task || timerIsActive) && onStartTimer(entry.task, sourceKey, entry.day)}
           >
-            <TimerIcon className="size-3.5" aria-hidden="true" />
+            <TimerActionIcon active={timerIsActive} paused={Boolean(activeTimer?.pausedAt)} />
             {startLabel}
           </Button>
           <TimesheetRowActions
@@ -555,7 +567,6 @@ export function TimesheetView({
                     const timerIsActive =
                       activeTimer?.task === row.task && activeTimer.sourceKey === sourceKey;
                     const timerTitle = timerButtonTitle(task, timerIsActive);
-                    const TimerIcon = timerIsActive ? Square : Play;
                     return (
                       <div key={`${row.project}:${row.task}`} className={ROW_LAYOUT}>
                         <div className="min-w-0">
@@ -576,7 +587,7 @@ export function TimesheetView({
                             title={timerTitle}
                             onClick={() => (task || timerIsActive) && onStartTimer(row.task, sourceKey, row.day)}
                           >
-                            <TimerIcon className="size-3.5" aria-hidden="true" />
+                            <TimerActionIcon active={timerIsActive} paused={Boolean(activeTimer?.pausedAt)} />
                             {timerIsActive ? "Stop" : "Start"}
                           </Button>
                           <TimesheetRowActions
