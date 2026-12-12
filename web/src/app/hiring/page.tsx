@@ -384,12 +384,12 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                       <Pencil className="size-3.5" aria-hidden="true" />
                       Edit
                     </Button>
-                    <RowActionsMenu label={`More actions for ${workflow.name}`}>
-                      <DropdownMenuItem onSelect={() => setViewingWorkflow(workflow)}>View</DropdownMenuItem>
-                      {workflow.id !== DEFAULT_PIPELINE_ID ? (
+                    {workflow.id !== DEFAULT_PIPELINE_ID ? (
+                      <RowActionsMenu label={`More actions for ${workflow.name}`}>
+                        <DropdownMenuItem onSelect={() => setViewingWorkflow(workflow)}>View</DropdownMenuItem>
                         <DropdownMenuItem destructive onSelect={() => setDeletingWorkflow(workflow)}>Delete</DropdownMenuItem>
-                      ) : null}
-                    </RowActionsMenu>
+                      </RowActionsMenu>
+                    ) : null}
                   </div>
                 </CardHeader>
                 <CardContent id={stagesId} hidden={!expanded}>
