@@ -62,6 +62,12 @@ const defaultStages: Omit<WorkflowStage, "id">[] = [
 export const copyStages = (stages: Omit<WorkflowStage, "id">[]): WorkflowStage[] =>
   stages.map((s, i) => ({ ...s, id: `stage-${i}` }));
 
+export const DEFAULT_PIPELINE_ID = "default-pipeline";
+
+export function createDefaultPipeline(): Workflow {
+  return { id: DEFAULT_PIPELINE_ID, name: "Default Pipeline", stages: copyStages(defaultStages) };
+}
+
 export const SEED_WORKFLOWS: Workflow[] = [
   { id: "design", name: "Design hiring", stages: copyStages(defaultStages) },
   { id: "ops", name: "Operations hiring", stages: copyStages(defaultStages.filter((s) => s.kind !== "test")) },
@@ -519,7 +525,7 @@ export function createInitialState(): AppState {
       { id: "leave-2026-015", person: "an", from: "2026-12-05", to: "2026-12-06", type: "Annual leave", status: "Pending", notes: "Short break" },
     ],
     hiring: {
-      workflows: SEED_WORKFLOWS,
+      workflows: [createDefaultPipeline(), ...SEED_WORKFLOWS],
       jobs: SEED_JOBS,
       tests: SEED_TESTS,
       templates: {

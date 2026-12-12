@@ -1,4 +1,4 @@
-import { createInitialState } from "./seed";
+import { createDefaultPipeline, createInitialState, DEFAULT_PIPELINE_ID } from "./seed";
 import type {
   AppState,
   AssessmentQuestion,
@@ -18,6 +18,9 @@ export function loadLocalState(): AppState {
       const parsed = JSON.parse(raw) as AppState;
       if (parsed && parsed.hiring && Array.isArray(parsed.projects)) {
         parsed.timesheetRows ??= [];
+        if (!parsed.hiring.workflows.some((workflow) => workflow.id === DEFAULT_PIPELINE_ID)) {
+          parsed.hiring.workflows.unshift(createDefaultPipeline());
+        }
         if (!parsed.lastSavedAt) {
           parsed.lastSavedAt = new Date().toISOString();
           return saveLocalState(parsed);

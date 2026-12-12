@@ -3,7 +3,12 @@
 import {
   BriefcaseBusiness,
   ChevronDown,
+  ClipboardCheck,
   Eye,
+  FileText,
+  MessagesSquare,
+  Pencil,
+  Plus,
   Search,
 } from "lucide-react";
 import Link from "next/link";
@@ -42,8 +47,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
-import { EMAIL_TYPE_LABELS, JOB_STATUS_LABELS } from "@/lib/seed";
-import type { Assessment, EmailTemplateKey, Job, JobLifecycleStatus, Workflow } from "@/lib/types";
+import { DEFAULT_PIPELINE_ID, EMAIL_TYPE_LABELS, JOB_STATUS_LABELS, STAGE_KIND_LABELS } from "@/lib/seed";
+import type { Assessment, EmailTemplateKey, Job, JobLifecycleStatus, StageKind, Workflow } from "@/lib/types";
+
+const STAGE_ICONS = {
+  review: FileText,
+  test: ClipboardCheck,
+  interview: MessagesSquare,
+} satisfies Record<StageKind, typeof FileText>;
 
 const JOB_FILTER_FIELDS: FilterField[] = [
   { id: "status", label: "Posting Visibility", type: "select", options: ["published", "draft", "unpublished"], optionLabels: { published: "Visible", draft: "Draft", unpublished: "Not visible" } },
@@ -135,7 +146,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   };
 
   const handleConfirmDeleteWorkflow = async () => {
-    if (!deletingWorkflow) return;
+    if (!deletingWorkflow || deletingWorkflow.id === DEFAULT_PIPELINE_ID) return;
     const inUse = state.hiring.jobs.some((j) => j.workflow === deletingWorkflow.id);
     if (inUse) return;
     await mutation.mutateAsync((draft) => {
@@ -169,8 +180,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const headingByTab: Record<HiringTab, { title: string; subtitle?: string }> = {
     jobs: { title: "Hiring" },
     workflows: {
-      title: "Recruitment Workflow Settings",
-      subtitle: "Save reusable stages, then configure and reorder the stages for each job description.",
+      title: "Pipelines",
     },
     assessments: {
       title: "Assessments",
@@ -226,16 +236,6 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                 + Create Job
               </Button>
             </>
-          ) : null}
-          {activeTab === "workflows" ? (
-            <Button
-              onClick={() => {
-                setEditingWorkflow(null);
-                setWorkflowModalOpen(true);
-              }}
-            >
-              New workflow
-            </Button>
           ) : null}
           {activeTab === "assessments" ? (
             <Button
@@ -344,54 +344,82 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
       ) : null}
 
       {activeTab === "workflows" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Workflows</CardTitle>
-          </CardHeader>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Workflow</TableHead>
-                <TableHead>Stage order</TableHead>
-                <TableHead>Assigned jobs</TableHead>
-                <TableActionsHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {state.hiring.workflows.map((wf) => (
-                <TableRow key={wf.id}>
-                  <TableCell className="font-bold">{wf.name}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1.5">
-                      {wf.stages.map((s) => (
-                        <Badge key={s.id} variant="muted">
-                          {s.name}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {state.hiring.jobs.filter((j) => j.workflow === wf.id).length}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <RowActionsMenu label={`More actions for ${wf.name}`}>
-                      <DropdownMenuItem onSelect={() => setViewingWorkflow(wf)}>View</DropdownMenuItem>
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          setEditingWorkflow(wf);
-                          setWorkflowModalOpen(true);
-                        }}
-                      >
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem destructive onSelect={() => setDeletingWorkflow(wf)}>Delete</DropdownMenuItem>
+        <div className="grid min-w-0 gap-4">
+          {state.hiring.workflows.map((workflow) => {
+            const assignedJobs = state.hiring.jobs.filter((job) => job.workflow === workflow.id).length;
+            return (
+              <Card key={workflow.id} className="min-w-0">
+                <CardHeader className="flex-wrap">
+                  <div>
+                    <CardTitle>{workflow.name}</CardTitle>
+                    <p className="mt-1 text-sm text-muted">
+                      {assignedJobs} {assignedJobs === 1 ? "assigned job" : "assigned jobs"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Edit ${workflow.name}`}
+                      onClick={() => {
+                        setEditingWorkflow(workflow);
+                        setWorkflowModalOpen(true);
+                      }}
+                    >
+                      <Pencil className="size-3.5" aria-hidden="true" />
+                      Edit
+                    </Button>
+                    <RowActionsMenu label={`More actions for ${workflow.name}`}>
+                      <DropdownMenuItem onSelect={() => setViewingWorkflow(workflow)}>View</DropdownMenuItem>
+                      {workflow.id !== DEFAULT_PIPELINE_ID ? (
+                        <DropdownMenuItem destructive onSelect={() => setDeletingWorkflow(workflow)}>Delete</DropdownMenuItem>
+                      ) : null}
                     </RowActionsMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div
+                    role="region"
+                    aria-label={`${workflow.name} stage order`}
+                    tabIndex={0}
+                    className="overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <ol role="list" className="flex w-max gap-7">
+                      {workflow.stages.map((stage) => {
+                        const Icon = STAGE_ICONS[stage.kind];
+                        return (
+                          <li
+                            key={stage.id}
+                            className="relative flex w-36 shrink-0 flex-col items-center justify-center gap-2 rounded-lg border border-line bg-background px-3 py-4 text-center sm:w-40 [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:top-1/2 [&:not(:last-child)]:after:left-full [&:not(:last-child)]:after:w-7 [&:not(:last-child)]:after:border-t [&:not(:last-child)]:after:border-accent/40"
+                          >
+                            <span className="grid size-8 place-items-center rounded-md bg-accent-soft text-accent-hover">
+                              <Icon className="size-4" aria-hidden="true" />
+                            </span>
+                            <span className="text-sm font-semibold text-foreground wrap-anywhere">{stage.name}</span>
+                            <span className="text-xs text-muted">{STAGE_KIND_LABELS[stage.kind]}</span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-12 w-full border-dashed text-accent-hover"
+            onClick={() => {
+              setEditingWorkflow(null);
+              setWorkflowModalOpen(true);
+            }}
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            Create new pipeline
+          </Button>
+        </div>
       ) : null}
 
       {activeTab === "assessments" ? (
