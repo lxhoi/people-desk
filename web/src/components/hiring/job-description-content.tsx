@@ -1,4 +1,4 @@
-import { ArrowRight, BriefcaseBusiness, Check, ClipboardList, Coins, Target } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Coins } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CardContent } from "@/components/ui/card";
 import { getJobDescription } from "@/lib/seed";
@@ -30,34 +30,22 @@ export function JobDescriptionContent({ job }: { job: Job }) {
         </div>
       </dl>
 
-      <section className="rounded-xl border-l-2 border-accent/60 bg-accent-soft/50 px-4 py-3.5 sm:px-5">
+      <section className="max-w-3xl">
         <h3 className="text-base font-semibold text-foreground">About the role</h3>
-        <p className="mt-1.5 max-w-prose whitespace-pre-wrap wrap-anywhere text-foreground/85">{job.description}</p>
-      </section>
+        <p className="mt-1 whitespace-pre-wrap wrap-anywhere">{job.description}</p>
 
-      <div className="grid gap-4 md:grid-cols-2">
         {([
-          { title: "What you’ll do", items: details.duties, Icon: ClipboardList },
-          { title: "What you bring", items: details.requirements, Icon: Target },
-        ]).map(({ title, items, Icon }) => (
-          <section key={title} className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:p-5">
-            <h3 className="flex items-center gap-2.5 text-base font-semibold text-foreground">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-hover">
-                <Icon aria-hidden="true" className="size-4" />
-              </span>
-              {title}
-            </h3>
-            <ul role="list" className="mt-3 grid gap-2.5">
-              {items.map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <Check aria-hidden="true" className="mt-1 size-3.5 shrink-0 text-accent-hover" />
-                  <span>{item}</span>
-                </li>
-              ))}
+          ["What you’ll do", details.duties],
+          ["What you bring", details.requirements],
+        ] as const).map(([title, items]) => (
+          <div key={title} className="mt-3.5">
+            <h4 className="font-semibold text-foreground">{title}</h4>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {items.map((item) => <li key={item}>{item}</li>)}
             </ul>
-          </section>
+          </div>
         ))}
-      </div>
+      </section>
 
       <div className="grid gap-4 rounded-xl bg-background p-4 md:grid-cols-2 sm:p-5">
         <section>
