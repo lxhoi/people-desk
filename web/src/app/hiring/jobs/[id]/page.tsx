@@ -13,6 +13,7 @@ import {
   JobFormDialog,
   PreviewAssessmentDialog,
 } from "@/components/hiring/candidate-modals";
+import { CandidateWorkflow } from "@/components/hiring/candidate-workflow";
 import { WorkflowBuilderDialog } from "@/components/hiring/workflow-builder-dialog";
 import { WorkflowStageOverview } from "@/components/hiring/workflow-stage-overview";
 import { useToast } from "@/components/providers";
@@ -32,6 +33,8 @@ import { buildJdText, getJobDescription, JOB_STATUS_LABELS, OUTCOME_LABELS } fro
 import type { Assessment, CandidateApplication, JobLifecycleStatus } from "@/lib/types";
 import { initials } from "@/lib/utils";
 
+const TOP_FITS_LIMIT = 3;
+
 export default function JobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -49,6 +52,7 @@ export default function JobDetailPage() {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [jobEditorOpen, setJobEditorOpen] = useState(false);
   const [workflowEditorOpen, setWorkflowEditorOpen] = useState(false);
+  const [expandedTopFitsJobId, setExpandedTopFitsJobId] = useState<string | null>(null);
 
   const [profileCandidate, setProfileCandidate] = useState<CandidateApplication | null>(null);
   const [acceptCandidate, setAcceptCandidate] = useState<CandidateApplication | null>(null);
@@ -92,6 +96,8 @@ export default function JobDetailPage() {
   const candidates = state.hiring.applications
     .filter((a) => a.job === job.id)
     .sort((a, b) => b.stage - a.stage);
+  const topFitsExpanded = expandedTopFitsJobId === job.id;
+  const visibleTopFits = topFitsExpanded ? candidates : candidates.slice(0, TOP_FITS_LIMIT);
 
   const details = getJobDescription(job);
   const jdHref = `data:text/plain;charset=utf-8,${encodeURIComponent(buildJdText(job))}`;
@@ -279,20 +285,15 @@ export default function JobDetailPage() {
           </Card>
         ) : null}
 
+        {activeDetailTab === "candidates" ? <CandidateWorkflow key={job.id} jobId={job.id} /> : null}
+
         {activeDetailTab === "candidates" ? (
           <section id="top-fits" aria-labelledby="top-fits-title" className="scroll-mt-20 rounded-xl bg-surface px-5 pt-5 pb-2 sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 id="top-fits-title" className="text-xl font-semibold tracking-tight text-foreground">Top-fits</h2>
-                <p className="mt-1 text-sm text-muted">Candidates ordered by hiring stage.</p>
-              </div>
-              <Button asChild size="sm" variant="secondary">
-                <Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate workflow</Link>
-              </Button>
-            </div>
+            <h2 id="top-fits-title" className="text-xl font-semibold tracking-tight text-foreground">Top-fits</h2>
+            <p className="mt-1 text-sm text-muted">Candidates ordered by hiring stage.</p>
             {candidates.length ? (
-              <ul role="list" className="mt-4 divide-y divide-line border-y border-line">
-                {candidates.map((item) => (
+              <ul id="top-fits-list" role="list" className="mt-4 divide-y divide-line border-y border-line">
+                {visibleTopFits.map((item) => (
                   <li key={item.id} className="flex items-start gap-3 py-4 sm:items-center sm:gap-4 sm:py-5">
                     <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-hover">
                       {initials(item.name)}
@@ -346,6 +347,20 @@ export default function JobDetailPage() {
             ) : (
               <p className="mt-4 border-t border-line py-5 text-sm text-muted">No candidates for this role yet.</p>
             )}
+            {candidates.length > TOP_FITS_LIMIT ? (
+              <div className="flex justify-center py-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  aria-expanded={topFitsExpanded}
+                  aria-controls="top-fits-list"
+                  onClick={() => setExpandedTopFitsJobId(topFitsExpanded ? null : job.id)}
+                >
+                  {topFitsExpanded ? "Show less" : "Show more"}
+                </Button>
+              </div>
+            ) : null}
           </section>
         ) : null}
       </div>
@@ -379,6 +394,9 @@ export default function JobDetailPage() {
         mode={acceptMode}
         open={Boolean(acceptCandidate)}
         onOpenChange={(o) => !o && setAcceptCandidate(null)}
+        onAssessmentAssigned={(candidate) => router.push(
+          `/hiring/jobs/${job.id}?tab=candidates&candidate=${encodeURIComponent(candidate.id)}#candidate-workflow`,
+        )}
         onPrepareAssessment={(test) => {
           setEditingAssessment(test ?? null);
           setAssessmentFormOpen(true);

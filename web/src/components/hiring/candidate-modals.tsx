@@ -43,7 +43,6 @@ import type {
   StageKind,
 } from "@/lib/types";
 import { initials, uid } from "@/lib/utils";
-import { useRouter } from "next/navigation";
 
 export function CandidateProfileDialog({
   candidate,
@@ -241,6 +240,7 @@ export function AcceptNextStageDialog({
   mode = "next",
   open,
   onOpenChange,
+  onAssessmentAssigned,
   onPrepareAssessment,
   onPreviewAssessment,
 }: {
@@ -249,13 +249,13 @@ export function AcceptNextStageDialog({
   mode?: "next" | "current";
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onAssessmentAssigned: (candidate: CandidateApplication) => void;
   onPrepareAssessment: (assessment?: Assessment) => void;
   onPreviewAssessment: (assessment: Assessment) => void;
 }) {
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
-  const router = useRouter();
 
   const liveCandidate = candidate
     ? state.hiring.applications.find((a) => a.id === candidate.id) ?? candidate
@@ -452,7 +452,7 @@ export function AcceptNextStageDialog({
     });
     notify("Assessment link sent and stage status updated.");
     onOpenChange(false);
-    router.push(`/hiring/pipeline?job=${job?.id ?? liveCandidate.job}&candidate=${liveCandidate.id}`);
+    onAssessmentAssigned(liveCandidate);
   };
 
   const handleScheduleInterview = async (values: z.infer<typeof scheduleInterviewSchema>) => {
