@@ -393,7 +393,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                   </div>
                 </CardHeader>
                 <CardContent id={stagesId} hidden={!expanded}>
-                  <WorkflowStageOverview workflow={workflow} />
+                  <WorkflowStageOverview name={workflow.name} stages={workflow.stages} />
                 </CardContent>
               </Card>
             );

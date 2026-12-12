@@ -13,6 +13,8 @@ import {
   JobFormDialog,
   PreviewAssessmentDialog,
 } from "@/components/hiring/candidate-modals";
+import { WorkflowBuilderDialog } from "@/components/hiring/workflow-builder-dialog";
+import { WorkflowStageOverview } from "@/components/hiring/workflow-stage-overview";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,7 +47,8 @@ export default function JobDetailPage() {
   const job = state.hiring.jobs.find((j) => j.id === id);
 
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [jobEditor, setJobEditor] = useState<"description" | "pipeline" | null>(null);
+  const [jobEditorOpen, setJobEditorOpen] = useState(false);
+  const [workflowEditorOpen, setWorkflowEditorOpen] = useState(false);
 
   const [profileCandidate, setProfileCandidate] = useState<CandidateApplication | null>(null);
   const [acceptCandidate, setAcceptCandidate] = useState<CandidateApplication | null>(null);
@@ -205,7 +208,7 @@ export default function JobDetailPage() {
                 <DropdownMenuItem asChild>
                   <a download={`${job.id}-job-description.txt`} href={jdHref}>Download</a>
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setJobEditor("description")}>Edit</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setJobEditorOpen(true)}>Edit</DropdownMenuItem>
                 <DropdownMenuItem disabled={job.status !== "published" && lifecycleStatus !== "open"} onSelect={handleToggleStatus}>
                   {job.status === "published" ? "Unpublish" : "Publish"}
                 </DropdownMenuItem>
@@ -268,21 +271,10 @@ export default function JobDetailPage() {
                   {state.hiring.workflows.find((workflow) => workflow.id === job.workflow)?.name ?? "Custom workflow"}
                 </p>
               </div>
-              <Button variant="secondary" onClick={() => setJobEditor("pipeline")}>Edit workflow</Button>
+              <Button variant="secondary" onClick={() => setWorkflowEditorOpen(true)}>Edit workflow</Button>
             </CardHeader>
             <CardContent>
-              <ol className="divide-y divide-line rounded-lg border border-line">
-                {job.stages.map((stage, index) => (
-                  <li key={stage.id} className="flex items-start gap-3 px-4 py-3">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-muted text-sm font-semibold text-muted">{index + 1}</span>
-                    <div>
-                      <p className="font-semibold text-foreground">{stage.name}</p>
-                      <p className="text-xs capitalize text-muted">{stage.kind}</p>
-                      {stage.criteria ? <p className="mt-1 text-sm text-muted">{stage.criteria}</p> : null}
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <WorkflowStageOverview name={job.title} stages={job.stages} />
             </CardContent>
           </Card>
         ) : null}
@@ -370,7 +362,8 @@ export default function JobDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <JobFormDialog job={job} mode={jobEditor ?? undefined} open={Boolean(jobEditor)} onOpenChange={(open) => { if (!open) setJobEditor(null); }} />
+      <JobFormDialog job={job} open={jobEditorOpen} onOpenChange={setJobEditorOpen} />
+      {workflowEditorOpen ? <WorkflowBuilderDialog job={job} onClose={() => setWorkflowEditorOpen(false)} /> : null}
 
       <CandidateProfileDialog
         candidate={profileCandidate}

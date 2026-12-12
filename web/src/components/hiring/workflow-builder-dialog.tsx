@@ -14,9 +14,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
-import { PIPELINE_PHASES } from "@/lib/pipelines";
+import { PIPELINE_PHASES, workflowMatchesJob } from "@/lib/pipelines";
 import { useAppMutation, useAppState } from "@/lib/queries";
-import type { PipelinePhase, Workflow, WorkflowStage } from "@/lib/types";
+import type { Job, PipelinePhase, Workflow, WorkflowStage } from "@/lib/types";
 import { uid } from "@/lib/utils";
 
 const STAGES = [
@@ -55,7 +55,19 @@ function importedPhase(stage: WorkflowStage, index: number, total: number): Pipe
   return index === total - 1 && index > 0 ? "offer" : "phone-screen";
 }
 
-export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workflow; onClose: () => void }) {
+function groupStages(stages: WorkflowStage[]) {
+  return stages.map((stage, index) => ({ ...stage, phase: importedPhase(stage, index, stages.length) }));
+}
+
+function completePhaseOrder(stages: WorkflowStage[], order?: PipelinePhase[]) {
+  return [...new Set([...(order ?? groupStages(stages).map((stage) => stage.phase)), ...PHASES])];
+}
+
+type WorkflowBuilderProps = ({ workflow?: Workflow; job?: never } | { workflow?: never; job: Job }) & {
+  onClose: () => void;
+};
+
+export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilderProps) {
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
@@ -63,12 +75,11 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
   const [name, setName] = useState(workflow?.name ?? "");
   const [department, setDepartment] = useState(workflow?.department ?? "");
   const [location, setLocation] = useState(workflow?.location ?? "");
-  const [stages, setStages] = useState<WorkflowStage[]>(() => workflow?.stages.map((stage, index, all) => ({
-    ...stage,
-    phase: importedPhase(stage, index, all.length),
-  })) ?? []);
+  const [workflowId, setWorkflowId] = useState(job?.workflow ?? "");
+  const originalStages = job?.stages ?? workflow?.stages;
+  const [stages, setStages] = useState<WorkflowStage[]>(() => groupStages(originalStages ?? []));
   const [phaseOrder, setPhaseOrder] = useState<PipelinePhase[]>(
-    () => [...new Set([...(workflow?.phaseOrder ?? stages.flatMap((stage) => stage.phase ? [stage.phase] : [])), ...PHASES])],
+    () => completePhaseOrder(originalStages ?? [], job?.workflowPhaseOrder ?? workflow?.phaseOrder),
   );
   const [stageDraft, setStageDraft] = useState<WorkflowStage | null>(null);
   const [stagesChanged, setStagesChanged] = useState(false);
@@ -79,18 +90,33 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
   const [error, setError] = useState("");
   const [stageError, setStageError] = useState("");
   const departments = [...new Set([department, ...state.hiring.jobs.map((job) => job.department)].filter(Boolean))].sort();
+  const jobWorkflowName = state.hiring.workflows.find((item) => item.id === workflowId)?.name ?? "Custom workflow";
+  const currentName = job ? jobWorkflowName : name.trim();
   const nameTaken = (workflows: Workflow[]) => workflows.some(
     (item) => item.id !== workflow?.id && item.name.trim().toLowerCase() === name.trim().toLowerCase(),
   );
 
   const proceed = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (name.trim().length < 2 || nameTaken(state.hiring.workflows)) {
+    if (!job && (name.trim().length < 2 || nameTaken(state.hiring.workflows))) {
       setError(name.trim().length < 2 ? "Enter a workflow name." : "Choose a unique workflow name.");
       return;
     }
     setError("");
     setStep("stages");
+  };
+
+  const selectJobWorkflow = (id: string) => {
+    if (!job) return;
+    const template = state.hiring.workflows.find((item) => item.id === id);
+    const original = id === job.workflow;
+    const nextStages = original ? job.stages : template?.stages ?? [];
+    const nextOrder = original ? job.workflowPhaseOrder : template?.phaseOrder;
+    setWorkflowId(id);
+    setStages(groupStages(nextStages));
+    setPhaseOrder(completePhaseOrder(nextStages, nextOrder));
+    setStagesChanged(false);
+    setError("");
   };
 
   const openStage = (stage: WorkflowStage) => {
@@ -227,14 +253,26 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
     }
     try {
       await mutation.mutateAsync((draft) => {
+        const orderedStages = phaseOrder.flatMap((phase) => stages.filter((stage) => stage.phase === phase));
+        if (job) {
+          const target = draft.hiring.jobs.find((item) => item.id === job.id);
+          if (!target) throw new Error("This job is no longer available.");
+          const template = draft.hiring.workflows.find((item) => item.id === workflowId);
+          const changedTemplate = job.workflow !== workflowId;
+          if (changedTemplate && (!template || !workflowMatchesJob(template, target))) {
+            throw new Error("Choose a workflow available for this department and location.");
+          }
+          target.workflow = workflowId;
+          target.stages = stagesChanged ? orderedStages : changedTemplate && template ? template.stages : job.stages;
+          target.workflowPhaseOrder = phaseOrder;
+          return;
+        }
         if (nameTaken(draft.hiring.workflows)) throw new Error("Choose a unique workflow name.");
         const values = {
           name: name.trim(),
           department: department || undefined,
           location: location.trim() || undefined,
-          stages: workflow && !stagesChanged
-            ? workflow.stages
-            : phaseOrder.flatMap((phase) => stages.filter((stage) => stage.phase === phase)),
+          stages: workflow && !stagesChanged ? workflow.stages : orderedStages,
           phaseOrder,
         };
         if (workflow) {
@@ -245,7 +283,7 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
           draft.hiring.workflows.push({ id: uid(), ...values });
         }
       });
-      notify(workflow ? "Workflow updated." : "Workflow created.");
+      notify(job || workflow ? "Workflow updated." : "Workflow created.");
       onClose();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save the workflow.");
@@ -256,28 +294,43 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
     <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose(); }}>
       <DialogContent className="w-[min(880px,calc(100vw-28px))] gap-0 p-0">
         <DialogHeader className="border-b border-line px-6 py-5 pr-14">
-          <DialogTitle>{step === "stages" ? "Add or edit workflow stages" : workflow ? "Edit workflow" : "Create new workflow"}</DialogTitle>
+          <DialogTitle>{step === "stages" ? "Add or edit workflow stages" : workflow || job ? "Edit workflow" : "Create new workflow"}</DialogTitle>
           <DialogDescription>
-            {step === "details" ? "Name the workflow and choose where it can be used." : name.trim()}
+            {step === "stages" ? currentName : job ? `Configure the workflow for ${job.title}.` : "Name the workflow and choose where it can be used."}
           </DialogDescription>
         </DialogHeader>
 
         {step === "details" ? (
           <form className="grid gap-5 px-6 py-5" onSubmit={proceed}>
-            <Field label="Workflow name" error={error}>
-              <Input autoFocus required value={name} onChange={(event) => { setName(event.target.value); setError(""); }} placeholder="e.g. Product Hiring" />
-            </Field>
-            <div className="grid gap-4 rounded-xl bg-background p-4 sm:grid-cols-2">
-              <Field label="Department (optional)">
-                <Select value={department} onChange={(event) => setDepartment(event.target.value)}>
-                  <option value="">All departments</option>
-                  {departments.map((value) => <option key={value} value={value}>{value}</option>)}
+            {job ? (
+              <Field label="Recruitment workflow" error={error}>
+                <Select autoFocus value={workflowId} onChange={(event) => selectJobWorkflow(event.target.value)}>
+                  <option value={job.workflow}>
+                    {state.hiring.workflows.find((item) => item.id === job.workflow)?.name ?? "Custom workflow"}
+                  </option>
+                  {state.hiring.workflows.filter((item) => item.id !== job.workflow && workflowMatchesJob(item, job)).map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
                 </Select>
               </Field>
-              <Field label="Location (optional)">
-                <Input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="All locations" />
-              </Field>
-            </div>
+            ) : (
+              <>
+                <Field label="Workflow name" error={error}>
+                  <Input autoFocus required value={name} onChange={(event) => { setName(event.target.value); setError(""); }} placeholder="e.g. Product Hiring" />
+                </Field>
+                <div className="grid gap-4 rounded-xl bg-background p-4 sm:grid-cols-2">
+                  <Field label="Department (optional)">
+                    <Select value={department} onChange={(event) => setDepartment(event.target.value)}>
+                      <option value="">All departments</option>
+                      {departments.map((value) => <option key={value} value={value}>{value}</option>)}
+                    </Select>
+                  </Field>
+                  <Field label="Location (optional)">
+                    <Input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="All locations" />
+                  </Field>
+                </div>
+              </>
+            )}
             <section aria-labelledby="current-workflow-title" className="grid min-w-0 gap-2">
               <h3 id="current-workflow-title" className="text-sm font-semibold">Current workflow</h3>
               <div className="min-w-0 overflow-x-auto pb-1">
@@ -305,7 +358,7 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
               <div className="min-w-48 flex-1">
                 <Field label="Import stages from another workflow">
                   <Select value={importId} disabled={Boolean(stageDraft)} onChange={(event) => setImportId(event.target.value)}>
-                    <option value={CURRENT_WORKFLOW}>{name.trim()} (current workflow)</option>
+                    <option value={CURRENT_WORKFLOW}>{currentName} (current workflow)</option>
                     {state.hiring.workflows.filter((item) => item.id !== workflow?.id).map((item) => (
                       <option key={item.id} value={item.id}>{item.name}</option>
                     ))}

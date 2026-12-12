@@ -38,6 +38,7 @@ export interface Job {
   location: string;
   description: string;
   workflow: string;
+  workflowPhaseOrder?: PipelinePhase[];
   stages: WorkflowStage[];
   status: JobStatus;
   lifecycleStatus?: JobLifecycleStatus;
