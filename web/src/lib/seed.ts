@@ -272,7 +272,13 @@ export function getJobDescription(job: Job) {
   return {
     ...getJobDetails(job),
     employment: job.employmentType ?? "Full-time",
-    benefits: "Competitive compensation, annual leave, health coverage, learning budget and flexible team collaboration.",
+    benefits: [
+      "Competitive compensation",
+      "annual leave",
+      "health coverage",
+      "learning budget",
+      "flexible team collaboration",
+    ],
     company: "Kobizo builds practical tools that help people and teams do their best work.",
   };
 }
@@ -298,7 +304,7 @@ export function buildJdText(job: Job): string {
     ...details.nice.map((item) => `• ${item}`),
     "",
     "WHAT WE OFFER",
-    details.benefits,
+    `${details.benefits.slice(0, -1).join(", ")} and ${details.benefits.at(-1)}.`,
     "",
     "ABOUT KOBIZO",
     details.company,

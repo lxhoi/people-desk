@@ -14,6 +14,7 @@ import {
   PreviewAssessmentDialog,
 } from "@/components/hiring/candidate-modals";
 import { CandidateWorkflow } from "@/components/hiring/candidate-workflow";
+import { JobDescriptionContent } from "@/components/hiring/job-description-content";
 import { WorkflowBuilderDialog } from "@/components/hiring/workflow-builder-dialog";
 import { WorkflowStageOverview } from "@/components/hiring/workflow-stage-overview";
 import { useToast } from "@/components/providers";
@@ -29,7 +30,7 @@ import {
   RowActionsMenu,
 } from "@/components/ui/dropdown-menu";
 import { useAppMutation, useAppState } from "@/lib/queries";
-import { buildJdText, getJobDescription, JOB_STATUS_LABELS, OUTCOME_LABELS } from "@/lib/seed";
+import { buildJdText, JOB_STATUS_LABELS, OUTCOME_LABELS } from "@/lib/seed";
 import type { Assessment, CandidateApplication, JobLifecycleStatus } from "@/lib/types";
 import { initials } from "@/lib/utils";
 
@@ -99,7 +100,6 @@ export default function JobDetailPage() {
   const topFitsExpanded = expandedTopFitsJobId === job.id;
   const visibleTopFits = topFitsExpanded ? candidates : candidates.slice(0, TOP_FITS_LIMIT);
 
-  const details = getJobDescription(job);
   const jdHref = `data:text/plain;charset=utf-8,${encodeURIComponent(buildJdText(job))}`;
   const lifecycleStatus: JobLifecycleStatus = job.lifecycleStatus ?? (job.status === "draft" ? "draft" : "open");
   const canOpenJob = Boolean(job.title.trim() && job.department.trim() && job.location.trim() && job.description.trim() && job.workflow && job.stages.length);
@@ -221,50 +221,7 @@ export default function JobDetailPage() {
                 <DropdownMenuItem destructive onSelect={() => setConfirmDeleteOpen(true)}>Delete</DropdownMenuItem>
               </RowActionsMenu>
             </CardHeader>
-            <CardContent className="grid gap-5 pt-5 text-sm leading-relaxed text-muted">
-              <dl className="flex flex-wrap gap-x-8 gap-y-3">
-                <div>
-                  <dt className="font-semibold text-foreground">Employment type</dt>
-                  <dd>{details.employment}</dd>
-                </div>
-                <div>
-                  <dt className="font-semibold text-foreground">Compensation</dt>
-                  <dd>{details.salary}</dd>
-                </div>
-              </dl>
-              <section>
-                <h3 className="mb-1 font-semibold text-foreground">About the role</h3>
-                <p className="whitespace-pre-wrap">{job.description}</p>
-              </section>
-              {([
-                ["What you’ll do", details.duties],
-                ["What you bring", details.requirements],
-                ["Nice to have", details.nice],
-              ] as const).map(([title, items]) => (
-                <section key={title}>
-                  <h3 className="mb-1 font-semibold text-foreground">{title}</h3>
-                  <ul className="list-disc space-y-1 pl-5">
-                    {items.map((item) => <li key={item}>{item}</li>)}
-                  </ul>
-                </section>
-              ))}
-              <section>
-                <h3 className="mb-1 font-semibold text-foreground">What we offer</h3>
-                <p>{details.benefits}</p>
-              </section>
-              <section>
-                <h3 className="mb-1 font-semibold text-foreground">About Kobizo</h3>
-                <p>{details.company}</p>
-              </section>
-              {job.stages.length > 0 ? (
-                <section>
-                  <h3 className="mb-1 font-semibold text-foreground">Hiring process</h3>
-                  <ol className="list-decimal space-y-1 pl-5">
-                    {job.stages.map((stage) => <li key={stage.id}>{stage.name}</li>)}
-                  </ol>
-                </section>
-              ) : null}
-            </CardContent>
+            <JobDescriptionContent job={job} />
           </Card>
         ) : null}
 
