@@ -13,10 +13,12 @@ import {
   Menu,
   Receipt,
   RotateCcw,
+  Workflow,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { WORKFLOW_SETTINGS_HREF } from "@/components/hiring/hiring-nav";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,16 +54,17 @@ const NAV_GROUPS = [
     label: "Recruiting",
     items: [
       { href: "/hiring", label: "Hiring", icon: Briefcase },
+      { href: WORKFLOW_SETTINGS_HREF, label: "Workflow", icon: Workflow },
       { href: "/careers", label: "Public careers", icon: Globe },
     ],
   },
 ];
 
 function WorkspaceNavigation({
-  pathname,
+  activeHref,
   onNavigate,
 }: {
-  pathname: string;
+  activeHref: string;
   onNavigate?: () => void;
 }) {
   return (
@@ -71,7 +74,7 @@ function WorkspaceNavigation({
           <p className="mb-1 px-3 text-xs font-medium text-muted">{group.label}</p>
           <div className="grid gap-0.5">
             {group.items.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+              const active = activeHref === href || (href !== "/" && activeHref.startsWith(`${href}/`));
 
               return (
                 <Link
@@ -96,7 +99,7 @@ function WorkspaceNavigation({
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, activeNavHref }: { children: ReactNode; activeNavHref?: string }) {
   const pathname = usePathname();
   const isTimesheet = pathname === "/time";
   const { data: state } = useAppState();
@@ -138,7 +141,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="block text-xs text-muted">Workspace</span>
           </span>
         </Link>
-        <WorkspaceNavigation pathname={pathname} />
+        <WorkspaceNavigation activeHref={activeNavHref ?? pathname} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -161,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <DialogTitle className="text-base font-semibold text-foreground">Kobizo workspace</DialogTitle>
                   <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
                 </div>
-                <WorkspaceNavigation pathname={pathname} onNavigate={() => setNavigationOpen(false)} />
+                <WorkspaceNavigation activeHref={activeNavHref ?? pathname} onNavigate={() => setNavigationOpen(false)} />
               </DialogContent>
             </Dialog>
             <span className="truncate text-sm font-semibold">peopleDesk</span>

@@ -16,7 +16,7 @@ import {
   PreviewAssessmentDialog,
   WorkflowFormDialog,
 } from "@/components/hiring/candidate-modals";
-import type { HiringTab } from "@/components/hiring/hiring-nav";
+import { WORKFLOW_SETTINGS_HREF, type HiringTab } from "@/components/hiring/hiring-nav";
 import { useToast } from "@/components/providers";
 import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import { Badge } from "@/components/ui/badge";
@@ -56,14 +56,7 @@ const JOB_FILTER_FIELDS: FilterField[] = [
   { id: "location", label: "Location", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
 ];
 
-function HiringContent() {
-  const searchParams = useSearchParams();
-  const tabParam = searchParams.get("tab");
-  const activeTab: HiringTab =
-    tabParam === "workflows" || tabParam === "assessments" || tabParam === "templates"
-      ? tabParam
-      : "jobs";
-
+function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
@@ -674,12 +667,21 @@ function HiringContent() {
   );
 }
 
+function HiringWorkspace() {
+  const tab = useSearchParams().get("tab");
+  const activeTab = tab === "workflows" || tab === "assessments" || tab === "templates" ? tab : "jobs";
+
+  return (
+    <AppShell activeNavHref={activeTab === "workflows" ? WORKFLOW_SETTINGS_HREF : undefined}>
+      <HiringContent activeTab={activeTab} />
+    </AppShell>
+  );
+}
+
 export default function HiringPage() {
   return (
-    <AppShell>
-      <Suspense fallback={<div className="p-6 text-sm text-[#625878]">Loading hiring...</div>}>
-        <HiringContent />
-      </Suspense>
-    </AppShell>
+    <Suspense fallback={<AppShell><div className="p-6 text-sm text-[#625878]">Loading hiring...</div></AppShell>}>
+      <HiringWorkspace />
+    </Suspense>
   );
 }

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export type HiringTab = "jobs" | "workflows" | "assessments" | "templates";
+export const WORKFLOW_SETTINGS_HREF = "/hiring?tab=workflows";
 
 const TABS: { key: HiringTab; label: string; href: string }[] = [
   { key: "jobs", label: "Job List", href: "/hiring" },
-  { key: "workflows", label: "Workflow Settings", href: "/hiring?tab=workflows" },
+  { key: "workflows", label: "Workflow Settings", href: WORKFLOW_SETTINGS_HREF },
   { key: "assessments", label: "Assessments", href: "/hiring?tab=assessments" },
   { key: "templates", label: "Email Templates", href: "/hiring?tab=templates" },
 ];

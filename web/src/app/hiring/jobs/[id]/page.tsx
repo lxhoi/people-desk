@@ -203,7 +203,7 @@ export default function JobDetailPage() {
               <CardTitle>Job description</CardTitle>
               <RowActionsMenu label="Job description actions">
                 <DropdownMenuItem asChild>
-                  <a download={`${job.id}-job-description.txt`} href={jdHref}>Download JD</a>
+                  <a download={`${job.id}-job-description.txt`} href={jdHref}>Download</a>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setJobEditor("description")}>Edit</DropdownMenuItem>
                 <DropdownMenuItem disabled={job.status !== "published" && lifecycleStatus !== "open"} onSelect={handleToggleStatus}>
