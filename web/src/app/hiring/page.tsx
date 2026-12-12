@@ -83,6 +83,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const [editingJob, setEditingJob] = useState<Job | null>(null);
 
   const [workflowBuilder, setWorkflowBuilder] = useState<{ workflow?: Workflow } | null>(null);
+  const [collapsedWorkflows, setCollapsedWorkflows] = useState<Set<string>>(new Set());
   const [viewingWorkflow, setViewingWorkflow] = useState<Workflow | null>(null);
   const [deletingWorkflow, setDeletingWorkflow] = useState<Workflow | null>(null);
   const [confirmDeleteJobs, setConfirmDeleteJobs] = useState<Job[] | null>(null);
@@ -191,6 +192,8 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
       subtitle: "Customize automated interview, offer, welcome and rejection messages.",
     },
   };
+  const workflows = state.hiring.workflows;
+  const allWorkflowsCollapsed = workflows.every((workflow) => collapsedWorkflows.has(workflow.id));
 
   const filteredJobs = state.hiring.jobs.filter((job) => {
     const query = jobSearch.trim().toLowerCase();
@@ -238,10 +241,23 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
             </>
           ) : null}
           {activeTab === "workflows" ? (
-            <Button type="button" onClick={() => setWorkflowBuilder({})}>
-              <Plus className="size-4" aria-hidden="true" />
-              Create new workflow
-            </Button>
+            <>
+              {workflows.length > 1 ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setCollapsedWorkflows(new Set(
+                    allWorkflowsCollapsed ? [] : workflows.map((workflow) => workflow.id),
+                  ))}
+                >
+                  {allWorkflowsCollapsed ? "Expand all" : "Collapse all"}
+                </Button>
+              ) : null}
+              <Button type="button" onClick={() => setWorkflowBuilder({})}>
+                <Plus className="size-4" aria-hidden="true" />
+                Create new workflow
+              </Button>
+            </>
           ) : null}
           {activeTab === "assessments" ? (
             <Button
@@ -351,13 +367,31 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
 
       {activeTab === "workflows" ? (
         <div className="grid min-w-0 gap-4">
-          {state.hiring.workflows.map((workflow) => {
+          {workflows.map((workflow) => {
             const assignedJobs = state.hiring.jobs.filter((job) => job.workflow === workflow.id).length;
+            const expanded = !collapsedWorkflows.has(workflow.id);
+            const stagesId = `workflow-stages-${workflow.id}`;
             return (
               <Card key={workflow.id} className="min-w-0">
                 <CardHeader className="flex-wrap">
                   <div>
-                    <CardTitle>{workflow.name}</CardTitle>
+                    <CardTitle>
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        aria-controls={stagesId}
+                        className="flex cursor-pointer items-center gap-2 rounded-sm text-left hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        onClick={() => setCollapsedWorkflows((current) => {
+                          const next = new Set(current);
+                          if (next.has(workflow.id)) next.delete(workflow.id);
+                          else next.add(workflow.id);
+                          return next;
+                        })}
+                      >
+                        <ChevronDown className={`size-4 shrink-0 text-muted transition-transform motion-reduce:transition-none ${expanded ? "" : "-rotate-90"}`} aria-hidden="true" />
+                        {workflow.name}
+                      </button>
+                    </CardTitle>
                     <p className="mt-1 text-sm text-muted">
                       {assignedJobs} {assignedJobs === 1 ? "assigned job" : "assigned jobs"} · {workflow.department ?? "All departments"} · {workflow.location ?? "All locations"}
                     </p>
@@ -381,7 +415,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                     </RowActionsMenu>
                   </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent id={stagesId} hidden={!expanded}>
                   <div
                     role="region"
                     aria-label={`${workflow.name} stage order`}
