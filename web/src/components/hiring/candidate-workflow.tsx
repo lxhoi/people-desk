@@ -115,57 +115,45 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
     notify(`Interview marked ${status.toLowerCase()}.`);
   };
 
-  const filterButton = (
-    <Button type="button" variant="secondary" size="sm" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
-      <Filter className="size-4" aria-hidden="true" />
-      Filters{candidateFilters.length ? ` (${candidateFilters.length})` : ""}
-    </Button>
-  );
-
   return (
     <section id={embeddedJobId ? "candidate-workflow" : undefined} aria-label="Candidate workflow" className="grid min-w-0 scroll-mt-20 gap-4">
-      {embeddedJobId ? (
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">Candidate workflow</h2>
-          {filterButton}
-        </header>
-      ) : (
-        <>
-          <header className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-xs text-[#625878]">
-                <Link href="/hiring" className="font-semibold text-[#5147bd] hover:underline">Hiring</Link>
-                <span aria-hidden="true">/</span>
-                {job ? <Link href={`/hiring/jobs/${job.id}`} className="font-semibold text-[#5147bd] hover:underline">{job.title}</Link> : null}
-              </nav>
-              <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">
-                Candidate workflow
-              </h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                aria-label="Select job"
-                value={job?.id ?? ""}
-                onChange={(e) => router.push(`/hiring/pipeline?job=${e.target.value}`)}
-                className="w-52"
-              >
-                {state.hiring.jobs.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.title}
-                  </option>
-                ))}
-              </Select>
-              <Button asChild variant="secondary">
-                <Link href={job ? `/hiring/jobs/${job.id}` : "/hiring"}>Manage job</Link>
-              </Button>
-            </div>
-          </header>
-
-          <div className="flex justify-end">
-            {filterButton}
+      {!embeddedJobId ? (
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-xs text-[#625878]">
+              <Link href="/hiring" className="font-semibold text-[#5147bd] hover:underline">Hiring</Link>
+              <span aria-hidden="true">/</span>
+              {job ? <Link href={`/hiring/jobs/${job.id}`} className="font-semibold text-[#5147bd] hover:underline">{job.title}</Link> : null}
+            </nav>
+            <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">
+              Candidate workflow
+            </h1>
           </div>
-        </>
-      )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              aria-label="Select job"
+              value={job?.id ?? ""}
+              onChange={(e) => router.push(`/hiring/pipeline?job=${e.target.value}`)}
+              className="w-52"
+            >
+              {state.hiring.jobs.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.title}
+                </option>
+              ))}
+            </Select>
+            <Button asChild variant="secondary">
+              <Link href={job ? `/hiring/jobs/${job.id}` : "/hiring"}>Manage job</Link>
+            </Button>
+          </div>
+        </header>
+      ) : null}
+      <div className="flex justify-end">
+        <Button type="button" variant="secondary" size="sm" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
+          <Filter className="size-4" aria-hidden="true" />
+          Filters{candidateFilters.length ? ` (${candidateFilters.length})` : ""}
+        </Button>
+      </div>
       {filtersOpen ? <SavedFilterBar scope="candidates" fields={CANDIDATE_FILTER_FIELDS} clauses={candidateFilters} onClausesChange={setCandidateFilters} onUndoClear={setCandidateFilters} canSeeShared={state.role === "admin"} /> : null}
 
       <section aria-label="Hiring stages" className="border-b border-[#e7e1f7]">
