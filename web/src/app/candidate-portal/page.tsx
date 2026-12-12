@@ -97,7 +97,7 @@ function CandidatePortalContent() {
           <CardContent className="p-8 text-center">
             <h1 className="text-xl font-bold text-[#29213d]">Candidate link not found</h1>
             <p className="mt-2 text-sm text-[#625878]">
-              Open a candidate from Hiring Pipeline or apply on Public Careers.
+              Open a candidate from Hiring Workflow or apply on Public Careers.
             </p>
             <Button asChild className="mt-4">
               <Link href="/careers">Go to Public Careers</Link>

@@ -65,7 +65,7 @@ export const copyStages = (stages: Omit<WorkflowStage, "id">[]): WorkflowStage[]
 export const DEFAULT_PIPELINE_ID = "default-pipeline";
 
 export function createDefaultPipeline(): Workflow {
-  return { id: DEFAULT_PIPELINE_ID, name: "Default Pipeline", stages: copyStages(defaultStages) };
+  return { id: DEFAULT_PIPELINE_ID, name: "Default Workflow", stages: copyStages(defaultStages) };
 }
 
 export const SEED_WORKFLOWS: Workflow[] = [

@@ -12,11 +12,6 @@ export const jobSchema = z.object({
   stagesText: z.string().trim().min(3, "Enter at least one stage (Name | review/test/interview | criteria)"),
 });
 
-export const workflowSchema = z.object({
-  name: z.string().trim().min(2, "Enter a workflow name"),
-  stagesText: z.string().trim().min(3, "Enter at least one stage"),
-});
-
 export const assessmentSchema = z.object({
   title: z.string().trim().min(2, "Enter an assessment title"),
   minutes: z.coerce.number().int().min(1, "Minimum 1 minute").max(180, "Maximum 180 minutes"),

@@ -24,7 +24,6 @@ import {
   evaluateStageSchema,
   jobSchema,
   scheduleInterviewSchema,
-  workflowSchema,
 } from "@/lib/schemas";
 import {
   buildResumeText,
@@ -42,7 +41,6 @@ import type {
   EvaluationRating,
   Job,
   StageKind,
-  Workflow,
 } from "@/lib/types";
 import { initials, uid } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -834,7 +832,7 @@ export function JobFormDialog({
     const workflow = state.hiring.workflows.find((item) => item.id === values.workflow);
     const scopeUnchanged = job?.workflow === values.workflow && job.department === values.department && job.location === values.location;
     if (!workflow || (!scopeUnchanged && !workflowMatchesJob(workflow, values))) {
-      setError("workflow", { message: "Choose a pipeline available for this department and location." });
+      setError("workflow", { message: "Choose a workflow available for this department and location." });
       return;
     }
     const parsedStages = parseStagesText(values.stagesText);
@@ -877,7 +875,7 @@ export function JobFormDialog({
         });
       }
     });
-    notify(isPipelineEdit ? "Pipeline updated." : job ? "Job description updated." : "Job description created.");
+    notify(isPipelineEdit ? "Workflow updated." : job ? "Job description updated." : "Job description created.");
     onOpenChange(false);
   };
 
@@ -886,7 +884,7 @@ export function JobFormDialog({
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
           <DialogHeader>
-            <DialogTitle>{isPipelineEdit ? "Edit pipeline" : job ? "Edit job description" : "Create job description"}</DialogTitle>
+            <DialogTitle>{isPipelineEdit ? "Edit workflow" : job ? "Edit job description" : "Create job description"}</DialogTitle>
             <DialogDescription>
               Choose a saved recruitment workflow, then configure the stages for this job.
             </DialogDescription>
@@ -949,79 +947,6 @@ export function JobFormDialog({
             error={errors.stagesText?.message || stageError}
           >
             <Textarea rows={4} {...register("stagesText")} />
-          </Field>
-          <DialogFooter>
-            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit">Save</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function WorkflowFormDialog({
-  workflow,
-  open,
-  onOpenChange,
-}: {
-  workflow: Workflow;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const mutation = useAppMutation();
-  const { notify } = useToast();
-  const [stageError, setStageError] = useState("");
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<z.infer<typeof workflowSchema>>({
-    resolver: zodResolver(workflowSchema),
-  });
-
-  useEffect(() => {
-    if (!open) return;
-    reset({
-      name: workflow.name,
-      stagesText: workflow.stages.map((s) => `${s.name} | ${s.kind} | ${s.criteria}`).join("\n"),
-    });
-  }, [open, workflow, reset]);
-
-  const onSubmit = async (values: z.infer<typeof workflowSchema>) => {
-    const stages = parseStagesText(values.stagesText);
-    if (!stages) {
-      setStageError("Each line must be: Name | review, test, or interview | criteria");
-      return;
-    }
-    await mutation.mutateAsync((draft) => {
-      const target = draft.hiring.workflows.find((item) => item.id === workflow.id);
-      if (!target) return;
-      target.name = values.name;
-      target.stages = retainStagePhases(stages, target.stages);
-    });
-    notify("Recruitment workflow saved.");
-    onOpenChange(false);
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) setStageError(""); onOpenChange(next); }}>
-      <DialogContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
-          <DialogHeader>
-            <DialogTitle>Edit workflow</DialogTitle>
-            <DialogDescription>
-              Enter stages in order, one per line: Name | review, test or interview | criteria.
-            </DialogDescription>
-          </DialogHeader>
-          <Field label="Workflow name" error={errors.name?.message}>
-            <Input {...register("name")} />
-          </Field>
-          <Field label="Stages" error={errors.stagesText?.message || stageError}>
-            <Textarea rows={5} {...register("stagesText")} />
           </Field>
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>

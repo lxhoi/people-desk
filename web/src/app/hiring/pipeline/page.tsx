@@ -54,7 +54,7 @@ function PipelineContent() {
         <CardContent className="p-8 text-center">
           <h1 className="text-xl font-bold text-[#29213d]">Access restricted</h1>
           <p className="mt-2 text-sm text-[#625878]">
-            Candidate pipeline requires the Admin / HR demo role.
+            Candidate workflow requires the Admin / HR demo role.
           </p>
         </CardContent>
       </Card>
@@ -123,7 +123,7 @@ function PipelineContent() {
             {job ? <Link href={`/hiring/jobs/${job.id}`} className="font-semibold text-[#5147bd] hover:underline">{job.title}</Link> : null}
           </nav>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">
-            Candidate pipeline
+            Candidate workflow
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -244,7 +244,7 @@ function PipelineContent() {
 export default function PipelinePage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="p-6 text-sm text-[#625878]">Loading pipeline...</div>}>
+      <Suspense fallback={<div className="p-6 text-sm text-[#625878]">Loading workflow...</div>}>
         <PipelineContent />
       </Suspense>
     </AppShell>

@@ -18,8 +18,11 @@ export function loadLocalState(): AppState {
       const parsed = JSON.parse(raw) as AppState;
       if (parsed && parsed.hiring && Array.isArray(parsed.projects)) {
         parsed.timesheetRows ??= [];
-        if (!parsed.hiring.workflows.some((workflow) => workflow.id === DEFAULT_PIPELINE_ID)) {
+        const defaultWorkflow = parsed.hiring.workflows.find((workflow) => workflow.id === DEFAULT_PIPELINE_ID);
+        if (!defaultWorkflow) {
           parsed.hiring.workflows.unshift(createDefaultPipeline());
+        } else if (defaultWorkflow.name === "Default Pipeline") {
+          defaultWorkflow.name = createDefaultPipeline().name;
         }
         if (!parsed.lastSavedAt) {
           parsed.lastSavedAt = new Date().toISOString();

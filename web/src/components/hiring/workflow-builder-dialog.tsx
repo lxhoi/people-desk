@@ -1,0 +1,395 @@
+"use client";
+
+import { ArrowDown, ArrowUp, Check, ClipboardCheck, FileText, GripVertical, MessagesSquare, Pencil, Phone, Plus, Trash2, UserPlus } from "lucide-react";
+import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useToast } from "@/components/providers";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, Input, Select } from "@/components/ui/input";
+import { PIPELINE_PHASES } from "@/lib/pipelines";
+import { useAppMutation, useAppState } from "@/lib/queries";
+import type { PipelinePhase, Workflow, WorkflowStage } from "@/lib/types";
+import { uid } from "@/lib/utils";
+
+const STAGES = [
+  ["sourced", UserPlus],
+  ["applied", FileText],
+  ["phone-screen", Phone],
+  ["assessment", ClipboardCheck],
+  ["interview", MessagesSquare],
+  ["offer", Pencil],
+  ["hired", Check],
+] as const;
+
+const PHASES = STAGES.map(([phase]) => phase);
+const PHASE_ICONS = Object.fromEntries(STAGES) as Record<PipelinePhase, typeof FileText>;
+const CURRENT_WORKFLOW = "";
+
+function reorder<T>(items: T[], from: number, to: number): T[] {
+  if (from < 0 || to < 0 || to >= items.length || from === to) return items;
+  const result = [...items];
+  const [item] = result.splice(from, 1);
+  result.splice(to, 0, item);
+  return result;
+}
+
+type DragTarget =
+  | { type: "phase"; phase: PipelinePhase }
+  | { type: "stage"; phase: PipelinePhase; id: string };
+function importedPhase(stage: WorkflowStage, index: number, total: number): PipelinePhase {
+  if (stage.phase) return stage.phase;
+  if (stage.kind === "test") return "assessment";
+  if (stage.kind === "interview") return "interview";
+  return index === total - 1 && index > 0 ? "offer" : "phone-screen";
+}
+
+export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workflow; onClose: () => void }) {
+  const { data: state } = useAppState();
+  const mutation = useAppMutation();
+  const { notify } = useToast();
+  const [step, setStep] = useState<"details" | "stages">("details");
+  const [name, setName] = useState(workflow?.name ?? "");
+  const [department, setDepartment] = useState(workflow?.department ?? "");
+  const [location, setLocation] = useState(workflow?.location ?? "");
+  const [stages, setStages] = useState<WorkflowStage[]>(() => workflow?.stages.map((stage, index, all) => ({
+    ...stage,
+    phase: importedPhase(stage, index, all.length),
+  })) ?? []);
+  const [phaseOrder, setPhaseOrder] = useState<PipelinePhase[]>(
+    () => [...new Set([...(workflow?.phaseOrder ?? stages.flatMap((stage) => stage.phase ? [stage.phase] : [])), ...PHASES])],
+  );
+  const [stageDraft, setStageDraft] = useState<WorkflowStage | null>(null);
+  const [stagesChanged, setStagesChanged] = useState(false);
+  const [importId, setImportId] = useState(CURRENT_WORKFLOW);
+  const drag = useRef<{ source: DragTarget; pointerId: number } | null>(null);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [stageError, setStageError] = useState("");
+  const departments = [...new Set([department, ...state.hiring.jobs.map((job) => job.department)].filter(Boolean))].sort();
+  const nameTaken = (workflows: Workflow[]) => workflows.some(
+    (item) => item.id !== workflow?.id && item.name.trim().toLowerCase() === name.trim().toLowerCase(),
+  );
+
+  const proceed = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (name.trim().length < 2 || nameTaken(state.hiring.workflows)) {
+      setError(name.trim().length < 2 ? "Enter a workflow name." : "Choose a unique workflow name.");
+      return;
+    }
+    setError("");
+    setStep("stages");
+  };
+
+  const openStage = (stage: WorkflowStage) => {
+    setStageError("");
+    setStageDraft(stage);
+  };
+
+  const saveStage = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!stageDraft) return;
+    const stageName = stageDraft.name.trim();
+    const criteria = stageDraft.criteria.trim();
+    if (!stageName || stageName.includes("|") || criteria.includes("|")) {
+      setStageError(!stageName ? "Enter a stage name." : "Use text without the | character.");
+      return;
+    }
+    const stage = {
+      ...stageDraft,
+      name: stageName,
+      criteria: criteria || `Complete the ${stageName} stage.`,
+    };
+    setStages((current) => current.some((item) => item.id === stage.id)
+      ? current.map((item) => item.id === stage.id ? stage : item)
+      : [...current, stage]);
+    setStageDraft(null);
+    setStagesChanged(true);
+  };
+
+  const movePhase = (phase: PipelinePhase, to: number) => {
+    setPhaseOrder((current) => reorder(current, current.indexOf(phase), to));
+    setStagesChanged(true);
+  };
+
+  const moveStage = (phase: PipelinePhase, id: string, to: number) => {
+    setStages((current) => {
+      const group = current.filter((stage) => stage.phase === phase);
+      const ordered = reorder(group, group.findIndex((stage) => stage.id === id), to);
+      let index = 0;
+      return current.map((stage) => stage.phase === phase ? ordered[index++] : stage);
+    });
+    setStagesChanged(true);
+  };
+
+  const startDrag = (event: PointerEvent<HTMLButtonElement>, source: DragTarget) => {
+    if (event.button !== 0) return;
+    drag.current = { source, pointerId: event.pointerId };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const targetUnderPointer = (event: PointerEvent<HTMLButtonElement>) => {
+    const activeDrag = drag.current;
+    if (!activeDrag || activeDrag.pointerId !== event.pointerId) return null;
+    const element = document.elementFromPoint(event.clientX, event.clientY);
+    const { source } = activeDrag;
+    if (source.type === "phase") {
+      const phase = element?.closest<HTMLElement>("[data-reorder-phase]")?.dataset.reorderPhase;
+      return phase === source.phase ? null : phase ?? null;
+    }
+    const row = element?.closest<HTMLElement>("[data-reorder-stage]");
+    if (row?.closest<HTMLElement>("[data-reorder-phase]")?.dataset.reorderPhase !== source.phase) return null;
+    const id = row?.dataset.reorderStage;
+    return id === source.id ? null : id ?? null;
+  };
+
+  const clearDrag = () => {
+    drag.current = null;
+    setDropTarget(null);
+  };
+
+  const finishDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    const source = drag.current?.source;
+    const target = targetUnderPointer(event);
+    clearDrag();
+    if (!source || !target) return;
+    if (source.type === "phase") {
+      movePhase(source.phase, phaseOrder.findIndex((phase) => phase === target));
+    } else {
+      const group = stages.filter((stage) => stage.phase === source.phase);
+      moveStage(source.phase, source.id, group.findIndex((stage) => stage.id === target));
+    }
+  };
+
+  const moveWithKeyboard = (event: KeyboardEvent, index: number, count: number, move: (to: number) => void) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const to = index + (event.key === "ArrowUp" ? -1 : 1);
+    if (to >= 0 && to < count) move(to);
+  };
+
+  const importStages = () => {
+    const source = state.hiring.workflows.find((item) => item.id === importId && item.id !== workflow?.id);
+    if (!source) return;
+    const imported = source.stages.map((stage, index, all) => ({
+      ...stage,
+      id: uid(),
+      phase: importedPhase(stage, index, all.length),
+    }));
+    setStages((current) => [...current, ...imported]);
+    if (imported.length) setStagesChanged(true);
+    setImportId(CURRENT_WORKFLOW);
+    notify(imported.length ? "Stages added from workflow." : "This workflow has no stages.");
+  };
+
+  const saveWorkflow = async () => {
+    setError("");
+    if (!stages.length) {
+      setError("Add at least one stage before saving.");
+      return;
+    }
+    try {
+      await mutation.mutateAsync((draft) => {
+        if (nameTaken(draft.hiring.workflows)) throw new Error("Choose a unique workflow name.");
+        const values = {
+          name: name.trim(),
+          department: department || undefined,
+          location: location.trim() || undefined,
+          stages: workflow && !stagesChanged
+            ? workflow.stages
+            : phaseOrder.flatMap((phase) => stages.filter((stage) => stage.phase === phase)),
+          phaseOrder,
+        };
+        if (workflow) {
+          const target = draft.hiring.workflows.find((item) => item.id === workflow.id);
+          if (!target) throw new Error("This workflow is no longer available.");
+          Object.assign(target, values);
+        } else {
+          draft.hiring.workflows.push({ id: uid(), ...values });
+        }
+      });
+      notify(workflow ? "Workflow updated." : "Workflow created.");
+      onClose();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not save the workflow.");
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose(); }}>
+      <DialogContent className="w-[min(880px,calc(100vw-28px))] gap-0 p-0">
+        <DialogHeader className="border-b border-line px-6 py-5 pr-14">
+          <DialogTitle>{step === "stages" ? "Add or edit workflow stages" : workflow ? "Edit workflow" : "Create new workflow"}</DialogTitle>
+          <DialogDescription>
+            {step === "details" ? "Name the workflow and choose where it can be used." : name.trim()}
+          </DialogDescription>
+        </DialogHeader>
+
+        {step === "details" ? (
+          <form className="grid gap-5 px-6 py-5" onSubmit={proceed}>
+            <Field label="Workflow name" error={error}>
+              <Input autoFocus required value={name} onChange={(event) => { setName(event.target.value); setError(""); }} placeholder="e.g. Product Hiring" />
+            </Field>
+            <div className="grid gap-4 rounded-xl bg-background p-4 sm:grid-cols-2">
+              <Field label="Department (optional)">
+                <Select value={department} onChange={(event) => setDepartment(event.target.value)}>
+                  <option value="">All departments</option>
+                  {departments.map((value) => <option key={value} value={value}>{value}</option>)}
+                </Select>
+              </Field>
+              <Field label="Location (optional)">
+                <Input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="All locations" />
+              </Field>
+            </div>
+            <section aria-labelledby="current-workflow-title" className="grid min-w-0 gap-2">
+              <h3 id="current-workflow-title" className="text-sm font-semibold">Current workflow</h3>
+              <div className="min-w-0 overflow-x-auto pb-1">
+                <ol role="list" aria-label="Workflow stage types" className="flex w-max gap-3">
+                  {phaseOrder.map((phase) => {
+                    const Icon = PHASE_ICONS[phase];
+                    return (
+                      <li key={phase} className="flex w-24 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-background px-2 py-3 text-center text-xs text-muted">
+                        <Icon className="size-4 text-accent-hover" aria-hidden="true" />
+                        {PIPELINE_PHASES[phase].label}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </section>
+            <DialogFooter className="border-t border-line pt-4">
+              <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+              <Button type="submit">Save and proceed</Button>
+            </DialogFooter>
+          </form>
+        ) : (
+          <div className="grid min-w-0 gap-4 px-6 py-5">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-48 flex-1">
+                <Field label="Import stages from another workflow">
+                  <Select value={importId} disabled={Boolean(stageDraft)} onChange={(event) => setImportId(event.target.value)}>
+                    <option value={CURRENT_WORKFLOW}>{name.trim()} (current workflow)</option>
+                    {state.hiring.workflows.filter((item) => item.id !== workflow?.id).map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+              <Button type="button" variant="secondary" disabled={!importId || Boolean(stageDraft)} onClick={importStages}>Import stages</Button>
+            </div>
+
+            {phaseOrder.map((phase, phaseIndex) => {
+              const Icon = PHASE_ICONS[phase];
+              const { label, kind } = PIPELINE_PHASES[phase];
+              const group = stages.filter((stage) => stage.phase === phase);
+              const phaseTarget = { type: "phase", phase } as const;
+              return (
+                <fieldset
+                  key={phase}
+                  data-reorder-phase={phase}
+                  data-drop-target={dropTarget === phase}
+                  className="grid min-w-0 gap-2 rounded-xl border border-line p-3 data-[drop-target=true]:border-accent"
+                >
+                  <legend className="px-2 text-sm font-semibold text-foreground">
+                    <span className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        title="Drag to reorder, or use the Up and Down arrow keys"
+                        aria-label={`Reorder ${label} group`}
+                        className="inline-grid size-7 cursor-grab touch-none place-items-center rounded-md text-muted hover:bg-background focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing disabled:cursor-default"
+                        disabled={Boolean(stageDraft)}
+                        onPointerDown={(event) => startDrag(event, phaseTarget)}
+                        onPointerMove={(event) => setDropTarget(targetUnderPointer(event))}
+                        onPointerUp={finishDrag}
+                        onLostPointerCapture={clearDrag}
+                        onKeyDown={(event) => moveWithKeyboard(event, phaseIndex, phaseOrder.length, (to) => movePhase(phase, to))}
+                      >
+                        <GripVertical className="size-4" aria-hidden="true" />
+                      </button>
+                      <Icon className="size-4 text-accent-hover" aria-hidden="true" />{label}
+                    </span>
+                  </legend>
+                  {group.filter((stage) => stage.id !== stageDraft?.id).map((stage) => {
+                    const index = group.indexOf(stage);
+                    const stageTarget = { type: "stage", phase, id: stage.id } as const;
+                    return (
+                      <div
+                        key={stage.id}
+                        data-reorder-stage={stage.id}
+                        data-drop-target={dropTarget === stage.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 data-[drop-target=true]:ring-1 data-[drop-target=true]:ring-accent"
+                      >
+                        <button
+                          type="button"
+                          title="Drag to reorder, or use the Up and Down arrow keys"
+                          aria-label={`Reorder ${stage.name} stage`}
+                          className="inline-grid size-7 cursor-grab touch-none place-items-center rounded-md text-muted hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing disabled:cursor-default"
+                          disabled={Boolean(stageDraft)}
+                          onPointerDown={(event) => startDrag(event, stageTarget)}
+                          onPointerMove={(event) => setDropTarget(targetUnderPointer(event))}
+                          onPointerUp={finishDrag}
+                          onLostPointerCapture={clearDrag}
+                          onKeyDown={(event) => moveWithKeyboard(event, index, group.length, (to) => moveStage(phase, stage.id, to))}
+                        >
+                          <GripVertical className="size-4" aria-hidden="true" />
+                        </button>
+                        <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{stage.name}</span>
+                        <div className="flex items-center gap-0.5">
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Move ${stage.name} up`} disabled={Boolean(stageDraft) || index === 0} onClick={() => moveStage(phase, stage.id, index - 1)}><ArrowUp className="size-4" /></Button>
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Move ${stage.name} down`} disabled={Boolean(stageDraft) || index === group.length - 1} onClick={() => moveStage(phase, stage.id, index + 1)}><ArrowDown className="size-4" /></Button>
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Edit ${stage.name}`} disabled={Boolean(stageDraft)} onClick={() => openStage(stage)}><Pencil className="size-4" /></Button>
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${stage.name}`} disabled={Boolean(stageDraft)} onClick={() => { setStages((current) => current.filter((item) => item.id !== stage.id)); setStagesChanged(true); }}><Trash2 className="size-4" /></Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {stageDraft?.phase === phase ? (
+                    <form className="grid gap-3 rounded-lg bg-background p-3" onSubmit={saveStage}>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Field label="Stage name" error={stageError}>
+                          <Input autoFocus required value={stageDraft.name} onChange={(event) => setStageDraft({ ...stageDraft, name: event.target.value })} />
+                        </Field>
+                        <Field label="Stage type">
+                          <Select value={phase} onChange={(event) => {
+                            const nextPhase = event.target.value as PipelinePhase;
+                            setStageDraft({ ...stageDraft, phase: nextPhase, kind: PIPELINE_PHASES[nextPhase].kind });
+                          }}>
+                            {STAGES.map(([value]) => <option key={value} value={value}>{PIPELINE_PHASES[value].label}</option>)}
+                          </Select>
+                        </Field>
+                      </div>
+                      <Field label="Evaluation criteria (optional)">
+                        <Input value={stageDraft.criteria} onChange={(event) => setStageDraft({ ...stageDraft, criteria: event.target.value })} />
+                      </Field>
+                      <div className="flex gap-2">
+                        <Button type="submit" size="sm">Done</Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setStageDraft(null)}>Cancel stage</Button>
+                      </div>
+                    </form>
+                  ) : null}
+                  <Button type="button" variant="secondary" size="sm" className="border-dashed text-accent-hover" disabled={Boolean(stageDraft)} aria-label={`Add stage to ${label}`} onClick={() => openStage({ id: uid(), name: "", criteria: "", phase, kind })}>
+                      <Plus className="size-4" aria-hidden="true" /> Add stage
+                  </Button>
+                </fieldset>
+              );
+            })}
+            {error ? <p role="alert" className="text-sm text-[#9f2338]">{error}</p> : null}
+            <DialogFooter className="border-t border-line pt-4">
+              <Button type="button" variant="ghost" disabled={mutation.isPending || Boolean(stageDraft)} onClick={() => { setError(""); setStep("details"); }}>Back</Button>
+              <Button type="button" variant="secondary" disabled={mutation.isPending} onClick={onClose}>Cancel</Button>
+              <Button type="button" disabled={mutation.isPending || Boolean(stageDraft)} onClick={saveWorkflow}>
+                {mutation.isPending ? "Saving…" : "Save"}
+              </Button>
+            </DialogFooter>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

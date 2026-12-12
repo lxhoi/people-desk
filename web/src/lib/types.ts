@@ -25,6 +25,7 @@ export interface Workflow {
   id: string;
   name: string;
   stages: WorkflowStage[];
+  phaseOrder?: PipelinePhase[];
   department?: string;
   location?: string;
 }

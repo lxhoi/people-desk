@@ -19,9 +19,8 @@ import {
   AssessmentFormDialog,
   JobFormDialog,
   PreviewAssessmentDialog,
-  WorkflowFormDialog,
 } from "@/components/hiring/candidate-modals";
-import { CreatePipelineDialog } from "@/components/hiring/create-pipeline-dialog";
+import { WorkflowBuilderDialog } from "@/components/hiring/workflow-builder-dialog";
 import { WORKFLOW_SETTINGS_HREF, type HiringTab } from "@/components/hiring/hiring-nav";
 import { useToast } from "@/components/providers";
 import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
@@ -83,9 +82,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const [jobModalOpen, setJobModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
 
-  const [workflowModalOpen, setWorkflowModalOpen] = useState(false);
-  const [createPipelineOpen, setCreatePipelineOpen] = useState(false);
-  const [editingWorkflow, setEditingWorkflow] = useState<Workflow | null>(null);
+  const [workflowBuilder, setWorkflowBuilder] = useState<{ workflow?: Workflow } | null>(null);
   const [viewingWorkflow, setViewingWorkflow] = useState<Workflow | null>(null);
   const [deletingWorkflow, setDeletingWorkflow] = useState<Workflow | null>(null);
   const [confirmDeleteJobs, setConfirmDeleteJobs] = useState<Job[] | null>(null);
@@ -104,7 +101,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
         <CardContent className="p-8 text-center">
           <h1 className="text-xl font-bold text-[#29213d]">Access restricted</h1>
           <p className="mt-2 text-sm text-[#625878]">
-            Hiring setup and the candidate pipeline require the Admin / HR demo role.
+            Hiring setup and the candidate workflow require the Admin / HR demo role.
           </p>
         </CardContent>
       </Card>
@@ -127,7 +124,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const lifecycleStatus = (job: Job): JobLifecycleStatus => job.lifecycleStatus ?? (job.status === "draft" ? "draft" : "open");
   const canOpenJob = (job: Job) => Boolean(job.title.trim() && job.department.trim() && job.location.trim() && job.description.trim() && job.workflow && (job.stages.length > 0));
   const changeLifecycleStatus = async (job: Job, status: JobLifecycleStatus) => {
-    if (status === "open" && !canOpenJob(job)) { notify("Complete the job title, department, location, description and pipeline before opening this job."); return; }
+    if (status === "open" && !canOpenJob(job)) { notify("Complete the job title, department, location, description and workflow before opening this job."); return; }
     await mutation.mutateAsync((draft) => {
       const target = draft.hiring.jobs.find((item) => item.id === job.id);
       if (target) {
@@ -183,7 +180,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const headingByTab: Record<HiringTab, { title: string; subtitle?: string }> = {
     jobs: { title: "Hiring" },
     workflows: {
-      title: "Pipelines",
+      title: "Workflows",
     },
     assessments: {
       title: "Assessments",
@@ -239,6 +236,12 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                 + Create Job
               </Button>
             </>
+          ) : null}
+          {activeTab === "workflows" ? (
+            <Button type="button" onClick={() => setWorkflowBuilder({})}>
+              <Plus className="size-4" aria-hidden="true" />
+              Create new workflow
+            </Button>
           ) : null}
           {activeTab === "assessments" ? (
             <Button
@@ -307,7 +310,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                               <RowActionsMenu label={`More actions for ${job.title}`}>
                                 <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setForecastJob(job)}>View hiring forecast</DropdownMenuItem>
-                                <DropdownMenuItem asChild><Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate pipeline</Link></DropdownMenuItem>
+                                <DropdownMenuItem asChild><Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate workflow</Link></DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => handleToggleJobStatus(job)}>{job.status === "published" ? "Unpublish" : "Publish"}</DropdownMenuItem>
                                 <DropdownMenuItem destructive onSelect={() => setConfirmDeleteJobs([job])}>Delete</DropdownMenuItem>
                               </RowActionsMenu>
@@ -365,10 +368,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                       variant="ghost"
                       size="sm"
                       aria-label={`Edit ${workflow.name}`}
-                      onClick={() => {
-                        setEditingWorkflow(workflow);
-                        setWorkflowModalOpen(true);
-                      }}
+                      onClick={() => setWorkflowBuilder({ workflow })}
                     >
                       <Pencil className="size-3.5" aria-hidden="true" />
                       Edit
@@ -410,15 +410,6 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
               </Card>
             );
           })}
-          <Button
-            type="button"
-            variant="secondary"
-            className="h-12 w-full border-dashed text-accent-hover"
-            onClick={() => setCreatePipelineOpen(true)}
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Create new pipeline
-          </Button>
         </div>
       ) : null}
 
@@ -530,7 +521,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                   <Input name="openings" type="number" min={0} step={1} required defaultValue={forecastJob.openings ?? 0} className="w-20" />
                 </label>
                 <p className="flex justify-between"><span>Active candidates</span><strong>{state.hiring.applications.filter((item) => item.job === forecastJob.id && item.outcome === "active").length}</strong></p>
-                <p className="border-t border-[#e7e1f7] pt-3 text-xs text-[#625878]">Projected hires are not available yet. This view summarizes opening capacity and current pipeline activity.</p>
+                <p className="border-t border-[#e7e1f7] pt-3 text-xs text-[#625878]">Projected hires are not available yet. This view summarizes opening capacity and current workflow activity.</p>
               </div>
               <DialogFooter>
                 <Button type="button" variant="secondary" onClick={() => setForecastJob(null)}>Close</Button>
@@ -540,14 +531,9 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
           ) : null}
         </DialogContent>
       </Dialog>
-      {editingWorkflow ? (
-        <WorkflowFormDialog
-          workflow={editingWorkflow}
-          open={workflowModalOpen}
-          onOpenChange={setWorkflowModalOpen}
-        />
+      {workflowBuilder ? (
+        <WorkflowBuilderDialog workflow={workflowBuilder.workflow} onClose={() => setWorkflowBuilder(null)} />
       ) : null}
-      {createPipelineOpen ? <CreatePipelineDialog onClose={() => setCreatePipelineOpen(false)} /> : null}
       <AssessmentFormDialog
         assessment={editingAssessment}
         open={assessmentModalOpen}

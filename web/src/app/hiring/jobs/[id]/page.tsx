@@ -97,7 +97,7 @@ export default function JobDetailPage() {
 
   const changeLifecycleStatus = async (status: JobLifecycleStatus) => {
     if (status === "open" && !canOpenJob) {
-      notify("Complete the job title, department, location, description and pipeline before opening this job.");
+      notify("Complete the job title, department, location, description and workflow before opening this job.");
       return;
     }
     await mutation.mutateAsync((draft) => {
@@ -151,7 +151,7 @@ export default function JobDetailPage() {
             <DropdownMenuTrigger asChild><Button variant="secondary" size="sm" className="mt-3">Job status: {lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} <ChevronDown className="size-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuItem disabled={lifecycleStatus === "open" || !canOpenJob} onSelect={() => changeLifecycleStatus("open")}>
-                <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-1 block max-w-60 text-xs font-normal text-[#777680]">Missing required job details: title, department, location, description or pipeline.</span> : null}</span>
+                <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-1 block max-w-60 text-xs font-normal text-[#777680]">Missing required job details: title, department, location, description or workflow.</span> : null}</span>
               </DropdownMenuItem>
               <DropdownMenuItem disabled={lifecycleStatus === "draft"} onSelect={() => changeLifecycleStatus("draft")}>Mark as Draft</DropdownMenuItem>
               <DropdownMenuItem disabled={lifecycleStatus === "closed"} destructive onSelect={() => changeLifecycleStatus("closed")}><span><span className="block">Archive</span><span className="mt-1 block text-xs font-normal">Close this job and hide it from the job list.</span></span></DropdownMenuItem>
@@ -181,7 +181,7 @@ export default function JobDetailPage() {
           {([
             ["overview", "Overview"],
             ["candidates", "Candidates"],
-            ["pipeline", "Pipeline"],
+            ["pipeline", "Workflow"],
           ] as const).map(([tab, label]) => {
             const selected = activeDetailTab === tab;
             return (
@@ -263,12 +263,12 @@ export default function JobDetailPage() {
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>Pipeline</CardTitle>
+                <CardTitle>Workflow</CardTitle>
                 <p className="mt-1 text-sm text-muted">
-                  {state.hiring.workflows.find((workflow) => workflow.id === job.workflow)?.name ?? "Custom pipeline"}
+                  {state.hiring.workflows.find((workflow) => workflow.id === job.workflow)?.name ?? "Custom workflow"}
                 </p>
               </div>
-              <Button variant="secondary" onClick={() => setJobEditor("pipeline")}>Edit pipeline</Button>
+              <Button variant="secondary" onClick={() => setJobEditor("pipeline")}>Edit workflow</Button>
             </CardHeader>
             <CardContent>
               <ol className="divide-y divide-line rounded-lg border border-line">
@@ -295,7 +295,7 @@ export default function JobDetailPage() {
                 <p className="mt-1 text-sm text-muted">Candidates ordered by hiring stage.</p>
               </div>
               <Button asChild size="sm" variant="secondary">
-                <Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate pipeline</Link>
+                <Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate workflow</Link>
               </Button>
             </div>
             {candidates.length ? (
