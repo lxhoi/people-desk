@@ -115,6 +115,16 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
     notify(`Interview marked ${status.toLowerCase()}.`);
   };
 
+  const filterButton = (
+    <Button type="button" variant="secondary" size="sm" className="shrink-0" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
+      <Filter className="size-4" aria-hidden="true" />
+      Filters{candidateFilters.length ? ` (${candidateFilters.length})` : ""}
+    </Button>
+  );
+  const filters = filtersOpen ? (
+    <SavedFilterBar scope="candidates" fields={CANDIDATE_FILTER_FIELDS} clauses={candidateFilters} onClausesChange={setCandidateFilters} onUndoClear={setCandidateFilters} canSeeShared={state.role === "admin"} />
+  ) : null;
+
   return (
     <section id={embeddedJobId ? "candidate-workflow" : undefined} aria-label="Candidate workflow" className="grid min-w-0 scroll-mt-20 gap-4">
       {!embeddedJobId ? (
@@ -148,20 +158,21 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
           </div>
         </header>
       ) : null}
-      <div className="flex justify-end">
-        <Button type="button" variant="secondary" size="sm" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
-          <Filter className="size-4" aria-hidden="true" />
-          Filters{candidateFilters.length ? ` (${candidateFilters.length})` : ""}
-        </Button>
-      </div>
-      {filtersOpen ? <SavedFilterBar scope="candidates" fields={CANDIDATE_FILTER_FIELDS} clauses={candidateFilters} onClausesChange={setCandidateFilters} onUndoClear={setCandidateFilters} canSeeShared={state.role === "admin"} /> : null}
+      {!embeddedJobId ? (
+        <>
+          <div className="flex justify-end">{filterButton}</div>
+          {filters}
+        </>
+      ) : null}
 
-      <section aria-label="Hiring stages" className="border-b border-[#e7e1f7]">
-        <div className="flex gap-6 overflow-x-auto" role="tablist" aria-label="Filter candidates by stage">
+      <section aria-label="Hiring stages" className="flex min-w-0 items-center gap-3 border-b border-[#e7e1f7]">
+        <div className="flex min-w-0 flex-1 gap-6 overflow-x-auto" role="tablist" aria-label="Filter candidates by stage">
           <button type="button" role="tab" aria-selected={stageFilter === "all"} onClick={() => selectStage("all")} className={`min-w-fit border-b-2 px-1 py-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#613ae5] ${stageFilter === "all" ? "border-[#613ae5] text-[#5147bd]" : "border-transparent text-[#625878] hover:text-[#29213d]"}`}><span className="block font-semibold">All candidates</span><span className="mt-0.5 block text-xs text-[#777087]">{jobCandidates.length} total</span></button>
           {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => selectStage(String(idx))} className={`min-w-fit border-b-2 px-1 py-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#613ae5] ${active ? "border-[#613ae5] text-[#5147bd]" : "border-transparent text-[#625878] hover:text-[#29213d]"}`}><span className="block font-semibold">{stage.name}</span><span className="mt-0.5 block text-xs text-[#777087]">{count} active</span></button>; })}
         </div>
+        {embeddedJobId ? filterButton : null}
       </section>
+      {embeddedJobId ? filters : null}
 
       <div className="grid min-h-[600px] overflow-hidden rounded-xl border border-[#e7e1f7] bg-white lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.7fr)]">
         <aside className="min-w-0 border-b border-[#eeeaf6] lg:border-b-0 lg:border-r">
