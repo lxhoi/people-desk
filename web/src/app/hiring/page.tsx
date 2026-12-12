@@ -3,10 +3,7 @@
 import {
   BriefcaseBusiness,
   ChevronDown,
-  ClipboardCheck,
   Eye,
-  FileText,
-  MessagesSquare,
   Pencil,
   Plus,
   Search,
@@ -21,6 +18,7 @@ import {
   PreviewAssessmentDialog,
 } from "@/components/hiring/candidate-modals";
 import { WorkflowBuilderDialog } from "@/components/hiring/workflow-builder-dialog";
+import { WorkflowStageOverview } from "@/components/hiring/workflow-stage-overview";
 import { WORKFLOW_SETTINGS_HREF, type HiringTab } from "@/components/hiring/hiring-nav";
 import { useToast } from "@/components/providers";
 import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
@@ -47,15 +45,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
-import { PIPELINE_PHASES } from "@/lib/pipelines";
-import { DEFAULT_PIPELINE_ID, EMAIL_TYPE_LABELS, JOB_STATUS_LABELS, STAGE_KIND_LABELS } from "@/lib/seed";
-import type { Assessment, EmailTemplateKey, Job, JobLifecycleStatus, StageKind, Workflow } from "@/lib/types";
-
-const STAGE_ICONS = {
-  review: FileText,
-  test: ClipboardCheck,
-  interview: MessagesSquare,
-} satisfies Record<StageKind, typeof FileText>;
+import { DEFAULT_PIPELINE_ID, EMAIL_TYPE_LABELS, JOB_STATUS_LABELS } from "@/lib/seed";
+import type { Assessment, EmailTemplateKey, Job, JobLifecycleStatus, Workflow } from "@/lib/types";
 
 const JOB_FILTER_FIELDS: FilterField[] = [
   { id: "status", label: "Posting Visibility", type: "select", options: ["published", "draft", "unpublished"], optionLabels: { published: "Visible", draft: "Draft", unpublished: "Not visible" } },
@@ -193,7 +184,6 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
     },
   };
   const workflows = state.hiring.workflows;
-  const allWorkflowsCollapsed = workflows.every((workflow) => collapsedWorkflows.has(workflow.id));
 
   const filteredJobs = state.hiring.jobs.filter((job) => {
     const query = jobSearch.trim().toLowerCase();
@@ -241,23 +231,10 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
             </>
           ) : null}
           {activeTab === "workflows" ? (
-            <>
-              {workflows.length > 1 ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setCollapsedWorkflows(new Set(
-                    allWorkflowsCollapsed ? [] : workflows.map((workflow) => workflow.id),
-                  ))}
-                >
-                  {allWorkflowsCollapsed ? "Expand all" : "Collapse all"}
-                </Button>
-              ) : null}
-              <Button type="button" onClick={() => setWorkflowBuilder({})}>
-                <Plus className="size-4" aria-hidden="true" />
-                Create new workflow
-              </Button>
-            </>
+            <Button type="button" onClick={() => setWorkflowBuilder({})}>
+              <Plus className="size-4" aria-hidden="true" />
+              New workflow
+            </Button>
           ) : null}
           {activeTab === "assessments" ? (
             <Button
@@ -416,30 +393,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                   </div>
                 </CardHeader>
                 <CardContent id={stagesId} hidden={!expanded}>
-                  <div
-                    role="region"
-                    aria-label={`${workflow.name} stage order`}
-                    tabIndex={0}
-                    className="overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    <ol role="list" className="flex w-max gap-7">
-                      {workflow.stages.map((stage) => {
-                        const Icon = STAGE_ICONS[stage.kind];
-                        return (
-                          <li
-                            key={stage.id}
-                            className="relative flex w-36 shrink-0 flex-col items-center justify-center gap-2 rounded-lg border border-line bg-background px-3 py-4 text-center sm:w-40 [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:top-1/2 [&:not(:last-child)]:after:left-full [&:not(:last-child)]:after:w-7 [&:not(:last-child)]:after:border-t [&:not(:last-child)]:after:border-accent/40"
-                          >
-                            <span className="grid size-8 place-items-center rounded-md bg-accent-soft text-accent-hover">
-                              <Icon className="size-4" aria-hidden="true" />
-                            </span>
-                            <span className="text-sm font-semibold text-foreground wrap-anywhere">{stage.name}</span>
-                            <span className="text-xs text-muted">{stage.phase ? PIPELINE_PHASES[stage.phase].label : STAGE_KIND_LABELS[stage.kind]}</span>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  </div>
+                  <WorkflowStageOverview workflow={workflow} />
                 </CardContent>
               </Card>
             );

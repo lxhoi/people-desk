@@ -44,6 +44,10 @@ function reorder<T>(items: T[], from: number, to: number): T[] {
 type DragTarget =
   | { type: "phase"; phase: PipelinePhase }
   | { type: "stage"; phase: PipelinePhase; id: string };
+type DropPosition = { type: DragTarget["type"]; id: string; index: number; side: "before" | "after" };
+
+const INSERTION_LINE = "relative before:pointer-events-none before:absolute before:inset-x-0 before:z-10 before:h-0.5 before:rounded-full before:bg-accent before:shadow-[0_0_0_2px_var(--color-accent-soft)] before:content-none data-[insert=before]:before:-top-1.5 data-[insert=after]:before:-bottom-1.5 data-[insert]:before:content-['']";
+
 function importedPhase(stage: WorkflowStage, index: number, total: number): PipelinePhase {
   if (stage.phase) return stage.phase;
   if (stage.kind === "test") return "assessment";
@@ -71,7 +75,7 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
   const [importId, setImportId] = useState(CURRENT_WORKFLOW);
   const drag = useRef<{ source: DragTarget; pointerId: number; label: string; startX: number; startY: number } | null>(null);
   const [dragPreview, setDragPreview] = useState<{ label: string; x: number; y: number } | null>(null);
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<DropPosition | null>(null);
   const [error, setError] = useState("");
   const [stageError, setStageError] = useState("");
   const departments = [...new Set([department, ...state.hiring.jobs.map((job) => job.department)].filter(Boolean))].sort();
@@ -136,19 +140,32 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const targetUnderPointer = (event: PointerEvent<HTMLButtonElement>) => {
+  const targetUnderPointer = (event: PointerEvent<HTMLButtonElement>): DropPosition | null => {
     const activeDrag = drag.current;
     if (!activeDrag || activeDrag.pointerId !== event.pointerId) return null;
-    const element = document.elementFromPoint(event.clientX, event.clientY);
     const { source } = activeDrag;
-    if (source.type === "phase") {
-      const phase = element?.closest<HTMLElement>("[data-reorder-phase]")?.dataset.reorderPhase;
-      return phase === source.phase ? null : phase ?? null;
-    }
-    const row = element?.closest<HTMLElement>("[data-reorder-stage]");
-    if (row?.closest<HTMLElement>("[data-reorder-phase]")?.dataset.reorderPhase !== source.phase) return null;
-    const id = row?.dataset.reorderStage;
-    return id === source.id ? null : id ?? null;
+    const element = document.elementFromPoint(event.clientX, event.clientY);
+    const phase = element?.closest<HTMLElement>("[data-reorder-phase]");
+    if (!phase) return null;
+
+    const row = source.type === "phase" ? phase : element?.closest<HTMLElement>("[data-reorder-stage]");
+    if (!row || (source.type === "stage" && phase.dataset.reorderPhase !== source.phase)) return null;
+
+    const targetId = source.type === "phase" ? row.dataset.reorderPhase : row.dataset.reorderStage;
+    const sourceId = source.type === "phase" ? source.phase : source.id;
+    if (!targetId || targetId === sourceId) return null;
+
+    const order = source.type === "phase"
+      ? phaseOrder
+      : stages.filter((stage) => stage.phase === source.phase).map((stage) => stage.id);
+    const sourceIndex = order.indexOf(sourceId);
+    const targetIndex = order.indexOf(targetId);
+    if (sourceIndex < 0 || targetIndex < 0) return null;
+
+    const bounds = row.getBoundingClientRect();
+    const side = event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+    const index = targetIndex + Number(side === "after") - Number(sourceIndex < targetIndex);
+    return index === sourceIndex ? null : { type: source.type, id: targetId, side, index };
   };
 
   const clearDrag = () => {
@@ -175,10 +192,9 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
     clearDrag();
     if (!source || !target) return;
     if (source.type === "phase") {
-      movePhase(source.phase, phaseOrder.findIndex((phase) => phase === target));
+      movePhase(source.phase, target.index);
     } else {
-      const group = stages.filter((stage) => stage.phase === source.phase);
-      moveStage(source.phase, source.id, group.findIndex((stage) => stage.id === target));
+      moveStage(source.phase, source.id, target.index);
     }
   };
 
@@ -308,8 +324,8 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
                 <fieldset
                   key={phase}
                   data-reorder-phase={phase}
-                  data-drop-target={dropTarget === phase}
-                  className="grid min-w-0 gap-2 rounded-xl border border-line p-3 data-[drop-target=true]:border-accent"
+                  data-insert={dropTarget?.type === "phase" && dropTarget.id === phase ? dropTarget.side : undefined}
+                  className={`grid min-w-0 gap-2 rounded-xl border border-line p-3 ${INSERTION_LINE}`}
                 >
                   <legend className="px-2 text-sm font-semibold text-foreground">
                     <span className="inline-flex items-center gap-2">
@@ -337,8 +353,8 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
                       <div
                         key={stage.id}
                         data-reorder-stage={stage.id}
-                        data-drop-target={dropTarget === stage.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 data-[drop-target=true]:ring-1 data-[drop-target=true]:ring-accent"
+                        data-insert={dropTarget?.type === "stage" && dropTarget.id === stage.id ? dropTarget.side : undefined}
+                        className={`flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 ${INSERTION_LINE}`}
                       >
                         <button
                           type="button"
