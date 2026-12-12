@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, Check, ClipboardCheck, FileText, GripVertical, MessagesSquare, Pencil, Phone, Plus, Trash2, UserPlus } from "lucide-react";
 import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import {
@@ -68,7 +69,8 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
   const [stageDraft, setStageDraft] = useState<WorkflowStage | null>(null);
   const [stagesChanged, setStagesChanged] = useState(false);
   const [importId, setImportId] = useState(CURRENT_WORKFLOW);
-  const drag = useRef<{ source: DragTarget; pointerId: number } | null>(null);
+  const drag = useRef<{ source: DragTarget; pointerId: number; label: string; startX: number; startY: number } | null>(null);
+  const [dragPreview, setDragPreview] = useState<{ label: string; x: number; y: number } | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [stageError, setStageError] = useState("");
@@ -128,9 +130,9 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
     setStagesChanged(true);
   };
 
-  const startDrag = (event: PointerEvent<HTMLButtonElement>, source: DragTarget) => {
+  const startDrag = (event: PointerEvent<HTMLButtonElement>, source: DragTarget, label: string) => {
     if (event.button !== 0) return;
-    drag.current = { source, pointerId: event.pointerId };
+    drag.current = { source, pointerId: event.pointerId, label, startX: event.clientX, startY: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
@@ -151,7 +153,20 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
 
   const clearDrag = () => {
     drag.current = null;
+    setDragPreview(null);
     setDropTarget(null);
+  };
+
+  const trackDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    const activeDrag = drag.current;
+    if (!activeDrag || activeDrag.pointerId !== event.pointerId) return;
+    if (Math.hypot(event.clientX - activeDrag.startX, event.clientY - activeDrag.startY) < 4 && !dragPreview) return;
+    setDragPreview({
+      label: activeDrag.label,
+      x: Math.max(8, Math.min(event.clientX + 14, window.innerWidth - 200)),
+      y: Math.max(8, Math.min(event.clientY + 14, window.innerHeight - 54)),
+    });
+    setDropTarget(targetUnderPointer(event));
   };
 
   const finishDrag = (event: PointerEvent<HTMLButtonElement>) => {
@@ -304,8 +319,8 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
                         aria-label={`Reorder ${label} group`}
                         className="inline-grid size-7 cursor-grab touch-none place-items-center rounded-md text-muted hover:bg-background focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing disabled:cursor-default"
                         disabled={Boolean(stageDraft)}
-                        onPointerDown={(event) => startDrag(event, phaseTarget)}
-                        onPointerMove={(event) => setDropTarget(targetUnderPointer(event))}
+                        onPointerDown={(event) => startDrag(event, phaseTarget, label)}
+                        onPointerMove={trackDrag}
                         onPointerUp={finishDrag}
                         onLostPointerCapture={clearDrag}
                         onKeyDown={(event) => moveWithKeyboard(event, phaseIndex, phaseOrder.length, (to) => movePhase(phase, to))}
@@ -331,8 +346,8 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
                           aria-label={`Reorder ${stage.name} stage`}
                           className="inline-grid size-7 cursor-grab touch-none place-items-center rounded-md text-muted hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing disabled:cursor-default"
                           disabled={Boolean(stageDraft)}
-                          onPointerDown={(event) => startDrag(event, stageTarget)}
-                          onPointerMove={(event) => setDropTarget(targetUnderPointer(event))}
+                          onPointerDown={(event) => startDrag(event, stageTarget, stage.name)}
+                          onPointerMove={trackDrag}
                           onPointerUp={finishDrag}
                           onLostPointerCapture={clearDrag}
                           onKeyDown={(event) => moveWithKeyboard(event, index, group.length, (to) => moveStage(phase, stage.id, to))}
@@ -389,6 +404,17 @@ export function WorkflowBuilderDialog({ workflow, onClose }: { workflow?: Workfl
             </DialogFooter>
           </div>
         )}
+        {dragPreview ? createPortal(
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed z-[100] flex max-w-48 items-center gap-2 rounded-lg border border-accent/30 bg-surface/85 px-3 py-2 text-sm font-semibold text-foreground shadow-lg shadow-accent/20 backdrop-blur-sm"
+            style={{ left: dragPreview.x, top: dragPreview.y }}
+          >
+            <GripVertical className="size-4 shrink-0 text-accent" />
+            <span className="truncate">{dragPreview.label}</span>
+          </div>,
+          document.body,
+        ) : null}
       </DialogContent>
     </Dialog>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
@@ -68,7 +68,10 @@ function InvoicesInner({
   const { notify } = useToast();
 
   const [createOpen, setCreateOpen] = useState(Boolean(initialProj));
-  const [project, setProject] = useState(initialProj || state.projects[0]?.id || "atlas");
+  const [projectId, setProject] = useState(initialProj);
+  const availableProjects = state.projects.filter((item) => !item.deleted);
+  const selectedProject = availableProjects.find((item) => item.id === projectId) ?? availableProjects[0];
+  const project = selectedProject?.id ?? "";
   const [fromDate, setFromDate] = useState(initialFrom);
   const [toDate, setToDate] = useState(initialTo);
   const [recipient, setRecipient] = useState("Northstar Labs");
@@ -79,12 +82,8 @@ function InvoicesInner({
     badge: string;
   } | null>(null);
 
-  const matchingEntries = useMemo(
-    () =>
-      state.entries.filter(
-        (e) => e.project === project && e.day >= fromDate && e.day <= toDate
-      ),
-    [state.entries, project, fromDate, toDate]
+  const matchingEntries = state.entries.filter(
+    (entry) => entry.project === project && entry.day >= fromDate && entry.day <= toDate,
   );
 
   const previewSeconds = matchingEntries.reduce((s, e) => s + e.seconds, 0);
@@ -92,7 +91,7 @@ function InvoicesInner({
 
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
-    const proj = state.projects.find((p) => p.id === project);
+    if (!selectedProject) return;
     const num = `INV-2026-${String(105 + state.invoices.length)}`;
     const newInv: Invoice = {
       id: `inv-${uid().slice(0, 8)}`,
@@ -101,7 +100,7 @@ function InvoicesInner({
       project,
       sender: "Kobizo JSC",
       recipient,
-      service: `${proj?.name ?? project} delivery (${formatDateDMY(fromDate)} to ${formatDateDMY(
+      service: `${selectedProject.name} delivery (${formatDateDMY(fromDate)} to ${formatDateDMY(
         toDate
       )})`,
       seconds: previewSeconds,
@@ -260,14 +259,11 @@ function InvoicesInner({
               </DialogDescription>
             </DialogHeader>
             <Field label="Project">
-              <Select value={project} onChange={(e) => setProject(e.target.value)}>
-                {state.projects
-                  .filter((p) => !p.deleted)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
+              <Select value={project} disabled={!selectedProject} onChange={(e) => setProject(e.target.value)}>
+                {!selectedProject ? <option value="">No projects available</option> : null}
+                {availableProjects.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
               </Select>
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -308,7 +304,7 @@ function InvoicesInner({
               <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit">View invoice</Button>
+              <Button type="submit" disabled={!selectedProject}>View invoice</Button>
             </DialogFooter>
           </form>
         </DialogContent>
