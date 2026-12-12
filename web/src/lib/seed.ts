@@ -262,12 +262,21 @@ export function getJobDetails(job: Job) {
   };
 }
 
+export function getJobDescription(job: Job) {
+  return {
+    ...getJobDetails(job),
+    employment: job.employmentType ?? "Full-time",
+    benefits: "Competitive compensation, annual leave, health coverage, learning budget and flexible team collaboration.",
+    company: "Kobizo builds practical tools that help people and teams do their best work.",
+  };
+}
+
 export function buildJdText(job: Job): string {
-  const details = getJobDetails(job);
+  const details = getJobDescription(job);
   return [
     job.title.toUpperCase(),
     `${job.department} · ${job.location}`,
-    "Employment: Full-time",
+    `Employment: ${details.employment}`,
     `Compensation: ${details.salary}`,
     "",
     "ABOUT THE ROLE",
@@ -283,10 +292,10 @@ export function buildJdText(job: Job): string {
     ...details.nice.map((item) => `• ${item}`),
     "",
     "WHAT WE OFFER",
-    "Competitive compensation, annual leave, health coverage, learning budget and flexible team collaboration.",
+    details.benefits,
     "",
     "ABOUT KOBIZO",
-    "Kobizo builds practical tools that help people and teams do their best work.",
+    details.company,
     "",
     "Hiring process",
     ...job.stages.map((item, idx) => `${idx + 1}. ${item.name}`),

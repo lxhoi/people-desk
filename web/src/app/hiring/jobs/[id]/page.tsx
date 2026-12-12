@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -12,13 +12,12 @@ import {
   DeclineCandidateDialog,
   JobFormDialog,
   PreviewAssessmentDialog,
-  PreviewJdDialog,
 } from "@/components/hiring/candidate-modals";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,33 +25,26 @@ import {
   DropdownMenuTrigger,
   RowActionsMenu,
 } from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableActionsHead,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
-import { buildJdText, JOB_STATUS_LABELS, OUTCOME_LABELS } from "@/lib/seed";
+import { buildJdText, getJobDescription, JOB_STATUS_LABELS, OUTCOME_LABELS } from "@/lib/seed";
 import type { Assessment, CandidateApplication, JobLifecycleStatus } from "@/lib/types";
+import { initials } from "@/lib/utils";
 
 export default function JobDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get("tab");
-  const activeDetailTab = requestedTab === "interview-plan" ? "pipeline"
-    : requestedTab === "pipeline" || requestedTab === "postings" ? requestedTab : "settings";
+  const activeDetailTab = requestedTab === "pipeline" || requestedTab === "interview-plan"
+    ? "pipeline"
+    : requestedTab === "candidates" ? "candidates" : "overview";
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
 
   const job = state.hiring.jobs.find((j) => j.id === id);
 
-  const [previewJdOpen, setPreviewJdOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [jobEditor, setJobEditor] = useState<"description" | "pipeline" | null>(null);
 
   const [profileCandidate, setProfileCandidate] = useState<CandidateApplication | null>(null);
@@ -98,6 +90,7 @@ export default function JobDetailPage() {
     .filter((a) => a.job === job.id)
     .sort((a, b) => b.stage - a.stage);
 
+  const details = getJobDescription(job);
   const jdHref = `data:text/plain;charset=utf-8,${encodeURIComponent(buildJdText(job))}`;
   const lifecycleStatus: JobLifecycleStatus = job.lifecycleStatus ?? (job.status === "draft" ? "draft" : "open");
   const canOpenJob = Boolean(job.title.trim() && job.department.trim() && job.location.trim() && job.description.trim() && job.workflow && job.stages.length);
@@ -115,14 +108,6 @@ export default function JobDetailPage() {
       }
     });
     notify(`${job.title} is now ${status === "closed" ? "Archived" : status === "open" ? "Open" : "Draft"}.`);
-  };
-
-  const changeOpeningCount = async (openings: number) => {
-    if (openings === (job.openings ?? 0)) return;
-    await mutation.mutateAsync((draft) => {
-      const target = draft.hiring.jobs.find((item) => item.id === job.id);
-      if (target) target.openings = openings;
-    });
   };
 
   const handleToggleStatus = async () => {
@@ -143,6 +128,7 @@ export default function JobDetailPage() {
       draft.hiring.jobs = draft.hiring.jobs.filter((j) => j.id !== job.id);
       draft.hiring.applications = draft.hiring.applications.filter((a) => a.job !== job.id);
     });
+    setConfirmDeleteOpen(false);
     notify(`${job.title} deleted.`);
     router.push("/hiring");
   };
@@ -156,43 +142,122 @@ export default function JobDetailPage() {
           </Link>
         </div>
 
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">{job.title}</h1>
-            <p className="mt-1.5 text-sm text-[#625878]">
-              {job.department} · {job.location}
-            </p>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="secondary" size="sm" className="mt-3">Job status: {lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} <ChevronDown className="size-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem disabled={lifecycleStatus === "open" || !canOpenJob} onSelect={() => changeLifecycleStatus("open")}>
-                  <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-1 block max-w-60 text-xs font-normal text-[#777680]">Missing required job details: title, department, location, description or pipeline.</span> : null}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem disabled={lifecycleStatus === "draft"} onSelect={() => changeLifecycleStatus("draft")}>Mark as Draft</DropdownMenuItem>
-                <DropdownMenuItem disabled={lifecycleStatus === "closed"} destructive onSelect={() => changeLifecycleStatus("closed")}><span><span className="block">Archive</span><span className="mt-1 block text-xs font-normal">Close this job and hide it from the job list.</span></span></DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+        <header>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">{job.title}</h1>
+          <p className="mt-1.5 text-sm text-[#625878]">
+            {job.department} · {job.location}
+          </p>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="secondary" size="sm" className="mt-3">Job status: {lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} <ChevronDown className="size-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem disabled={lifecycleStatus === "open" || !canOpenJob} onSelect={() => changeLifecycleStatus("open")}>
+                <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-1 block max-w-60 text-xs font-normal text-[#777680]">Missing required job details: title, department, location, description or pipeline.</span> : null}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={lifecycleStatus === "draft"} onSelect={() => changeLifecycleStatus("draft")}>Mark as Draft</DropdownMenuItem>
+              <DropdownMenuItem disabled={lifecycleStatus === "closed"} destructive onSelect={() => changeLifecycleStatus("closed")}><span><span className="block">Archive</span><span className="mt-1 block text-xs font-normal">Close this job and hide it from the job list.</span></span></DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
 
-          <div className="flex items-center gap-2">
-            <Button asChild>
-              <Link href={`/hiring/pipeline?job=${job.id}`}>View candidates</Link>
+        <section aria-labelledby="public-posting-title" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-5 py-4 sm:px-6">
+          <div>
+            <h2 id="public-posting-title" className="text-base font-semibold text-foreground">Public job posting</h2>
+            <p className="mt-1 text-sm text-muted">
+              {job.status === "published" ? "Live on the careers site" : JOB_STATUS_LABELS[job.status]}
+            </p>
+          </div>
+          {job.status === "published" ? (
+            <Button asChild size="sm" variant="ghost">
+              <Link href={`/careers/${job.id}`} target="_blank" rel="noreferrer">
+                View public job posting <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
             </Button>
-            <RowActionsMenu label={`More actions for ${job.title}`}>
+          ) : lifecycleStatus === "open" ? (
+            <Button size="sm" variant="secondary" onClick={handleToggleStatus}>Publish posting</Button>
+          ) : null}
+        </section>
+
+        <nav aria-label="Job details" className="flex flex-wrap items-center gap-x-6 border-b border-line sm:gap-x-8">
+          {([
+            ["overview", "Overview"],
+            ["candidates", "Candidates"],
+            ["pipeline", "Pipeline"],
+          ] as const).map(([tab, label]) => {
+            const selected = activeDetailTab === tab;
+            return (
+              <Link
+                key={label}
+                href={tab === "overview" ? `/hiring/jobs/${job.id}` : `/hiring/jobs/${job.id}?tab=${tab}`}
+                aria-current={selected ? "page" : undefined}
+                className={`py-3 text-sm font-semibold transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${selected ? "text-foreground" : "text-muted hover:text-foreground"}`}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {activeDetailTab === "overview" ? (
+          <Card>
+            <CardHeader className="border-b border-line">
+              <CardTitle>Job description</CardTitle>
+              <RowActionsMenu label="Job description actions">
+                <DropdownMenuItem asChild>
+                  <a download={`${job.id}-job-description.txt`} href={jdHref}>Download JD</a>
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setJobEditor("description")}>Edit</DropdownMenuItem>
                 <DropdownMenuItem disabled={job.status !== "published" && lifecycleStatus !== "open"} onSelect={handleToggleStatus}>
                   {job.status === "published" ? "Unpublish" : "Publish"}
                 </DropdownMenuItem>
-                <DropdownMenuItem destructive onSelect={handleDeleteJob}>
-                  Delete
-                </DropdownMenuItem>
-            </RowActionsMenu>
-          </div>
-        </header>
-
-        <nav aria-label="Job details" className="flex flex-wrap gap-2 border-b border-[#e4e5eb]">
-          {([ ["settings", "Overview"], ["pipeline", "Pipeline"], ["postings", "Job Postings"] ] as const).map(([tab, label]) => <Link key={tab} href={tab === "settings" ? `/hiring/jobs/${job.id}` : `/hiring/jobs/${job.id}?tab=${tab}`} aria-current={activeDetailTab === tab ? "page" : undefined} className={`rounded-t-lg px-4 py-2 text-sm font-semibold ${activeDetailTab === tab ? "border border-b-white border-[#e4e5eb] bg-white text-[#5147bd]" : "text-[#625878] hover:bg-[#f7f6fb]"}`}>{label}</Link>)}
-        </nav>
+                <DropdownMenuItem destructive onSelect={() => setConfirmDeleteOpen(true)}>Delete</DropdownMenuItem>
+              </RowActionsMenu>
+            </CardHeader>
+            <CardContent className="grid gap-5 pt-5 text-sm leading-relaxed text-muted">
+              <dl className="flex flex-wrap gap-x-8 gap-y-3">
+                <div>
+                  <dt className="font-semibold text-foreground">Employment type</dt>
+                  <dd>{details.employment}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold text-foreground">Compensation</dt>
+                  <dd>{details.salary}</dd>
+                </div>
+              </dl>
+              <section>
+                <h3 className="mb-1 font-semibold text-foreground">About the role</h3>
+                <p className="whitespace-pre-wrap">{job.description}</p>
+              </section>
+              {([
+                ["What you’ll do", details.duties],
+                ["What you bring", details.requirements],
+                ["Nice to have", details.nice],
+              ] as const).map(([title, items]) => (
+                <section key={title}>
+                  <h3 className="mb-1 font-semibold text-foreground">{title}</h3>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {items.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                </section>
+              ))}
+              <section>
+                <h3 className="mb-1 font-semibold text-foreground">What we offer</h3>
+                <p>{details.benefits}</p>
+              </section>
+              <section>
+                <h3 className="mb-1 font-semibold text-foreground">About Kobizo</h3>
+                <p>{details.company}</p>
+              </section>
+              {job.stages.length > 0 ? (
+                <section>
+                  <h3 className="mb-1 font-semibold text-foreground">Hiring process</h3>
+                  <ol className="list-decimal space-y-1 pl-5">
+                    {job.stages.map((stage) => <li key={stage.id}>{stage.name}</li>)}
+                  </ol>
+                </section>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
 
         {activeDetailTab === "pipeline" ? (
           <Card>
@@ -222,136 +287,89 @@ export default function JobDetailPage() {
           </Card>
         ) : null}
 
-        {activeDetailTab === "postings" ? <Card><CardHeader><div><CardTitle>Job Postings</CardTitle><p className="mt-1 text-sm text-[#625878]">Posting visibility is separate from the job’s Open / Draft / Archived status.</p></div></CardHeader><CardContent className="flex flex-wrap items-center justify-between gap-4"><div><p className="font-semibold text-[#29213d]">Career site posting</p><p className="text-sm text-[#625878]">{JOB_STATUS_LABELS[job.status]}</p></div><div className="flex flex-wrap items-center gap-2"><Button variant={job.status === "published" ? "secondary" : "default"} disabled={job.status !== "published" && lifecycleStatus !== "open"} onClick={handleToggleStatus}>{job.status === "published" ? "Unpublish" : "Publish"}</Button>{job.status === "published" ? <Button asChild variant="secondary"><Link href={`/careers/${job.id}`} target="_blank" rel="noreferrer">Preview public posting ↗</Link></Button> : null}</div></CardContent></Card> : null}
-
-        {activeDetailTab === "settings" ? <Card id="positions" className="scroll-mt-20">
-          <CardHeader>
-            <CardTitle>Job description</CardTitle>
-            <div className="flex shrink-0 items-center gap-2">
-              <Button onClick={() => setPreviewJdOpen(true)}>Preview full JD</Button>
-              <Button asChild variant="secondary">
-                <a download={`${job.id}-job-description.txt`} href={jdHref}>
-                  Download
-                </a>
+        {activeDetailTab === "candidates" ? (
+          <section id="top-fits" aria-labelledby="top-fits-title" className="scroll-mt-20 rounded-xl bg-surface px-5 pt-5 pb-2 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="top-fits-title" className="text-xl font-semibold tracking-tight text-foreground">Top-fits</h2>
+                <p className="mt-1 text-sm text-muted">Candidates ordered by hiring stage.</p>
+              </div>
+              <Button asChild size="sm" variant="secondary">
+                <Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate pipeline</Link>
               </Button>
             </div>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-line pt-4">
-            <label className="flex items-center gap-3 text-sm font-medium">
-              Positions to fill
-              <Input
-                key={job.id}
-                type="number"
-                min={0}
-                step={1}
-                defaultValue={job.openings ?? 0}
-                className="w-20"
-                onBlur={(event) => {
-                  const input = event.currentTarget;
-                  const openings = input.valueAsNumber;
-                  if (!input.validity.valid || !Number.isSafeInteger(openings)) {
-                    input.value = String(job.openings ?? 0);
-                    return;
-                  }
-                  void changeOpeningCount(openings);
-                }}
-              />
-            </label>
-            <Link href={`/hiring/pipeline?job=${job.id}`} className="text-sm text-accent-hover hover:underline">
-              {candidates.filter((candidate) => candidate.outcome === "active").length} active candidates
-            </Link>
-          </CardContent>
-        </Card> : null}
-
-        {activeDetailTab === "settings" ? <Card id="top-fits">
-          <CardHeader>
-            <div>
-              <CardTitle>Top-fits</CardTitle>
-              <p className="mt-0.5 text-xs text-[#625878]">
-                Review submitted applications against this job’s configured stages. Candidate order
-                is not an automated ranking.
-              </p>
-            </div>
-          </CardHeader>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Candidate</TableHead>
-                <TableHead>Current stage</TableHead>
-                <TableHead>Status</TableHead>
-                <TableActionsHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {candidates.length ? (
-                candidates.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
+            {candidates.length ? (
+              <ul role="list" className="mt-4 divide-y divide-line border-y border-line">
+                {candidates.map((item) => (
+                  <li key={item.id} className="flex items-start gap-3 py-4 sm:items-center sm:gap-4 sm:py-5">
+                    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-hover">
+                      {initials(item.name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
                       <button
                         type="button"
                         onClick={() => setProfileCandidate(item)}
-                        className="cursor-pointer font-bold text-[#5833d8] hover:underline"
+                        className="block cursor-pointer rounded-sm text-left text-base font-semibold text-foreground wrap-anywhere hover:text-accent-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       >
                         {item.name}
                       </button>
-                      <p className="text-xs text-[#625878]">{item.email}</p>
-                    </TableCell>
-                    <TableCell>{item.stages[item.stage]?.name}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          item.outcome === "hired"
-                            ? "success"
-                            : item.outcome === "rejected"
-                            ? "danger"
-                            : "default"
-                        }
-                      >
-                        {OUTCOME_LABELS[item.outcome]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {item.outcome === "active" ? (
-                        <RowActionsMenu label={`More actions for ${item.name}`}>
+                      <p className="mt-0.5 text-sm text-muted wrap-anywhere">{item.email}</p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                        {item.stages[item.stage]?.name}
+                        <Badge
+                          variant={item.outcome === "hired" ? "success" : item.outcome === "rejected" ? "danger" : "default"}
+                        >
+                          {OUTCOME_LABELS[item.outcome]}
+                        </Badge>
+                      </div>
+                    </div>
+                    {item.outcome === "active" ? (
+                      <RowActionsMenu label={`More actions for ${item.name}`}>
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setAcceptMode("next");
+                            setAcceptCandidate(item);
+                          }}
+                        >
+                          Accept
+                        </DropdownMenuItem>
+                        {item.interviews[item.stage]?.status === "Change requested" ? (
                           <DropdownMenuItem
                             onSelect={() => {
-                              setAcceptMode("next");
+                              setAcceptMode("current");
                               setAcceptCandidate(item);
                             }}
                           >
-                            Accept
+                            Offer new times
                           </DropdownMenuItem>
-                          {item.interviews[item.stage]?.status === "Change requested" ? (
-                            <DropdownMenuItem
-                              onSelect={() => {
-                                setAcceptMode("current");
-                                setAcceptCandidate(item);
-                              }}
-                            >
-                              Offer new times
-                            </DropdownMenuItem>
-                          ) : null}
-                          <DropdownMenuItem destructive onSelect={() => setDeclineCandidate(item)}>
-                            Decline
-                          </DropdownMenuItem>
-                        </RowActionsMenu>
-                      ) : null}
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center text-[#625878]">
-                    No candidates for this role yet.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </Card> : null}
+                        ) : null}
+                        <DropdownMenuItem destructive onSelect={() => setDeclineCandidate(item)}>
+                          Decline
+                        </DropdownMenuItem>
+                      </RowActionsMenu>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 border-t border-line py-5 text-sm text-muted">No candidates for this role yet.</p>
+            )}
+          </section>
+        ) : null}
       </div>
 
-      <PreviewJdDialog job={job} open={previewJdOpen} onOpenChange={setPreviewJdOpen} />
+      <Dialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete job description?</DialogTitle>
+            <DialogDescription>Delete “{job.title}” and its applications?</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setConfirmDeleteOpen(false)}>Cancel</Button>
+            <Button variant="danger" disabled={mutation.isPending} onClick={handleDeleteJob}>Delete</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <JobFormDialog job={job} mode={jobEditor ?? undefined} open={Boolean(jobEditor)} onOpenChange={(open) => { if (!open) setJobEditor(null); }} />
 
       <CandidateProfileDialog

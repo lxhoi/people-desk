@@ -307,7 +307,7 @@ function HiringContent() {
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
-                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.filter((item) => item.outcome === "active").length}</p><Link href={`/hiring/jobs/${job.id}#top-fits`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View Top-fits</Link></div>
+                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.filter((item) => item.outcome === "active").length}</p><Link href={`/hiring/jobs/${job.id}?tab=candidates#top-fits`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View Top-fits</Link></div>
                               <RowActionsMenu label={`More actions for ${job.title}`}>
                                 <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setForecastJob(job)}>View hiring forecast</DropdownMenuItem>
@@ -485,12 +485,38 @@ function HiringContent() {
       <Dialog open={Boolean(forecastJob)} onOpenChange={(open) => !open && setForecastJob(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Projected hires</DialogTitle><DialogDescription>{forecastJob?.title} · Opening and hiring activity</DialogDescription></DialogHeader>
-          <div className="grid gap-3 rounded-xl bg-[#f7f6fb] p-4 text-sm text-[#4a4160]">
-            <p className="flex justify-between"><span>Planned openings</span><strong>{forecastJob?.openings ?? 0}</strong></p>
-            <p className="flex justify-between"><span>Active candidates</span><strong>{state.hiring.applications.filter((item) => item.job === forecastJob?.id && item.outcome === "active").length}</strong></p>
-            <p className="border-t border-[#e7e1f7] pt-3 text-xs text-[#625878]">Projected hires are not available yet. This view summarizes opening capacity and current pipeline activity.</p>
-          </div>
-          <DialogFooter><Button variant="secondary" onClick={() => setForecastJob(null)}>Close</Button><Button asChild><Link href={`/hiring/jobs/${forecastJob?.id}#positions`}>Manage openings</Link></Button></DialogFooter>
+          {forecastJob ? (
+            <form
+              key={forecastJob.id}
+              className="grid gap-4"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                const openings = Number(new FormData(event.currentTarget).get("openings"));
+                if (!Number.isSafeInteger(openings) || openings < 0) return;
+                if (openings !== (forecastJob.openings ?? 0)) {
+                  await mutation.mutateAsync((draft) => {
+                    const target = draft.hiring.jobs.find((job) => job.id === forecastJob.id);
+                    if (target) target.openings = openings;
+                  });
+                  notify("Planned openings updated.");
+                }
+                setForecastJob(null);
+              }}
+            >
+              <div className="grid gap-3 rounded-xl bg-[#f7f6fb] p-4 text-sm text-[#4a4160]">
+                <label className="flex items-center justify-between gap-3">
+                  Planned openings
+                  <Input name="openings" type="number" min={0} step={1} required defaultValue={forecastJob.openings ?? 0} className="w-20" />
+                </label>
+                <p className="flex justify-between"><span>Active candidates</span><strong>{state.hiring.applications.filter((item) => item.job === forecastJob.id && item.outcome === "active").length}</strong></p>
+                <p className="border-t border-[#e7e1f7] pt-3 text-xs text-[#625878]">Projected hires are not available yet. This view summarizes opening capacity and current pipeline activity.</p>
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="secondary" onClick={() => setForecastJob(null)}>Close</Button>
+                <Button type="submit" disabled={mutation.isPending}>Save openings</Button>
+              </DialogFooter>
+            </form>
+          ) : null}
         </DialogContent>
       </Dialog>
       <WorkflowFormDialog

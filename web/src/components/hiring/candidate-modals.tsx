@@ -29,7 +29,6 @@ import {
   buildResumeText,
   EMAIL_TYPE_LABELS,
   getCandidateProfile,
-  getJobDetails,
   JOB_STATUS_LABELS,
   OUTCOME_LABELS,
   RATING_LABELS,
@@ -760,69 +759,6 @@ export function AcceptNextStageDialog({
             ) : null}
           </div>
         )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function PreviewJdDialog({
-  job,
-  open,
-  onOpenChange,
-}: {
-  job: Job | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  if (!job) return null;
-  const details = getJobDetails(job);
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(760px,calc(100vw-28px))]">
-        <DialogHeader>
-          <DialogTitle>{job.title} · Full job description</DialogTitle>
-          <DialogDescription>
-            {job.department} · {job.location} · Full-time
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 text-sm text-[#29213d]">
-          <p>
-            <strong>Compensation:</strong> {details.salary}
-          </p>
-          <div>
-            <h3 className="mb-1 font-bold">About the role</h3>
-            <p className="text-[#4a4160]">{job.description}</p>
-          </div>
-          <div>
-            <h3 className="mb-1 font-bold">What you’ll do</h3>
-            <ul className="list-disc space-y-1 pl-5 text-[#4a4160]">
-              {details.duties.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3 className="mb-1 font-bold">What you bring</h3>
-            <ul className="list-disc space-y-1 pl-5 text-[#4a4160]">
-              {details.requirements.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3 className="mb-1 font-bold">Hiring process</h3>
-            <ol className="list-decimal space-y-1 pl-5 text-[#4a4160]">
-              {job.stages.map((s) => (
-                <li key={s.id}>{s.name}</li>
-              ))}
-            </ol>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Close
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
