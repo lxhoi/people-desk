@@ -299,7 +299,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
-                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.filter((item) => item.outcome === "active").length}</p><Link href={`/hiring/jobs/${job.id}?tab=candidates#top-fits`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View Top-fits</Link></div>
+                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.filter((item) => item.outcome === "active").length}</p><Link href={`/hiring/jobs/${job.id}#candidates-overview`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View candidates</Link></div>
                               <RowActionsMenu label={`More actions for ${job.title}`}>
                                 <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setForecastJob(job)}>View hiring forecast</DropdownMenuItem>

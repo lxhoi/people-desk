@@ -34,7 +34,7 @@ import { buildJdText, JOB_STATUS_LABELS, OUTCOME_LABELS } from "@/lib/seed";
 import type { Assessment, CandidateApplication, JobLifecycleStatus } from "@/lib/types";
 import { initials } from "@/lib/utils";
 
-const TOP_FITS_LIMIT = 3;
+const CANDIDATE_PREVIEW_LIMIT = 3;
 
 export default function JobDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -53,7 +53,7 @@ export default function JobDetailPage() {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [jobEditorOpen, setJobEditorOpen] = useState(false);
   const [workflowEditorOpen, setWorkflowEditorOpen] = useState(false);
-  const [expandedTopFitsJobId, setExpandedTopFitsJobId] = useState<string | null>(null);
+  const [expandedCandidateListJobId, setExpandedCandidateListJobId] = useState<string | null>(null);
   const [jobDescriptionExpanded, setJobDescriptionExpanded] = useState(true);
 
   const [profileCandidate, setProfileCandidate] = useState<CandidateApplication | null>(null);
@@ -98,8 +98,9 @@ export default function JobDetailPage() {
   const candidates = state.hiring.applications
     .filter((a) => a.job === job.id)
     .sort((a, b) => b.stage - a.stage);
-  const topFitsExpanded = expandedTopFitsJobId === job.id;
-  const visibleTopFits = topFitsExpanded ? candidates : candidates.slice(0, TOP_FITS_LIMIT);
+  const candidateListExpanded = expandedCandidateListJobId === job.id;
+  const visibleCandidates = candidateListExpanded ? candidates : candidates.slice(0, CANDIDATE_PREVIEW_LIMIT);
+  const activeCandidates = candidates.filter((candidate) => candidate.outcome === "active");
 
   const jdHref = `data:text/plain;charset=utf-8,${encodeURIComponent(buildJdText(job))}`;
   const lifecycleStatus: JobLifecycleStatus = job.lifecycleStatus ?? (job.status === "draft" ? "draft" : "open");
@@ -152,39 +153,40 @@ export default function JobDetailPage() {
           </Link>
         </div>
 
-        <header>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#29213d]">{job.title}</h1>
-          <p className="mt-1.5 text-sm text-[#625878]">
-            {job.department} · {job.location}
-          </p>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="secondary" size="sm" className="mt-3">Job status: {lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} <ChevronDown className="size-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem disabled={lifecycleStatus === "open" || !canOpenJob} onSelect={() => changeLifecycleStatus("open")}>
-                <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-1 block max-w-60 text-xs font-normal text-[#777680]">Missing required job details: title, department, location, description or workflow.</span> : null}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={lifecycleStatus === "draft"} onSelect={() => changeLifecycleStatus("draft")}>Mark as Draft</DropdownMenuItem>
-              <DropdownMenuItem disabled={lifecycleStatus === "closed"} destructive onSelect={() => changeLifecycleStatus("closed")}><span><span className="block">Archive</span><span className="mt-1 block text-xs font-normal">Close this job and hide it from the job list.</span></span></DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </header>
-
-        <section aria-labelledby="public-posting-title" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-5 py-4 sm:px-6">
-          <div>
-            <h2 id="public-posting-title" className="text-base font-semibold text-foreground">Public job posting</h2>
-            <p className="mt-1 text-sm text-muted">
-              {job.status === "published" ? "Live on the careers site" : JOB_STATUS_LABELS[job.status]}
-            </p>
+        <section aria-labelledby="job-overview-title" className="rounded-xl border border-line bg-surface px-5 sm:px-6">
+          <header className="flex flex-wrap items-center justify-between gap-4 py-5">
+            <div>
+              <h1 id="job-overview-title" className="text-3xl font-bold tracking-tight text-[#29213d]">{job.title}</h1>
+              <p className="mt-1.5 text-sm text-[#625878]">{job.department} · {job.location}</p>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="secondary" size="sm">Job status: {lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} <ChevronDown className="size-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem disabled={lifecycleStatus === "open" || !canOpenJob} onSelect={() => changeLifecycleStatus("open")}>
+                  <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-1 block max-w-60 text-xs font-normal text-[#777680]">Missing required job details: title, department, location, description or workflow.</span> : null}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={lifecycleStatus === "draft"} onSelect={() => changeLifecycleStatus("draft")}>Mark as Draft</DropdownMenuItem>
+                <DropdownMenuItem disabled={lifecycleStatus === "closed"} destructive onSelect={() => changeLifecycleStatus("closed")}><span><span className="block">Archive</span><span className="mt-1 block text-xs font-normal">Close this job and hide it from the job list.</span></span></DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </header>
+          <div aria-labelledby="posting-status-title" className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-4">
+            <div>
+              <h2 id="posting-status-title" className="text-sm font-semibold text-foreground">Public posting</h2>
+              <p className="mt-1 text-sm text-muted">
+                {job.status === "published" ? "Live on the careers site" : JOB_STATUS_LABELS[job.status]}
+              </p>
+            </div>
+            {job.status === "published" ? (
+              <Button asChild size="sm" variant="ghost">
+                <Link href={`/careers/${job.id}`} target="_blank" rel="noreferrer">
+                  View public posting <ArrowUpRight className="size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            ) : lifecycleStatus === "open" ? (
+              <Button size="sm" variant="secondary" onClick={handleToggleStatus}>Publish posting</Button>
+            ) : null}
           </div>
-          {job.status === "published" ? (
-            <Button asChild size="sm" variant="ghost">
-              <Link href={`/careers/${job.id}`} target="_blank" rel="noreferrer">
-                View public job posting <ArrowUpRight className="size-4" aria-hidden="true" />
-              </Link>
-            </Button>
-          ) : lifecycleStatus === "open" ? (
-            <Button size="sm" variant="secondary" onClick={handleToggleStatus}>Publish posting</Button>
-          ) : null}
         </section>
 
         <nav aria-label="Job details" className="flex flex-wrap items-center gap-x-6 border-b border-line sm:gap-x-8">
@@ -207,41 +209,6 @@ export default function JobDetailPage() {
           })}
         </nav>
 
-        {activeDetailTab === "overview" ? (
-          <Card>
-            <CardHeader className="border-b border-line">
-              <button
-                type="button"
-                aria-expanded={jobDescriptionExpanded}
-                aria-controls="job-description-content"
-                onClick={() => setJobDescriptionExpanded((expanded) => !expanded)}
-                className="flex items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <CardTitle>Job description</CardTitle>
-                <ChevronDown
-                  aria-hidden="true"
-                  className={`size-4 text-muted transition-transform ${jobDescriptionExpanded ? "rotate-180" : ""}`}
-                />
-              </button>
-              <RowActionsMenu label="Job description actions">
-                <DropdownMenuItem asChild>
-                  <a download={`${job.id}-job-description.txt`} href={jdHref}>Download</a>
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setJobEditorOpen(true)}>Edit</DropdownMenuItem>
-                <DropdownMenuItem disabled={job.status !== "published" && lifecycleStatus !== "open"} onSelect={handleToggleStatus}>
-                  {job.status === "published" ? "Unpublish" : "Publish"}
-                </DropdownMenuItem>
-                <DropdownMenuItem destructive onSelect={() => setConfirmDeleteOpen(true)}>Delete</DropdownMenuItem>
-              </RowActionsMenu>
-            </CardHeader>
-            {jobDescriptionExpanded ? (
-              <div id="job-description-content">
-                <JobDescriptionContent job={job} />
-              </div>
-            ) : null}
-          </Card>
-        ) : null}
-
         {activeDetailTab === "pipeline" ? (
           <Card>
             <CardHeader>
@@ -262,12 +229,32 @@ export default function JobDetailPage() {
         {activeDetailTab === "candidates" ? <CandidateWorkflow key={job.id} jobId={job.id} /> : null}
 
         {activeDetailTab === "overview" ? (
-          <section id="top-fits" aria-labelledby="top-fits-title" className="scroll-mt-20 rounded-xl bg-surface px-5 pt-5 pb-2 sm:px-6">
-            <h2 id="top-fits-title" className="text-xl font-semibold tracking-tight text-foreground">Top-fits</h2>
-            <p className="mt-1 text-sm text-muted">Candidates ordered by hiring stage.</p>
+          <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-20 rounded-xl border border-line bg-surface px-5 py-5 sm:px-6">
+            <header className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="candidates-overview-title" className="text-xl font-semibold tracking-tight text-foreground">Candidates</h2>
+                <p className="mt-1 text-sm text-muted">{activeCandidates.length} active · {candidates.length} total</p>
+              </div>
+              <Button asChild size="sm" variant="secondary">
+                <Link href={`/hiring/jobs/${job.id}?tab=candidates`}>View candidates</Link>
+              </Button>
+            </header>
+            <div role="group" aria-label="Active candidates by stage" className="mt-4 overflow-x-auto border-y border-line py-3">
+              <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(job.stages.length, 1)}, minmax(130px, 1fr))` }}>
+                {job.stages.map((stage, index) => (
+                  <div key={stage.id} className="min-w-0 border-l border-line px-3 py-2 first:border-l-0">
+                    <p className="truncate text-xs text-muted" title={stage.name}>{stage.name}</p>
+                    <p className="mt-1 text-lg font-semibold text-foreground">
+                      {activeCandidates.filter((candidate) => candidate.stage === index).length}
+                      <span className="sr-only"> active candidates</span>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
             {candidates.length ? (
-              <ul id="top-fits-list" role="list" className="mt-4 divide-y divide-line border-y border-line">
-                {visibleTopFits.map((item) => (
+              <ul id="candidate-preview-list" role="list" className="mt-1 divide-y divide-line">
+                {visibleCandidates.map((item) => (
                   <li key={item.id} className="flex items-start gap-3 py-4 sm:items-center sm:gap-4 sm:py-5">
                     <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-hover">
                       {initials(item.name)}
@@ -321,21 +308,47 @@ export default function JobDetailPage() {
             ) : (
               <p className="mt-4 border-t border-line py-5 text-sm text-muted">No candidates for this role yet.</p>
             )}
-            {candidates.length > TOP_FITS_LIMIT ? (
+            {candidates.length > CANDIDATE_PREVIEW_LIMIT ? (
               <div className="flex justify-center py-2">
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
-                  aria-expanded={topFitsExpanded}
-                  aria-controls="top-fits-list"
-                  onClick={() => setExpandedTopFitsJobId(topFitsExpanded ? null : job.id)}
+                  aria-expanded={candidateListExpanded}
+                  aria-controls="candidate-preview-list"
+                  onClick={() => setExpandedCandidateListJobId(candidateListExpanded ? null : job.id)}
                 >
-                  {topFitsExpanded ? "Show less" : "Show more"}
+                  {candidateListExpanded ? "Show less" : "Show more"}
                 </Button>
               </div>
             ) : null}
           </section>
+        ) : null}
+
+        {activeDetailTab === "overview" ? (
+          <Card>
+            <CardHeader className="border-b border-line">
+              <button
+                type="button"
+                aria-expanded={jobDescriptionExpanded}
+                aria-controls="job-description-content"
+                onClick={() => setJobDescriptionExpanded((expanded) => !expanded)}
+                className="flex items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <CardTitle>Job description</CardTitle>
+                <ChevronDown aria-hidden="true" className={`size-4 text-muted transition-transform ${jobDescriptionExpanded ? "rotate-180" : ""}`} />
+              </button>
+              <RowActionsMenu label="Job description actions">
+                <DropdownMenuItem asChild><a download={`${job.id}-job-description.txt`} href={jdHref}>Download</a></DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setJobEditorOpen(true)}>Edit</DropdownMenuItem>
+                <DropdownMenuItem disabled={job.status !== "published" && lifecycleStatus !== "open"} onSelect={handleToggleStatus}>
+                  {job.status === "published" ? "Unpublish" : "Publish"}
+                </DropdownMenuItem>
+                <DropdownMenuItem destructive onSelect={() => setConfirmDeleteOpen(true)}>Delete</DropdownMenuItem>
+              </RowActionsMenu>
+            </CardHeader>
+            {jobDescriptionExpanded ? <div id="job-description-content"><JobDescriptionContent job={job} /></div> : null}
+          </Card>
         ) : null}
       </div>
 
