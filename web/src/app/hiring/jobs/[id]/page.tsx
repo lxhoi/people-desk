@@ -32,7 +32,7 @@ import {
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { buildJdText, JOB_STATUS_LABELS, OUTCOME_LABELS } from "@/lib/seed";
 import type { Assessment, CandidateApplication, JobLifecycleStatus } from "@/lib/types";
-import { initials } from "@/lib/utils";
+import { formatCount, initials } from "@/lib/utils";
 
 const CANDIDATE_PREVIEW_LIMIT = 3;
 
@@ -233,7 +233,7 @@ export default function JobDetailPage() {
             <header className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 id="candidates-overview-title" className="text-xl font-semibold tracking-tight text-foreground">Candidates</h2>
-                <p className="mt-1 text-sm text-muted">{activeCandidates.length} active · {candidates.length} total</p>
+                <p className="mt-1 text-sm tabular-nums text-muted">{formatCount(activeCandidates.length)} active · {formatCount(candidates.length)} total</p>
               </div>
               <Button asChild size="sm" variant="secondary">
                 <Link href={`/hiring/jobs/${job.id}?tab=candidates`}>View candidates</Link>
@@ -245,7 +245,7 @@ export default function JobDetailPage() {
                   <div key={stage.id} className="min-w-0 border-l border-line px-3 py-2 first:border-l-0">
                     <p className="truncate text-xs text-muted" title={stage.name}>{stage.name}</p>
                     <p className="mt-1 text-lg font-semibold text-foreground">
-                      {activeCandidates.filter((candidate) => candidate.stage === index).length}
+                      {formatCount(activeCandidates.filter((candidate) => candidate.stage === index).length)}
                       <span className="sr-only"> active candidates</span>
                     </p>
                   </div>

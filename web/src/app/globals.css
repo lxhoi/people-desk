@@ -11,6 +11,7 @@
   --primary-hover: #512ed0;
   --primary-soft: #f0ecff;
   --danger: #b4233b;
+  --interaction-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
@@ -23,6 +24,7 @@
   --color-accent: var(--primary);
   --color-accent-hover: var(--primary-hover);
   --color-accent-soft: var(--primary-soft);
+  --ease-ui: var(--interaction-ease-out);
   --font-sans: var(--font-geist-sans, system-ui);
   --font-mono: var(--font-geist-mono, ui-monospace);
 }
@@ -31,4 +33,32 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+@keyframes dropdown-content-enter {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes dropdown-content-exit {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.97); }
+}
+
+.dropdown-menu-content {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, center);
+}
+
+.dropdown-menu-content[data-state="open"] {
+  animation: dropdown-content-enter 160ms var(--interaction-ease-out) both;
+}
+
+.dropdown-menu-content[data-state="closed"] {
+  animation: dropdown-content-exit 120ms var(--interaction-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-menu-content[data-state] {
+    animation: none;
+  }
 }

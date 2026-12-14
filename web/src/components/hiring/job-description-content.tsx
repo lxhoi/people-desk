@@ -30,7 +30,7 @@ export function JobDescriptionContent({ job }: { job: Job }) {
         </div>
       </dl>
 
-      <section className="max-w-3xl">
+      <section className="max-w-[65ch]">
         <h3 className="text-base font-semibold text-foreground">About the role</h3>
         <p className="mt-1 whitespace-pre-wrap wrap-anywhere">{job.description}</p>
 

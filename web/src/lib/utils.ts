@@ -5,12 +5,25 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+const countFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const nameSuffixes = new Set(["jr", "jr.", "sr", "sr.", "ii", "iii", "iv", "v"]);
+const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+export function formatCount(value: number): string {
+  return countFormatter.format(Number.isFinite(value) ? value : 0);
+}
+
 export function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "";
+
+  const lastWord = words.at(-1) ?? "";
+  if (words.length > 1 && nameSuffixes.has(lastWord.toLocaleLowerCase())) words.pop();
+
+  const selectedWords = words.length > 1 ? [words[0], words.at(-1) ?? ""] : [words[0]];
+
+  return selectedWords
+    .map((word) => Array.from(graphemeSegmenter.segment(word))[0]?.segment.toLocaleUpperCase() ?? "")
     .join("");
 }
 

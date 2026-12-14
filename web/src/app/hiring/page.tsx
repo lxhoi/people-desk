@@ -45,6 +45,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
+import { formatCount } from "@/lib/utils";
 import { DEFAULT_PIPELINE_ID, EMAIL_TYPE_LABELS, JOB_STATUS_LABELS } from "@/lib/seed";
 import type { Assessment, EmailTemplateKey, Job, JobLifecycleStatus, Workflow } from "@/lib/types";
 
@@ -278,7 +279,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                   >
                     <ChevronDown aria-hidden="true" className={`size-4 text-muted transition-transform ${isExpanded ? "" : "-rotate-90"}`} />
                     {department}
-                    <span className="rounded-full bg-surface-muted px-1.5 text-xs font-medium tabular-nums text-muted">{jobs.length}</span>
+                    <span className="rounded-full bg-surface-muted px-1.5 text-xs font-medium tabular-nums text-muted">{formatCount(jobs.length)}</span>
                   </button>
                   <div id={groupId} hidden={!isExpanded} className={isExpanded ? "mt-3 grid gap-3" : undefined}>
                     {jobs.map((job) => {
@@ -299,7 +300,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
-                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold text-[#45444d]">{applications.filter((item) => item.outcome === "active").length}</p><Link href={`/hiring/jobs/${job.id}#candidates-overview`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View candidates</Link></div>
+                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold tabular-nums text-[#45444d]">{formatCount(applications.filter((item) => item.outcome === "active").length)}</p><Link href={`/hiring/jobs/${job.id}#candidates-overview`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View candidates</Link></div>
                               <RowActionsMenu label={`More actions for ${job.title}`}>
                                 <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setForecastJob(job)}>View hiring forecast</DropdownMenuItem>
@@ -311,7 +312,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                           </div>
                           <div className="flex overflow-x-auto border-t border-line px-4 py-3 sm:px-5">
                             <div className="mr-3 grid min-w-[116px] shrink-0 content-center gap-1 border-r border-line pr-4 text-xs text-[#777680]">
-                              <span>Applicants <strong className="float-right tabular-nums text-foreground">{applications.length}</strong></span>
+                              <span>Applicants <strong className="float-right tabular-nums text-foreground">{formatCount(applications.length)}</strong></span>
                             </div>
                             <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${maxStageColumns}, minmax(130px, 1fr))` }}>
                               {job.stages.map((stage, index) => {
@@ -323,7 +324,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                                     className="min-w-0 border-l border-line px-3 py-1.5 text-muted outline-none hover:bg-background hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                                   >
                                     <span className="block truncate text-xs">{stage.name}</span>
-                                    <span className={`text-sm font-semibold tabular-nums ${count ? "text-foreground" : "text-muted"}`}>{count}<span className="sr-only"> active</span></span>
+                                    <span className={`text-sm font-semibold tabular-nums ${count ? "text-foreground" : "text-muted"}`}>{formatCount(count)}<span className="sr-only"> active</span></span>
                                   </Link>
                                 );
                               })}
