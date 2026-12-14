@@ -54,6 +54,7 @@ export default function JobDetailPage() {
   const [jobEditorOpen, setJobEditorOpen] = useState(false);
   const [workflowEditorOpen, setWorkflowEditorOpen] = useState(false);
   const [expandedTopFitsJobId, setExpandedTopFitsJobId] = useState<string | null>(null);
+  const [jobDescriptionExpanded, setJobDescriptionExpanded] = useState(true);
 
   const [profileCandidate, setProfileCandidate] = useState<CandidateApplication | null>(null);
   const [acceptCandidate, setAcceptCandidate] = useState<CandidateApplication | null>(null);
@@ -209,7 +210,19 @@ export default function JobDetailPage() {
         {activeDetailTab === "overview" ? (
           <Card>
             <CardHeader className="border-b border-line">
-              <CardTitle>Job description</CardTitle>
+              <button
+                type="button"
+                aria-expanded={jobDescriptionExpanded}
+                aria-controls="job-description-content"
+                onClick={() => setJobDescriptionExpanded((expanded) => !expanded)}
+                className="flex items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <CardTitle>Job description</CardTitle>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`size-4 text-muted transition-transform ${jobDescriptionExpanded ? "rotate-180" : ""}`}
+                />
+              </button>
               <RowActionsMenu label="Job description actions">
                 <DropdownMenuItem asChild>
                   <a download={`${job.id}-job-description.txt`} href={jdHref}>Download</a>
@@ -221,7 +234,11 @@ export default function JobDetailPage() {
                 <DropdownMenuItem destructive onSelect={() => setConfirmDeleteOpen(true)}>Delete</DropdownMenuItem>
               </RowActionsMenu>
             </CardHeader>
-            <JobDescriptionContent job={job} />
+            {jobDescriptionExpanded ? (
+              <div id="job-description-content">
+                <JobDescriptionContent job={job} />
+              </div>
+            ) : null}
           </Card>
         ) : null}
 
@@ -244,7 +261,7 @@ export default function JobDetailPage() {
 
         {activeDetailTab === "candidates" ? <CandidateWorkflow key={job.id} jobId={job.id} /> : null}
 
-        {activeDetailTab === "candidates" ? (
+        {activeDetailTab === "overview" ? (
           <section id="top-fits" aria-labelledby="top-fits-title" className="scroll-mt-20 rounded-xl bg-surface px-5 pt-5 pb-2 sm:px-6">
             <h2 id="top-fits-title" className="text-xl font-semibold tracking-tight text-foreground">Top-fits</h2>
             <p className="mt-1 text-sm text-muted">Candidates ordered by hiring stage.</p>
