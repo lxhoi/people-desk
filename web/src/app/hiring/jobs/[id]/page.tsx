@@ -229,7 +229,7 @@ export default function JobDetailPage() {
         {activeDetailTab === "candidates" ? <CandidateWorkflow key={job.id} jobId={job.id} /> : null}
 
         {activeDetailTab === "overview" ? (
-          <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-20 rounded-xl border border-line border-t-2 border-t-support-accent bg-surface px-5 py-5 sm:px-6">
+          <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-20 rounded-xl border border-line bg-surface px-5 py-5 sm:px-6">
             <header className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 id="candidates-overview-title" className="text-xl font-semibold tracking-tight text-foreground">Candidates</h2>
@@ -241,18 +241,15 @@ export default function JobDetailPage() {
             </header>
             <div role="group" aria-label="Active candidates by stage" className="mt-4 overflow-x-auto border-y border-line py-3">
               <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(job.stages.length, 1)}, minmax(130px, 1fr))` }}>
-                {job.stages.map((stage, index) => {
-                  const stageCount = activeCandidates.filter((candidate) => candidate.stage === index).length;
-                  return (
-                    <div key={stage.id} className="min-w-0 border-l border-line px-3 py-2 first:border-l-0">
-                      <p className="truncate text-xs text-muted" title={stage.name}>{stage.name}</p>
-                      <p className={`mt-1 text-lg font-semibold tabular-nums ${stageCount ? "text-support-accent" : "text-muted"}`}>
-                        {stageCount}
-                        <span className="sr-only"> active candidates</span>
-                      </p>
-                    </div>
-                  );
-                })}
+                {job.stages.map((stage, index) => (
+                  <div key={stage.id} className="min-w-0 border-l border-line px-3 py-2 first:border-l-0">
+                    <p className="truncate text-xs text-muted" title={stage.name}>{stage.name}</p>
+                    <p className="mt-1 text-lg font-semibold text-foreground">
+                      {activeCandidates.filter((candidate) => candidate.stage === index).length}
+                      <span className="sr-only"> active candidates</span>
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
             {candidates.length ? (

@@ -10,8 +10,6 @@
   --primary: #613ae5;
   --primary-hover: #512ed0;
   --primary-soft: #f0ecff;
-  --support-accent: #0f766e;
-  --support-accent-soft: #ccfbf1;
   --danger: #b4233b;
 }
 
@@ -25,8 +23,6 @@
   --color-accent: var(--primary);
   --color-accent-hover: var(--primary-hover);
   --color-accent-soft: var(--primary-soft);
-  --color-support-accent: var(--support-accent);
-  --color-support-accent-soft: var(--support-accent-soft);
   --font-sans: var(--font-geist-sans, system-ui);
   --font-mono: var(--font-geist-mono, ui-monospace);
 }
