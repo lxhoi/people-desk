@@ -9,7 +9,6 @@ export const jobSchema = z.object({
   hiringTeam: z.string().optional(),
   description: z.string().trim().min(10, "Enter a job description (at least 10 characters)"),
   workflow: z.string().trim().min(1, "Select a recruitment workflow"),
-  stagesText: z.string().trim().min(3, "Enter at least one stage (Name | review/test/interview | criteria)"),
 });
 
 export const assessmentSchema = z.object({
@@ -23,6 +22,18 @@ export const applicationSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
   cv: z.string().trim().max(2000, "Keep your summary under 2,000 characters").optional().default(""),
   answer: z.string().trim().max(2000, "Keep your answer under 2,000 characters").optional().default(""),
+  coverLetter: z.string().trim().max(4000, "Keep your cover letter under 4,000 characters").optional().default(""),
+});
+
+export const candidateSignInSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(1, "Enter your password"),
+});
+
+export const candidateRegisterSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name"),
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(8, "Use at least 8 characters"),
 });
 
 export const evaluateStageSchema = z.object({

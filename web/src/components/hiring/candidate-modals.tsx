@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
-import { retainStagePhases, workflowMatchesJob } from "@/lib/pipelines";
+import { workflowMatchesJob } from "@/lib/pipelines";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import {
   assessmentSchema,
@@ -34,7 +34,7 @@ import {
   RATING_LABELS,
   STAGE_KIND_LABELS,
 } from "@/lib/seed";
-import { parseQuestionsText, parseStagesText, queueCandidateEmail } from "@/lib/store";
+import { parseQuestionsText, queueCandidateEmail } from "@/lib/store";
 import type {
   Assessment,
   CandidateApplication,
@@ -42,7 +42,34 @@ import type {
   Job,
   StageKind,
 } from "@/lib/types";
+import { fitLabel, scoreCandidateFit } from "@/lib/top-fits";
 import { initials, uid } from "@/lib/utils";
+
+type RejectionTemplateKey = "reject" | "rejectAfterInterview";
+
+function defaultRejectionTemplate(candidate: CandidateApplication | null): RejectionTemplateKey {
+  return candidate && Object.keys(candidate.interviews).length ? "rejectAfterInterview" : "reject";
+}
+
+function RejectionEmailField({
+  value,
+  onChange,
+}: {
+  value: RejectionTemplateKey;
+  onChange: (value: RejectionTemplateKey) => void;
+}) {
+  const { data: state } = useAppState();
+  const template = state.hiring.templates[value];
+  return (
+    <Field label="Rejection email">
+      <Select value={value} onChange={(e) => onChange(e.target.value as RejectionTemplateKey)}>
+        <option value="reject">{EMAIL_TYPE_LABELS.reject}</option>
+        <option value="rejectAfterInterview">{EMAIL_TYPE_LABELS.rejectAfterInterview}</option>
+      </Select>
+      {template ? <span className="text-xs font-normal text-[#625878]">Subject: {template.subject}</span> : null}
+    </Field>
+  );
+}
 
 export function CandidateProfileDialog({
   candidate,
@@ -61,6 +88,10 @@ export function CandidateProfileDialog({
     buildResumeText(candidate, job)
   )}`;
   const resumeFileName = candidate.cvFileName ?? `${candidate.id}-resume.txt`;
+  const hasCoverLetter = Boolean(candidate.coverLetter || candidate.coverLetterFileData);
+  const coverLetterHref = candidate.coverLetterFileData ?? `data:text/plain;charset=utf-8,${encodeURIComponent(candidate.coverLetter ?? "")}`;
+  const coverLetterFileName = candidate.coverLetterFileName ?? `${candidate.id}-cover-letter.txt`;
+  const fit = job ? scoreCandidateFit(candidate, job) : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -138,12 +169,40 @@ export function CandidateProfileDialog({
               {OUTCOME_LABELS[candidate.outcome]}
             </p>
           </section>
+
+          {fit ? (
+            <section className="border-t border-[#efeafd] pt-3">
+              <h3 className="mb-1 font-bold">Top-fits score</h3>
+              <p className="text-[#4a4160]">
+                <span className="font-semibold tabular-nums">{fit.score}/100</span> · {fitLabel(fit.score)}
+                {fit.matched.length ? ` · Matches: ${fit.matched.join(", ")}` : ""}
+              </p>
+            </section>
+          ) : null}
+
+          {hasCoverLetter ? (
+            <section className="border-t border-[#efeafd] pt-3">
+              <h3 className="mb-1 font-bold">Cover letter</h3>
+              {candidate.coverLetter ? (
+                <p className="whitespace-pre-line text-[#4a4160]">{candidate.coverLetter}</p>
+              ) : (
+                <p className="text-[#4a4160]">Cover letter uploaded as {candidate.coverLetterFileName}.</p>
+              )}
+            </section>
+          ) : null}
         </article>
 
         <DialogFooter>
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
+          {hasCoverLetter ? (
+            <Button asChild variant="secondary">
+              <a download={coverLetterFileName} href={coverLetterHref}>
+                Download cover letter
+              </a>
+            </Button>
+          ) : null}
           <Button asChild variant="secondary">
             <a download={resumeFileName} href={resumeHref}>
               Download resume
@@ -168,6 +227,10 @@ export function DeclineCandidateDialog({
 }) {
   const mutation = useAppMutation();
   const { notify } = useToast();
+  const [rejectChoice, setRejectChoice] = useState<{ candidateId: string; value: RejectionTemplateKey } | null>(null);
+  const rejectTemplate = rejectChoice && rejectChoice.candidateId === candidate?.id
+    ? rejectChoice.value
+    : defaultRejectionTemplate(candidate);
   const {
     register,
     handleSubmit,
@@ -193,7 +256,7 @@ export function DeclineCandidateDialog({
         date: new Date().toISOString(),
         message: `Rejected. ${values.reason}`,
       });
-      queueCandidateEmail(draft, target, "reject");
+      queueCandidateEmail(draft, target, rejectTemplate);
     });
     notify(`${candidate.name} declined and rejection email queued.`);
     onOpenChange(false);
@@ -210,9 +273,13 @@ export function DeclineCandidateDialog({
             </DialogDescription>
           </DialogHeader>
           <p className="text-xs text-[#625878]">
-            System will mark this candidate as declined and send the rejection email to their demo
-            inbox.
+            System will mark this candidate as declined and send the selected rejection email to
+            their demo inbox.
           </p>
+          <RejectionEmailField
+            value={rejectTemplate}
+            onChange={(value) => setRejectChoice(candidate ? { candidateId: candidate.id, value } : null)}
+          />
           <Field label="Reason / decision notes" error={errors.reason?.message}>
             <Textarea
               rows={3}
@@ -281,6 +348,7 @@ export function AcceptNextStageDialog({
     () => state.hiring.tests.find((test) => test.status === "published")?.id ?? ""
   );
   const [hireTemplate, setHireTemplate] = useState<"offer" | "welcome">("offer");
+  const [rejectTemplate, setRejectTemplate] = useState<RejectionTemplateKey>(() => defaultRejectionTemplate(candidate));
   const [hireNotes, setHireNotes] = useState("");
 
   const reviewForm = useForm<z.infer<typeof evaluateStageSchema>>({
@@ -366,7 +434,7 @@ export function AcceptNextStageDialog({
           date: new Date().toISOString(),
           message: `Rejected at ${target.stages[targetStageIndex]?.name}. ${values.notes}`,
         });
-        queueCandidateEmail(draft, target, "reject");
+        queueCandidateEmail(draft, target, rejectTemplate);
       });
       notify(`${liveCandidate.name} rejected and rejection email queued.`);
       onOpenChange(false);
@@ -617,6 +685,7 @@ export function AcceptNextStageDialog({
                     <option value="no">No — Confirm rejection (Send rejection email)</option>
                   </Select>
                 </Field>
+                {stagePassed === "no" ? <RejectionEmailField value={rejectTemplate} onChange={setRejectTemplate} /> : null}
                 <DialogFooter>
                   <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
                     Cancel
@@ -775,13 +844,10 @@ export function JobFormDialog({
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
-  const [stageError, setStageError] = useState("");
-
   const {
     register,
     handleSubmit,
     reset,
-    setValue,
     setError,
     control,
     formState: { errors },
@@ -796,6 +862,7 @@ export function JobFormDialog({
     department: department ?? "",
     location: location ?? "",
   }));
+  const selectedWorkflow = state.hiring.workflows.find((workflow) => workflow.id === workflowId);
   const unavailableSelection = state.hiring.workflows.find(
     (workflow) => workflow.id === workflowId && !availableWorkflows.includes(workflow),
   );
@@ -804,7 +871,6 @@ export function JobFormDialog({
     if (!open) return;
     const wf =
       state.hiring.workflows.find((w) => w.id === job?.workflow) ?? state.hiring.workflows[0];
-    const stages = job?.stages ?? wf?.stages ?? [];
     reset({
       title: job?.title ?? "",
       department: job?.department ?? "Design",
@@ -814,7 +880,6 @@ export function JobFormDialog({
       hiringTeam: job?.hiringTeam?.join(", ") ?? "Hà Linh",
       description: job?.description ?? "",
       workflow: wf?.id ?? "",
-      stagesText: stages.map((s) => `${s.name} | ${s.kind} | ${s.criteria}`).join("\n"),
     });
   }, [open, job, state.hiring.workflows, reset]);
 
@@ -825,12 +890,10 @@ export function JobFormDialog({
       setError("workflow", { message: "Choose a workflow available for this department and location." });
       return;
     }
-    const parsedStages = parseStagesText(values.stagesText);
-    if (!parsedStages) {
-      setStageError("Each line must be: Name | review, test, or interview | criteria");
-      return;
-    }
-    const stages = retainStagePhases(parsedStages, job?.workflow === workflow.id ? job.stages : workflow.stages);
+    // Stages come from the selected saved workflow; a job keeps its own stages while its workflow is unchanged.
+    const stages = job?.workflow === workflow.id
+      ? job.stages
+      : workflow.stages.map((stage) => ({ ...stage }));
     await mutation.mutateAsync((draft) => {
       if (job) {
         const idx = draft.hiring.jobs.findIndex((j) => j.id === job.id);
@@ -866,18 +929,18 @@ export function JobFormDialog({
         });
       }
     });
-    notify(job ? "Job description updated." : "Job description created.");
+    notify(job ? "Job updated." : "Job saved as draft.");
     onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) setStageError(""); onOpenChange(next); }}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
           <DialogHeader>
-            <DialogTitle>{job ? "Edit job description" : "Create job description"}</DialogTitle>
+            <DialogTitle>{job ? "Edit Job" : "New Job"}</DialogTitle>
             <DialogDescription>
-              Choose a saved recruitment workflow, then configure the stages for this job.
+              {job ? "Update the job details and its recruitment workflow." : "Choose a saved recruitment workflow. The job is saved as a draft."}
             </DialogDescription>
           </DialogHeader>
           <Field label="Job title" error={errors.title?.message}>
@@ -908,19 +971,7 @@ export function JobFormDialog({
             <Textarea rows={3} {...register("description")} />
           </Field>
           <Field label="Recruitment workflow" error={errors.workflow?.message}>
-            <Select
-              {...register("workflow")}
-              onChange={(e) => {
-                register("workflow").onChange(e);
-                const wf = state.hiring.workflows.find((w) => w.id === e.target.value);
-                if (wf) {
-                  setValue(
-                    "stagesText",
-                    wf.stages.map((s) => `${s.name} | ${s.kind} | ${s.criteria}`).join("\n")
-                  );
-                }
-              }}
-            >
+            <Select {...register("workflow")}>
               {unavailableSelection ? <option value={unavailableSelection.id} disabled>{unavailableSelection.name} (outside scope)</option> : null}
               {availableWorkflows.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -929,12 +980,11 @@ export function JobFormDialog({
               ))}
             </Select>
           </Field>
-          <Field
-            label="Stages (Name | review, test or interview | criteria)"
-            error={errors.stagesText?.message || stageError}
-          >
-            <Textarea rows={4} {...register("stagesText")} />
-          </Field>
+          {selectedWorkflow ? (
+            <p className="text-xs text-[#625878]">
+              Stages: {(job?.workflow === selectedWorkflow.id ? job.stages : selectedWorkflow.stages).map((stage) => stage.name).join(" → ")}
+            </p>
+          ) : null}
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel

@@ -10,6 +10,7 @@ export type EmailTemplateKey =
   | "reminder"
   | "confirmation"
   | "reject"
+  | "rejectAfterInterview"
   | "offer"
   | "welcome";
 
@@ -111,6 +112,13 @@ export interface CandidateApplication {
   cvFileName?: string;
   cvFileType?: string;
   cvFileData?: string;
+  coverLetter?: string;
+  coverLetterFileName?: string;
+  coverLetterFileData?: string;
+  /** Email of the candidate account that applied; empty for guest applications. */
+  accountEmail?: string;
+  /** Top-fits score (0-100) calculated when the application entered the pipeline. */
+  fitScore?: number;
   answer: string;
   avatar?: string;
   token: string;
@@ -234,12 +242,31 @@ export interface LeaveRequest {
   notes: string;
 }
 
+export interface HiringNotification {
+  id: string;
+  date: string;
+  candidateId: string;
+  jobId: string;
+  message: string;
+  read: boolean;
+}
+
+export interface CandidateAccount {
+  email: string;
+  name: string;
+  /** SHA-256 of the demo password; this demo keeps accounts in browser storage only. */
+  passwordHash: string;
+  created: string;
+}
+
 export interface HiringState {
   workflows: Workflow[];
   jobs: Job[];
   tests: Assessment[];
   templates: Record<EmailTemplateKey, EmailTemplate>;
   applications: CandidateApplication[];
+  notifications?: HiringNotification[];
+  candidateAccounts?: CandidateAccount[];
 }
 
 export interface AppState {

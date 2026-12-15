@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useAppState } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export type HiringTab = "jobs" | "workflows" | "assessments" | "templates";
@@ -14,12 +15,14 @@ const TABS: { key: HiringTab; label: string; href: string }[] = [
 ];
 
 export function HiringNav({ active }: { active: HiringTab }) {
+  const { data: state } = useAppState();
+  const tabs = TABS.filter((tab) => tab.key !== "workflows" || state.role === "admin");
   return (
     <nav
       aria-label="Hiring sections"
       className="inline-flex flex-wrap gap-1 rounded-xl border border-[#e7e1f7] bg-white p-1"
     >
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}

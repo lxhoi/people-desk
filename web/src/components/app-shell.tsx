@@ -19,6 +19,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { WORKFLOW_SETTINGS_HREF } from "@/components/hiring/hiring-nav";
+import { HrNotifications } from "@/components/hiring/hr-notifications";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,7 +55,7 @@ const NAV_GROUPS = [
     label: "Recruiting",
     items: [
       { href: "/hiring", label: "Hiring", icon: Briefcase },
-      { href: WORKFLOW_SETTINGS_HREF, label: "Workflow", icon: Workflow },
+      { href: WORKFLOW_SETTINGS_HREF, label: "Workflow", icon: Workflow, adminOnly: true },
       { href: "/careers", label: "Public careers", icon: Globe },
     ],
   },
@@ -63,9 +64,11 @@ const NAV_GROUPS = [
 function WorkspaceNavigation({
   activeHref,
   onNavigate,
+  role,
 }: {
   activeHref: string;
   onNavigate?: () => void;
+  role: Role;
 }) {
   return (
     <nav className="grid gap-5" aria-label="Main navigation">
@@ -73,7 +76,7 @@ function WorkspaceNavigation({
         <div key={group.label}>
           <p className="mb-1 px-3 text-xs font-medium text-muted">{group.label}</p>
           <div className="grid gap-0.5">
-            {group.items.map(({ href, label, icon: Icon }) => {
+            {group.items.filter((item) => !("adminOnly" in item) || role === "admin").map(({ href, label, icon: Icon }) => {
               const active = activeHref === href || (href !== "/" && activeHref.startsWith(`${href}/`));
 
               return (
@@ -141,7 +144,7 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
             <span className="block text-xs text-muted">Workspace</span>
           </span>
         </Link>
-        <WorkspaceNavigation activeHref={activeNavHref ?? pathname} />
+        <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -164,13 +167,14 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
                   <DialogTitle className="text-base font-semibold text-foreground">Kobizo workspace</DialogTitle>
                   <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
                 </div>
-                <WorkspaceNavigation activeHref={activeNavHref ?? pathname} onNavigate={() => setNavigationOpen(false)} />
+                <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} onNavigate={() => setNavigationOpen(false)} />
               </DialogContent>
             </Dialog>
             <span className="truncate text-sm font-semibold">peopleDesk</span>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <HrNotifications />
             <Popover.Root open={demoOpen} onOpenChange={setDemoOpen}>
               <Popover.Trigger asChild>
                 <Button

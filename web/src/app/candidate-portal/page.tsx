@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Select, Textarea } from "@/components/ui/input";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { OUTCOME_LABELS } from "@/lib/seed";
+import { notifyHiringTeam } from "@/lib/store";
+import { setCandidateSession, useCandidateSession } from "@/lib/candidate-session";
 import { formatDateTime } from "@/lib/utils";
 
 const EMPTY_ANSWERS: string[] = [];
@@ -20,6 +22,7 @@ function CandidatePortalContent() {
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
+  const sessionEmail = useCandidateSession();
 
   const candidate = state.hiring.applications.find((a) => a.token === token);
   const job = candidate ? state.hiring.jobs.find((j) => j.id === candidate.job) : null;
@@ -58,6 +61,7 @@ function CandidatePortalContent() {
           ? "Assessment time expired; saved answers submitted automatically."
           : "Assessment submitted.",
       });
+      notifyHiringTeam(draft, target, `${target.name} submitted the ${test.title} assessment. It is ready to grade.`);
     });
     notify("Assessment submitted!");
   };
@@ -89,6 +93,59 @@ function CandidatePortalContent() {
     const timer = window.setInterval(updateRemainingTime, 1000);
     return () => window.clearInterval(timer);
   }, [assignedTest?.expires, assignedTest?.minutes, assignedTest?.started, assignedTest?.submitted]);
+
+  const account = state.hiring.candidateAccounts?.find((item) => item.email === sessionEmail);
+  if (!candidate && account) {
+    const myApplications = state.hiring.applications.filter(
+      (item) => item.accountEmail === account.email
+    );
+    return (
+      <div className="mx-auto grid max-w-2xl gap-5 px-6 py-16">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase text-[#613ae5]">Candidate Portal</p>
+            <h1 className="text-xl font-bold text-[#29213d]">My applications</h1>
+            <p className="text-sm text-[#625878]">Signed in as {account.email}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button asChild variant="secondary"><Link href="/careers">Browse open roles</Link></Button>
+            <Button variant="ghost" onClick={() => setCandidateSession("")}>Sign out</Button>
+          </div>
+        </header>
+        <Card>
+          <CardContent className="p-0">
+            {myApplications.length ? (
+              <ul className="divide-y divide-[#eeeaf6]">
+                {myApplications.map((item) => {
+                  const appliedJob = state.hiring.jobs.find((j) => j.id === item.job);
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={`/candidate-portal?token=${encodeURIComponent(item.token)}`}
+                        className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-[#faf9fc]"
+                      >
+                        <span>
+                          <span className="block font-semibold text-[#29213d]">{appliedJob?.title ?? "Role"}</span>
+                          <span className="block text-xs text-[#625878]">
+                            Applied {formatDateTime(item.created)} · {item.stages[item.stage]?.name}
+                          </span>
+                        </span>
+                        <Badge variant={item.outcome === "hired" ? "success" : item.outcome === "rejected" ? "danger" : "default"}>
+                          {OUTCOME_LABELS[item.outcome]}
+                        </Badge>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="p-8 text-center text-sm text-[#625878]">You have not applied for any role yet.</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (!candidate) {
     return (
@@ -142,8 +199,9 @@ function CandidatePortalContent() {
         date: new Date().toISOString(),
         message: `Candidate confirmed interview slot: ${formatDateTime(slot)}.`,
       });
+      notifyHiringTeam(draft, target, `${target.name} confirmed the interview for ${formatDateTime(slot)}.`);
     });
-    notify("Interview confirmed!");
+    notify("Interview confirmed. The hiring team has been notified.");
   };
 
   const handleRequestChange = async () => {
@@ -158,6 +216,7 @@ function CandidatePortalContent() {
         date: new Date().toISOString(),
         message: `Candidate requested new interview time: ${changeReason.trim()}`,
       });
+      notifyHiringTeam(draft, target, `${target.name} asked for a different interview time: ${changeReason.trim()}`);
     });
     setChangeReason("");
     notify("Schedule change request sent to HR.");
@@ -173,6 +232,11 @@ function CandidatePortalContent() {
               {candidate.name} · {job?.title}
             </h1>
           </div>
+          {account && candidate.accountEmail === account.email ? (
+            <Link href="/candidate-portal" className="text-sm font-semibold text-[#613ae5] hover:underline">
+              My applications
+            </Link>
+          ) : null}
           <Link href="/hiring" className="text-sm font-semibold text-[#613ae5] hover:underline">
             Back to Workspace
           </Link>

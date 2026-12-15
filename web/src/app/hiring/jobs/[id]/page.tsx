@@ -32,7 +32,8 @@ import {
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { buildJdText, JOB_STATUS_LABELS, OUTCOME_LABELS } from "@/lib/seed";
 import type { Assessment, CandidateApplication, JobLifecycleStatus } from "@/lib/types";
-import { formatCount, initials } from "@/lib/utils";
+import { fitLabel, scoreCandidateFit } from "@/lib/top-fits";
+import { canManageHiring, formatCount, initials } from "@/lib/utils";
 
 const CANDIDATE_PREVIEW_LIMIT = 3;
 
@@ -43,7 +44,7 @@ export default function JobDetailPage() {
   const requestedTab = searchParams.get("tab");
   const activeDetailTab = requestedTab === "pipeline" || requestedTab === "interview-plan"
     ? "pipeline"
-    : requestedTab === "candidates" ? "candidates" : "overview";
+    : requestedTab === "candidates" ? "candidates" : requestedTab === "top-fits" ? "top-fits" : "overview";
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const { notify } = useToast();
@@ -65,14 +66,14 @@ export default function JobDetailPage() {
   const [editingAssessment, setEditingAssessment] = useState<Assessment | null>(null);
   const [previewAssessment, setPreviewAssessment] = useState<Assessment | null>(null);
 
-  if (state.role !== "admin") {
+  if (!canManageHiring(state.role)) {
     return (
       <AppShell>
         <Card>
           <CardContent className="p-8 text-center">
             <h1 className="text-xl font-bold">Access restricted</h1>
             <p className="mt-2 text-sm text-[#625878]">
-              Hiring setup requires the Admin / HR demo role.
+              Hiring requires the Admin / HR or Manager demo role.
             </p>
           </CardContent>
         </Card>
@@ -101,6 +102,9 @@ export default function JobDetailPage() {
   const candidateListExpanded = expandedCandidateListJobId === job.id;
   const visibleCandidates = candidateListExpanded ? candidates : candidates.slice(0, CANDIDATE_PREVIEW_LIMIT);
   const activeCandidates = candidates.filter((candidate) => candidate.outcome === "active");
+  const rankedCandidates = activeCandidates
+    .map((candidate) => ({ candidate, fit: scoreCandidateFit(candidate, job) }))
+    .sort((a, b) => b.fit.score - a.fit.score);
 
   const jdHref = `data:text/plain;charset=utf-8,${encodeURIComponent(buildJdText(job))}`;
   const lifecycleStatus: JobLifecycleStatus = job.lifecycleStatus ?? (job.status === "draft" ? "draft" : "open");
@@ -192,6 +196,7 @@ export default function JobDetailPage() {
         <nav aria-label="Job details" className="flex flex-wrap items-center gap-x-6 border-b border-line sm:gap-x-8">
           {([
             ["overview", "Overview"],
+            ["top-fits", "Top-fits"],
             ["candidates", "Candidates"],
             ["pipeline", "Workflow"],
           ] as const).map(([tab, label]) => {
@@ -218,7 +223,7 @@ export default function JobDetailPage() {
                   {state.hiring.workflows.find((workflow) => workflow.id === job.workflow)?.name ?? "Custom workflow"}
                 </p>
               </div>
-              <Button variant="secondary" onClick={() => setWorkflowEditorOpen(true)}>Edit workflow</Button>
+              {state.role === "admin" ? <Button variant="secondary" onClick={() => setWorkflowEditorOpen(true)}>Edit workflow</Button> : null}
             </CardHeader>
             <CardContent>
               <WorkflowStageOverview name={job.title} stages={job.stages} />
@@ -227,6 +232,53 @@ export default function JobDetailPage() {
         ) : null}
 
         {activeDetailTab === "candidates" ? <CandidateWorkflow key={job.id} jobId={job.id} /> : null}
+
+        {activeDetailTab === "top-fits" ? (
+          <section aria-labelledby="top-fits-title" className="rounded-xl border border-line bg-surface px-5 py-5 sm:px-6">
+            <header>
+              <h2 id="top-fits-title" className="text-xl font-semibold tracking-tight text-foreground">Top-fits</h2>
+              <p className="mt-1 text-sm text-muted">
+                Active candidates ranked by how well their application matches this job description. Review a profile, then accept to move them to the next stage or decline.
+              </p>
+            </header>
+            {rankedCandidates.length ? (
+              <ol role="list" className="mt-4 divide-y divide-line border-t border-line">
+                {rankedCandidates.map(({ candidate: item, fit }, index) => (
+                  <li key={item.id} className="flex flex-wrap items-center gap-3 py-4 sm:flex-nowrap sm:gap-4">
+                    <span className="w-6 shrink-0 text-center text-sm font-semibold tabular-nums text-muted">{index + 1}</span>
+                    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-hover">
+                      {initials(item.name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => setProfileCandidate(item)}
+                        className="block rounded-sm text-left font-semibold text-foreground hover:text-accent-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        {item.name}
+                      </button>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {item.stages[item.stage]?.name}
+                        {fit.matched.length ? ` · Matches: ${fit.matched.join(", ")}` : ""}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-lg font-semibold tabular-nums text-foreground">{fit.score}<span className="text-xs font-medium text-muted">/100</span></p>
+                      <Badge variant={fit.score >= 75 ? "success" : fit.score >= 50 ? "default" : "muted"}>{fitLabel(fit.score)}</Badge>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="secondary" onClick={() => setProfileCandidate(item)}>Review profile</Button>
+                      <Button size="sm" onClick={() => { setAcceptMode("next"); setAcceptCandidate(item); }}>Accept</Button>
+                      <Button size="sm" variant="danger" onClick={() => setDeclineCandidate(item)}>Decline</Button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-4 border-t border-line py-5 text-sm text-muted">No active candidates to rank yet.</p>
+            )}
+          </section>
+        ) : null}
 
         {activeDetailTab === "overview" ? (
           <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-20 rounded-xl border border-line bg-surface px-5 py-5 sm:px-6">

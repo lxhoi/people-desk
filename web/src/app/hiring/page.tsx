@@ -19,7 +19,7 @@ import {
 } from "@/components/hiring/candidate-modals";
 import { WorkflowBuilderDialog } from "@/components/hiring/workflow-builder-dialog";
 import { WorkflowStageOverview } from "@/components/hiring/workflow-stage-overview";
-import { WORKFLOW_SETTINGS_HREF, type HiringTab } from "@/components/hiring/hiring-nav";
+import { HiringNav, WORKFLOW_SETTINGS_HREF, type HiringTab } from "@/components/hiring/hiring-nav";
 import { useToast } from "@/components/providers";
 import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +45,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
-import { formatCount } from "@/lib/utils";
+import { canManageHiring, formatCount } from "@/lib/utils";
 import { DEFAULT_PIPELINE_ID, EMAIL_TYPE_LABELS, JOB_STATUS_LABELS } from "@/lib/seed";
 import type { Assessment, EmailTemplateKey, Job, JobLifecycleStatus, Workflow } from "@/lib/types";
 
@@ -79,6 +79,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const [viewingWorkflow, setViewingWorkflow] = useState<Workflow | null>(null);
   const [deletingWorkflow, setDeletingWorkflow] = useState<Workflow | null>(null);
   const [confirmDeleteJobs, setConfirmDeleteJobs] = useState<Job[] | null>(null);
+  const [selectedJobIds, setSelectedJobIds] = useState<Set<string>>(new Set());
 
   const [assessmentModalOpen, setAssessmentModalOpen] = useState(false);
   const [editingAssessment, setEditingAssessment] = useState<Assessment | null>(null);
@@ -88,13 +89,15 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const [tplSubject, setTplSubject] = useState("");
   const [tplBody, setTplBody] = useState("");
 
-  if (state.role !== "admin") {
+  if (!canManageHiring(state.role) || (activeTab === "workflows" && state.role !== "admin")) {
     return (
       <Card>
         <CardContent className="p-8 text-center">
           <h1 className="text-xl font-bold text-[#29213d]">Access restricted</h1>
           <p className="mt-2 text-sm text-[#625878]">
-            Hiring setup and the candidate workflow require the Admin / HR demo role.
+            {activeTab === "workflows" && canManageHiring(state.role)
+              ? "Recruitment workflow settings are available to the Admin / HR role only."
+              : "Hiring requires the Admin / HR or Manager demo role."}
           </p>
         </CardContent>
       </Card>
@@ -136,6 +139,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
     });
     notify(`${confirmDeleteJobs.length} job description(s) deleted.`);
     setConfirmDeleteJobs(null);
+    setSelectedJobIds((previous) => new Set([...previous].filter((id) => !ids.has(id))));
   };
 
   const handleConfirmDeleteWorkflow = async () => {
@@ -195,6 +199,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
       matchesSearch && (activeSavedFilter !== "my-jobs" || job.hiringTeam?.includes("Hà Linh") || job.followers?.includes("Hà Linh")) && matchesFilters({ ...job, lifecycleStatus: lifecycleStatus(job) }, jobFilters, JOB_FILTER_FIELDS)
     );
   });
+  const selectedJobs = state.hiring.jobs.filter((job) => selectedJobIds.has(job.id));
   const jobsByDepartment = filteredJobs.reduce<Record<string, Job[]>>((groups, job) => {
     (groups[job.department] ??= []).push(job);
     return groups;
@@ -205,6 +210,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   );
   return (
     <div className="grid gap-5">
+      <HiringNav active={activeTab} />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">
@@ -227,7 +233,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                   setJobModalOpen(true);
                 }}
               >
-                + Create Job
+                + New Job
               </Button>
             </>
           ) : null}
@@ -259,6 +265,24 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777782]" />
               <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-10 rounded-xl border-[#dfe1e7] pl-10" />
             </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-[#45444d]">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[#613ae5]"
+                  checked={filteredJobs.length > 0 && filteredJobs.every((job) => selectedJobIds.has(job.id))}
+                  onChange={(event) => setSelectedJobIds(event.target.checked ? new Set(filteredJobs.map((job) => job.id)) : new Set())}
+                />
+                Select all
+              </label>
+              {selectedJobs.length ? (
+                <>
+                  <span className="text-sm tabular-nums text-muted">{formatCount(selectedJobs.length)} selected</span>
+                  <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedJobIds(new Set())}>Clear</Button>
+                  <Button type="button" size="sm" variant="danger" onClick={() => setConfirmDeleteJobs(selectedJobs)}>Delete selected</Button>
+                </>
+              ) : null}
+            </div>
           </div>
             <div className="grid gap-5 py-4">
               {Object.entries(jobsByDepartment).map(([department, jobs]) => {
@@ -288,6 +312,17 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                       return (
                         <article key={job.id} className="overflow-hidden rounded-xl border border-line bg-surface">
                           <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-5">
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${job.title}`}
+                              className="size-4 shrink-0 self-start accent-[#613ae5] sm:mt-1.5"
+                              checked={selectedJobIds.has(job.id)}
+                              onChange={(event) => setSelectedJobIds((previous) => {
+                                const next = new Set(previous);
+                                if (event.target.checked) next.add(job.id); else next.delete(job.id);
+                                return next;
+                              })}
+                            />
                             <div className="min-w-0 flex-1">
                               <Link href={`/hiring/jobs/${job.id}`} className="text-lg font-semibold text-foreground hover:text-accent-hover hover:underline">{job.title}</Link>
                               <p className="mt-1 text-sm text-muted">
@@ -300,7 +335,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
-                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold tabular-nums text-[#45444d]">{formatCount(applications.filter((item) => item.outcome === "active").length)}</p><Link href={`/hiring/jobs/${job.id}#candidates-overview`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View candidates</Link></div>
+                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold tabular-nums text-[#45444d]">{formatCount(applications.filter((item) => item.outcome === "active").length)}</p><Link href={`/hiring/jobs/${job.id}?tab=candidates`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View candidates</Link></div>
                               <RowActionsMenu label={`More actions for ${job.title}`}>
                                 <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setForecastJob(job)}>View hiring forecast</DropdownMenuItem>

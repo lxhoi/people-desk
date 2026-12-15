@@ -67,3 +67,8 @@ export function formatDateTime(iso: string): string {
 export function uid(): string {
   return globalThis.crypto?.randomUUID?.() ?? `demo-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
+
+/** Admin / HR and hiring managers can work on jobs and candidates; workflow settings stay admin-only. */
+export function canManageHiring(role: string): boolean {
+  return role === "admin" || role === "manager";
+}

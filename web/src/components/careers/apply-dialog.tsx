@@ -16,20 +16,153 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
-import { useAppMutation } from "@/lib/queries";
-import { applicationSchema } from "@/lib/schemas";
-import type { Job } from "@/lib/types";
-import { uid } from "@/lib/utils";
+import { hashPassword, setCandidateSession, useCandidateSession } from "@/lib/candidate-session";
+import { useAppMutation, useAppState } from "@/lib/queries";
+import { applicationSchema, candidateRegisterSchema, candidateSignInSchema } from "@/lib/schemas";
+import { scoreCandidateFit } from "@/lib/top-fits";
+import type { CandidateApplication, Job } from "@/lib/types";
+import { cn, uid } from "@/lib/utils";
 import Link from "next/link";
 
 type ApplicationForm = z.input<typeof applicationSchema>;
 type ApplicationFormOutput = z.output<typeof applicationSchema>;
+type AccountMode = "signin" | "register";
+
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const DOC_ACCEPT =
+  ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+function readFileAsDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Could not read the file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Returns an error message, or "" when the file is a PDF/Word document under 2 MB. */
+function validateDocument(file: File) {
+  if (!/\.(pdf|doc|docx)$/i.test(file.name)) return "Upload a PDF or Word document.";
+  if (file.size > MAX_FILE_BYTES) return "Choose a file smaller than 2 MB.";
+  return "";
+}
+
+function AccountStep({
+  onSignedIn,
+  onGuest,
+}: {
+  onSignedIn: (email: string, name: string) => void;
+  onGuest: () => void;
+}) {
+  const { data: state } = useAppState();
+  const mutation = useAppMutation();
+  const { notify } = useToast();
+  const [mode, setMode] = useState<AccountMode>("signin");
+  const signIn = useForm<z.infer<typeof candidateSignInSchema>>({
+    resolver: zodResolver(candidateSignInSchema),
+    defaultValues: { email: "", password: "" },
+  });
+  const registerForm = useForm<z.infer<typeof candidateRegisterSchema>>({
+    resolver: zodResolver(candidateRegisterSchema),
+    defaultValues: { name: "", email: "", password: "" },
+  });
+
+  const handleSignIn = async (values: z.infer<typeof candidateSignInSchema>) => {
+    const email = values.email.toLowerCase();
+    const account = state.hiring.candidateAccounts?.find((item) => item.email === email);
+    if (!account || account.passwordHash !== (await hashPassword(values.password))) {
+      signIn.setError("password", { message: "Email or password is incorrect." });
+      return;
+    }
+    setCandidateSession(email);
+    notify(`Signed in as ${account.name}.`);
+    onSignedIn(email, account.name);
+  };
+
+  const handleRegister = async (values: z.infer<typeof candidateRegisterSchema>) => {
+    const email = values.email.toLowerCase();
+    if (state.hiring.candidateAccounts?.some((item) => item.email === email)) {
+      registerForm.setError("email", { message: "An account already uses this email. Sign in instead." });
+      return;
+    }
+    const passwordHash = await hashPassword(values.password);
+    await mutation.mutateAsync((draft) => {
+      draft.hiring.candidateAccounts ??= [];
+      draft.hiring.candidateAccounts.push({ email, name: values.name, passwordHash, created: new Date().toISOString() });
+    });
+    setCandidateSession(email);
+    notify("Account created.");
+    onSignedIn(email, values.name);
+  };
+
+  return (
+    <div className="grid gap-4">
+      <div role="tablist" aria-label="Candidate account" className="grid grid-cols-2 gap-1 rounded-xl border border-[#e7e1f7] bg-white p-1">
+        {([["signin", "Sign in"], ["register", "Register"]] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={mode === key}
+            onClick={() => setMode(key)}
+            className={cn(
+              "min-h-9 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]",
+              mode === key ? "bg-[#613ae5] text-white" : "text-[#625878] hover:bg-[#f4f0ff]"
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {mode === "signin" ? (
+        <form onSubmit={signIn.handleSubmit(handleSignIn)} className="grid gap-3" noValidate>
+          <Field label="Email address" error={signIn.formState.errors.email?.message}>
+            <Input type="email" autoComplete="email" {...signIn.register("email")} />
+          </Field>
+          <Field label="Password" error={signIn.formState.errors.password?.message}>
+            <Input type="password" autoComplete="current-password" {...signIn.register("password")} />
+          </Field>
+          <Button type="submit" disabled={signIn.formState.isSubmitting}>Sign in and continue</Button>
+        </form>
+      ) : (
+        <form onSubmit={registerForm.handleSubmit(handleRegister)} className="grid gap-3" noValidate>
+          <Field label="Full name" error={registerForm.formState.errors.name?.message}>
+            <Input autoComplete="name" {...registerForm.register("name")} />
+          </Field>
+          <Field label="Email address" error={registerForm.formState.errors.email?.message}>
+            <Input type="email" autoComplete="email" {...registerForm.register("email")} />
+          </Field>
+          <Field label="Password (at least 8 characters)" error={registerForm.formState.errors.password?.message}>
+            <Input type="password" autoComplete="new-password" {...registerForm.register("password")} />
+          </Field>
+          <Button type="submit" disabled={registerForm.formState.isSubmitting || mutation.isPending}>Create account and continue</Button>
+        </form>
+      )}
+
+      <div className="flex items-center gap-3 text-xs text-[#777087]">
+        <span className="h-px flex-1 bg-[#e7e1f7]" />or<span className="h-px flex-1 bg-[#e7e1f7]" />
+      </div>
+      <Button type="button" variant="secondary" onClick={onGuest}>Continue as guest</Button>
+      <p className="text-xs text-[#625878]">
+        With an account you can see all your applications in one place. Guests get a private link to follow one application.
+      </p>
+    </div>
+  );
+}
 
 export function ApplyDialog({ job }: { job: Job }) {
+  const { data: state } = useAppState();
+  const sessionEmail = useCandidateSession();
+  const account = state.hiring.candidateAccounts?.find((item) => item.email === sessionEmail) ?? null;
   const [open, setOpen] = useState(false);
+  const [guest, setGuest] = useState(false);
   const [portalToken, setPortalToken] = useState<string | null>(null);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [resumeError, setResumeError] = useState("");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverError, setCoverError] = useState("");
   const mutation = useAppMutation();
   const { notify } = useToast();
 
@@ -40,8 +173,14 @@ export function ApplyDialog({ job }: { job: Job }) {
     formState: { errors, isSubmitting },
   } = useForm<ApplicationForm, unknown, ApplicationFormOutput>({
     resolver: zodResolver(applicationSchema),
-    defaultValues: { name: "", email: "", cv: "", answer: "" },
+    defaultValues: { name: "", email: "", cv: "", answer: "", coverLetter: "" },
   });
+
+  const step = portalToken ? "done" : account || guest ? "form" : "account";
+
+  const startForm = (email: string, name: string) => {
+    reset({ name, email, cv: "", answer: "", coverLetter: "" });
+  };
 
   const onSubmit = async (values: ApplicationFormOutput) => {
     if (!resumeFile) {
@@ -49,30 +188,38 @@ export function ApplyDialog({ job }: { job: Job }) {
       return;
     }
     let resumeData: string;
+    let coverData: string | undefined;
     try {
-      resumeData = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error("Could not read the resume file."));
-        reader.readAsDataURL(resumeFile);
-      });
+      resumeData = await readFileAsDataUrl(resumeFile);
     } catch {
       setResumeError("Could not read that file. Please choose it again.");
       return;
+    }
+    if (coverFile) {
+      try {
+        coverData = await readFileAsDataUrl(coverFile);
+      } catch {
+        setCoverError("Could not read that file. Please choose it again.");
+        return;
+      }
     }
     const id = `candidate-${uid().slice(0, 8)}`;
     const token = `demo-${id}-candidate-link`;
     const now = new Date().toISOString();
     await mutation.mutateAsync((draft) => {
-      draft.hiring.applications.unshift({
+      const application: CandidateApplication = {
         id,
         job: job.id,
-        name: values.name,
-        email: values.email,
+        name: account?.name ?? values.name,
+        email: account?.email ?? values.email,
+        accountEmail: account?.email,
         cv: values.cv || "",
         cvFileName: resumeFile.name,
         cvFileType: resumeFile.type,
         cvFileData: resumeData,
+        coverLetter: values.coverLetter || undefined,
+        coverLetterFileName: coverFile?.name,
+        coverLetterFileData: coverData,
         answer: values.answer,
         token,
         stages: job.stages.map((s, idx) => ({ ...s, id: `stage-${idx}` })),
@@ -82,14 +229,22 @@ export function ApplyDialog({ job }: { job: Job }) {
         reviews: {},
         tests: {},
         interviews: {},
-        events: [{ date: now, message: "Application submitted via Public Careers" }],
+        events: [
+          { date: now, message: `Application submitted via Public Careers${account ? "" : " as a guest"}.` },
+        ],
         messages: [],
-      });
+      };
+      const fit = scoreCandidateFit(application, job);
+      application.fitScore = fit.score;
+      application.events.unshift({ date: now, message: `Added to the pipeline. Top-fits score: ${fit.score}/100.` });
+      draft.hiring.applications.unshift(application);
     });
     setPortalToken(token);
     reset();
     setResumeFile(null);
     setResumeError("");
+    setCoverFile(null);
+    setCoverError("");
     notify("Application submitted!");
   };
 
@@ -98,10 +253,14 @@ export function ApplyDialog({ job }: { job: Job }) {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
+        if (next && account) startForm(account.email, account.name);
         if (!next) {
           setPortalToken(null);
+          setGuest(false);
           setResumeFile(null);
           setResumeError("");
+          setCoverFile(null);
+          setCoverError("");
         }
       }}
     >
@@ -109,7 +268,7 @@ export function ApplyDialog({ job }: { job: Job }) {
         <Button size="lg">Apply for this role</Button>
       </DialogTrigger>
       <DialogContent>
-        {portalToken ? (
+        {step === "done" && portalToken ? (
           <>
             <DialogHeader>
               <DialogTitle>Application received</DialogTitle>
@@ -128,6 +287,12 @@ export function ApplyDialog({ job }: { job: Job }) {
               >
                 Open Candidate Portal →
               </Link>
+              {account ? (
+                <p className="mt-2 text-xs text-[#625878]">
+                  You can also find it under{" "}
+                  <Link href="/candidate-portal" className="font-semibold text-[#613ae5] underline">My applications</Link>.
+                </p>
+              ) : null}
             </div>
             <DialogFooter>
               <Button variant="secondary" onClick={() => setOpen(false)}>
@@ -135,36 +300,46 @@ export function ApplyDialog({ job }: { job: Job }) {
               </Button>
             </DialogFooter>
           </>
+        ) : step === "account" ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Apply for {job.title}</DialogTitle>
+              <DialogDescription>Sign in, register, or continue as a guest.</DialogDescription>
+            </DialogHeader>
+            <AccountStep
+              onSignedIn={startForm}
+              onGuest={() => {
+                reset({ name: "", email: "", cv: "", answer: "", coverLetter: "" });
+                setGuest(true);
+              }}
+            />
+          </>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
             <DialogHeader>
               <DialogTitle>Apply for {job.title}</DialogTitle>
               <DialogDescription>
                 {job.department} · {job.location}
+                {account ? ` · Signed in as ${account.email}` : " · Applying as a guest"}
               </DialogDescription>
             </DialogHeader>
             <Field label="Full name" error={errors.name?.message}>
-              <Input placeholder="e.g. Minh Anh Nguyen" {...register("name")} />
+              <Input placeholder="e.g. Minh Anh Nguyen" readOnly={Boolean(account)} {...register("name")} />
             </Field>
             <Field label="Email address" error={errors.email?.message}>
-              <Input type="email" placeholder="you@example.com" {...register("email")} />
+              <Input type="email" placeholder="you@example.com" readOnly={Boolean(account)} {...register("email")} />
             </Field>
             <Field label="Resume (PDF or Word, up to 2 MB)" error={resumeError}>
               <Input
                 type="file"
-                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                accept={DOC_ACCEPT}
                 aria-label="Upload resume"
                 onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
-                  if (file && !/\.(pdf|doc|docx)$/i.test(file.name)) {
+                  const error = file ? validateDocument(file) : "";
+                  if (error) {
                     setResumeFile(null);
-                    setResumeError("Upload a PDF or Word document.");
-                    event.target.value = "";
-                    return;
-                  }
-                  if (file && file.size > 2 * 1024 * 1024) {
-                    setResumeFile(null);
-                    setResumeError("Choose a file smaller than 2 MB.");
+                    setResumeError(error);
                     event.target.value = "";
                     return;
                   }
@@ -188,7 +363,42 @@ export function ApplyDialog({ job }: { job: Job }) {
                 {...register("answer")}
               />
             </Field>
+            <Field label="Cover letter (optional)" error={errors.coverLetter?.message || coverError}>
+              <Textarea rows={3} placeholder="Write your cover letter here, or upload it below..." {...register("coverLetter")} />
+              <Input
+                type="file"
+                accept={DOC_ACCEPT}
+                aria-label="Upload cover letter"
+                className="mt-2"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  const error = file ? validateDocument(file) : "";
+                  if (error) {
+                    setCoverFile(null);
+                    setCoverError(error);
+                    event.target.value = "";
+                    return;
+                  }
+                  setCoverFile(file);
+                  setCoverError("");
+                }}
+              />
+              {coverFile ? <span className="text-xs font-normal text-[#625878]">{coverFile.name}</span> : null}
+            </Field>
             <DialogFooter>
+              {account ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="mr-auto"
+                  onClick={() => {
+                    setCandidateSession("");
+                    setGuest(false);
+                  }}
+                >
+                  Sign out
+                </Button>
+              ) : null}
               <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
                 Cancel
               </Button>

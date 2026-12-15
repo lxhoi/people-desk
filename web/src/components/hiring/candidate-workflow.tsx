@@ -19,7 +19,7 @@ import { Select } from "@/components/ui/input";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { OUTCOME_LABELS, RATING_LABELS } from "@/lib/seed";
 import type { Assessment } from "@/lib/types";
-import { cn, formatCount, formatDateTime, initials } from "@/lib/utils";
+import { canManageHiring, cn, formatCount, formatDateTime, initials } from "@/lib/utils";
 
 const CANDIDATE_FILTER_FIELDS: FilterField[] = [
   { id: "name", label: "Candidate", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
@@ -47,13 +47,13 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
   const [editingAssessment, setEditingAssessment] = useState<Assessment | null>(null);
   const [previewAssessment, setPreviewAssessment] = useState<Assessment | null>(null);
 
-  if (state.role !== "admin") {
+  if (!canManageHiring(state.role)) {
     return (
       <Card>
         <CardContent className="p-8 text-center">
           <h1 className="text-xl font-bold text-[#29213d]">Access restricted</h1>
           <p className="mt-2 text-sm text-[#625878]">
-            Candidate workflow requires the Admin / HR demo role.
+            Candidate workflow requires the Admin / HR or Manager demo role.
           </p>
         </CardContent>
       </Card>
@@ -226,7 +226,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
           </nav>
           <div id="candidate-panel" aria-labelledby={`candidate-tab-${candidateSection}`} className="grid gap-4 p-4 text-sm sm:p-5" role="tabpanel">
             {candidateSection === "profile" ? <>
-              <section className="border-b border-[#eeeaf6] pb-4"><h3 className="text-sm font-semibold text-[#29213d]">Application</h3><p className="mt-2 text-[#4a4160]">{selected.cv}</p><h4 className="mt-4 text-xs font-semibold text-[#777087]">Application answer</h4><p className="mt-1 text-[#4a4160]">{selected.answer}</p>{selected.cvFileData && selected.cvFileName ? <a href={selected.cvFileData} download={selected.cvFileName} className="mt-3 inline-block text-xs font-semibold text-[#613ae5] underline">Download uploaded resume</a> : null}<div className="mt-3"><Link href={`/candidate-portal?token=${encodeURIComponent(selected.token)}`} className="text-xs font-semibold text-[#613ae5] underline">Open Candidate Portal as {selected.name} →</Link></div></section>
+              <section className="border-b border-[#eeeaf6] pb-4"><h3 className="text-sm font-semibold text-[#29213d]">Application</h3><p className="mt-2 text-[#4a4160]">{selected.cv}</p><h4 className="mt-4 text-xs font-semibold text-[#777087]">Application answer</h4><p className="mt-1 text-[#4a4160]">{selected.answer}</p>{selected.cvFileData && selected.cvFileName ? <a href={selected.cvFileData} download={selected.cvFileName} className="mt-3 inline-block text-xs font-semibold text-[#613ae5] underline">Download uploaded resume</a> : null}{selected.coverLetter || selected.coverLetterFileData ? <><h4 className="mt-4 text-xs font-semibold text-[#777087]">Cover letter</h4>{selected.coverLetter ? <p className="mt-1 whitespace-pre-line text-[#4a4160]">{selected.coverLetter}</p> : null}<a href={selected.coverLetterFileData ?? `data:text/plain;charset=utf-8,${encodeURIComponent(selected.coverLetter ?? "")}`} download={selected.coverLetterFileName ?? `${selected.id}-cover-letter.txt`} className="mt-2 block text-xs font-semibold text-[#613ae5] underline">Download cover letter</a></> : null}<div className="mt-3"><Link href={`/candidate-portal?token=${encodeURIComponent(selected.token)}`} className="text-xs font-semibold text-[#613ae5] underline">Open Candidate Portal as {selected.name} →</Link></div></section>
               {selected.reviews[selected.stage] ? <section className="border-b border-[#eeeaf6] pb-4"><p className="font-semibold">Evaluation: {RATING_LABELS[selected.reviews[selected.stage].rating]}</p><p className="text-xs text-[#625878]">{selected.reviews[selected.stage].notes}</p></section> : null}
               {selected.tests[selected.stage] ? <section className="border-b border-[#eeeaf6] pb-4"><p className="font-semibold">Assessment: {selected.tests[selected.stage].title}</p><p className="text-xs text-[#625878]">Result: {selected.tests[selected.stage].result ?? "Assigned"}</p>{selected.tests[selected.stage].answers?.length ? <div className="mt-2 grid gap-1 text-xs text-[#4a4160]">{selected.tests[selected.stage].answers?.map((ans, idx) => <p key={idx}><strong>A{idx + 1}:</strong> {ans || "(No answer)"}</p>)}</div> : null}{selected.tests[selected.stage].submitted ? <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => handleGrade("Passed")}>Mark Passed</Button><Button size="sm" variant="danger" onClick={() => handleGrade("Failed")}>Mark Failed</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div> : null}</section> : null}
               {selected.interviews[selected.stage] ? <section className="pb-1"><p className="font-semibold">Interview · {selected.interviews[selected.stage].status}</p><p className="text-xs text-[#625878]">Interviewer: {selected.interviews[selected.stage].interviewer ?? "Hiring team"}</p>{selected.interviews[selected.stage].notes ? <p className="mt-1 text-xs text-[#625878]">Note: {selected.interviews[selected.stage].notes}</p> : null}<div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => handleInterviewStatus("Completed")}>Mark Completed</Button><Button size="sm" variant="danger" onClick={() => handleInterviewStatus("Cancelled")}>Cancel Interview</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div></section> : null}

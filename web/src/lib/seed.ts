@@ -48,6 +48,7 @@ export const EMAIL_TYPE_LABELS = {
   reminder: "Interview reminder",
   confirmation: "Interview confirmation",
   reject: "Rejection",
+  rejectAfterInterview: "Rejection after interview",
   offer: "Offer",
   welcome: "Welcome",
 } as const;
@@ -551,6 +552,10 @@ export function createInitialState(): AppState {
           subject: "An update on your {{job}} application",
           body: "Hello {{candidate}}, thank you for the time you invested in our {{job}} process. We have decided to move forward with another candidate for this role. We appreciate your interest and wish you well.",
         },
+        rejectAfterInterview: {
+          subject: "Thank you for interviewing for {{job}}",
+          body: "Hello {{candidate}}, thank you for meeting with our team about {{job}}. We enjoyed the conversation, but after careful consideration we will not be moving forward with your application. We appreciate your time and wish you every success.",
+        },
         offer: {
           subject: "Next steps for {{job}}",
           body: "Hello {{candidate}}, we are pleased to share an offer for {{job}}. Please review the details in your candidate page and contact the hiring team with any questions.",
@@ -561,6 +566,8 @@ export function createInitialState(): AppState {
         },
       },
       applications,
+      notifications: [],
+      candidateAccounts: [],
     },
   };
 }

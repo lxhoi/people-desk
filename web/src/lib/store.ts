@@ -1,4 +1,4 @@
-import { createDefaultPipeline, createInitialState, DEFAULT_PIPELINE_ID } from "./seed";
+import { createDefaultPipeline, createInitialState, DEFAULT_PIPELINE_ID, EMAIL_TYPE_LABELS } from "./seed";
 import type {
   AppState,
   AssessmentQuestion,
@@ -18,6 +18,12 @@ export function loadLocalState(): AppState {
       const parsed = JSON.parse(raw) as AppState;
       if (parsed && parsed.hiring && Array.isArray(parsed.projects)) {
         parsed.timesheetRows ??= [];
+        const defaultTemplates = createInitialState().hiring.templates;
+        for (const key of Object.keys(defaultTemplates) as EmailTemplateKey[]) {
+          parsed.hiring.templates[key] ??= defaultTemplates[key];
+        }
+        parsed.hiring.notifications ??= [];
+        parsed.hiring.candidateAccounts ??= [];
         const defaultWorkflow = parsed.hiring.workflows.find((workflow) => workflow.id === DEFAULT_PIPELINE_ID);
         if (!defaultWorkflow) {
           parsed.hiring.workflows.unshift(createDefaultPipeline());
@@ -113,6 +119,18 @@ export function queueCandidateEmail(
   });
   candidate.events.unshift({
     date: now,
-    message: `${type.charAt(0).toUpperCase() + type.slice(1)} email queued in demo inbox.`,
+    message: `${EMAIL_TYPE_LABELS[type]} email queued in demo inbox.`,
+  });
+}
+
+export function notifyHiringTeam(state: AppState, candidate: CandidateApplication, message: string) {
+  state.hiring.notifications ??= [];
+  state.hiring.notifications.unshift({
+    id: `notice-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    date: new Date().toISOString(),
+    candidateId: candidate.id,
+    jobId: candidate.job,
+    message,
+    read: false,
   });
 }
