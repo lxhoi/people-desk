@@ -23,7 +23,7 @@ export default function CareersPage() {
             <p className="text-sm font-semibold text-foreground">Kobizo Careers</p>
           </div>
           <Link
-            href="/hiring"
+            href="/"
             className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
           >
             Back to Workspace

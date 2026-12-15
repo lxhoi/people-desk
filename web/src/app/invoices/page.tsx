@@ -27,6 +27,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { AccessDenied } from "@/components/access-denied";
+import { canAccess, isProjectInScope } from "@/lib/permissions";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import type { Invoice } from "@/lib/types";
 import { formatDateDMY, formatDecimalHours, uid } from "@/lib/utils";
@@ -41,6 +43,10 @@ function formatInvoiceAmount(invoice: Pick<Invoice, "amount" | "currency">) {
 
 function InvoicesContent() {
   const searchParams = useSearchParams();
+  const { data: state } = useAppState();
+  if (!canAccess(state.role, "invoices")) {
+    return <AccessDenied message="Invoices are available to Managers and Admin / HR." />;
+  }
   const initialProj = searchParams.get("project") || "";
   const initialFrom = searchParams.get("from") || "2026-11-01";
   const initialTo = searchParams.get("to") || "2026-12-31";
@@ -69,7 +75,9 @@ function InvoicesInner({
 
   const [createOpen, setCreateOpen] = useState(Boolean(initialProj));
   const [projectId, setProject] = useState(initialProj);
-  const availableProjects = state.projects.filter((item) => !item.deleted);
+  const availableProjects = state.projects.filter((item) => !item.deleted && isProjectInScope(state.role, item));
+  const scopedProjectIds = new Set(availableProjects.map((item) => item.id));
+  const visibleInvoices = state.invoices.filter((inv) => scopedProjectIds.has(inv.project));
   const selectedProject = availableProjects.find((item) => item.id === projectId) ?? availableProjects[0];
   const project = selectedProject?.id ?? "";
   const [fromDate, setFromDate] = useState(initialFrom);
@@ -205,7 +213,7 @@ function InvoicesInner({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {state.invoices.map((inv) => (
+            {visibleInvoices.map((inv) => (
               <TableRow key={inv.id}>
                 <TableCell>
                   <button

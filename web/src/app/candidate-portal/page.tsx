@@ -237,7 +237,7 @@ function CandidatePortalContent() {
               My applications
             </Link>
           ) : null}
-          <Link href="/hiring" className="text-sm font-semibold text-[#613ae5] hover:underline">
+          <Link href="/" className="text-sm font-semibold text-[#613ae5] hover:underline">
             Back to Workspace
           </Link>
         </div>

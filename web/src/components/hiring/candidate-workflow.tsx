@@ -12,14 +12,15 @@ import {
 } from "@/components/hiring/candidate-modals";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { DropdownMenuItem, RowActionsMenu } from "@/components/ui/dropdown-menu";
 import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import { Select } from "@/components/ui/input";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { OUTCOME_LABELS, RATING_LABELS } from "@/lib/seed";
 import type { Assessment } from "@/lib/types";
-import { canManageHiring, cn, formatCount, formatDateTime, initials } from "@/lib/utils";
+import { cn, formatCount, formatDateTime, initials } from "@/lib/utils";
+import { isHiringAdmin } from "@/lib/permissions";
+import { AccessDenied } from "@/components/access-denied";
 
 const CANDIDATE_FILTER_FIELDS: FilterField[] = [
   { id: "name", label: "Candidate", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
@@ -47,17 +48,8 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
   const [editingAssessment, setEditingAssessment] = useState<Assessment | null>(null);
   const [previewAssessment, setPreviewAssessment] = useState<Assessment | null>(null);
 
-  if (!canManageHiring(state.role)) {
-    return (
-      <Card>
-        <CardContent className="p-8 text-center">
-          <h1 className="text-xl font-bold text-[#29213d]">Access restricted</h1>
-          <p className="mt-2 text-sm text-[#625878]">
-            Candidate workflow requires the Admin / HR or Manager demo role.
-          </p>
-        </CardContent>
-      </Card>
-    );
+  if (!isHiringAdmin(state.role)) {
+    return <AccessDenied message="The candidate workflow is managed by Admin / HR." />;
   }
 
   const job = state.hiring.jobs.find((j) => j.id === jobId) ?? (embeddedJobId ? undefined : state.hiring.jobs[0]);

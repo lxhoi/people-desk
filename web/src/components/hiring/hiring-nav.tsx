@@ -16,7 +16,8 @@ const TABS: { key: HiringTab; label: string; href: string }[] = [
 
 export function HiringNav({ active }: { active: HiringTab }) {
   const { data: state } = useAppState();
-  const tabs = TABS.filter((tab) => tab.key !== "workflows" || state.role === "admin");
+  if (state.role !== "admin") return null;
+  const tabs = TABS;
   return (
     <nav
       aria-label="Hiring sections"

@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAppMutation, useAppState } from "@/lib/queries";
-import { canManageHiring, formatCount, formatDateTime } from "@/lib/utils";
+import { isHiringAdmin } from "@/lib/permissions";
+import { formatCount, formatDateTime } from "@/lib/utils";
 
 /** Hiring-team inbox for candidate actions (interview confirmations, schedule requests, submitted assessments). */
 export function HrNotifications() {
@@ -14,7 +15,7 @@ export function HrNotifications() {
   const mutation = useAppMutation();
   const [open, setOpen] = useState(false);
 
-  if (!canManageHiring(state.role)) return null;
+  if (!isHiringAdmin(state.role)) return null;
   const notifications = state.hiring.notifications ?? [];
   const unread = notifications.filter((item) => !item.read).length;
 

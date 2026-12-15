@@ -31,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { canSeeMoney } from "@/lib/permissions";
 import { useAppMutation, useAppState, useIsHydrated } from "@/lib/queries";
 import { projectSchema, taskSchema } from "@/lib/schemas";
 import { PEOPLE } from "@/lib/seed";
@@ -232,6 +233,7 @@ function ProjectsContent() {
   };
 
   const canManageProjects = state.role === "admin" || state.role === "manager";
+  const showMoney = canSeeMoney(state.role);
   const canEditTask = (task: Task) => canManageProjects || task.owner === CURRENT_USER;
 
   const openProjectModal = (project?: Project) => {
@@ -472,10 +474,10 @@ function ProjectsContent() {
 
   const exportProjects = (projects: typeof filteredProjects) => {
     const lines = [
-      ["Project", "Department", "Lead", "Tracked hours", "Invoice amount", "Health", "Members"],
+      ["Project", "Department", "Lead", "Tracked hours", ...(showMoney ? ["Invoice amount"] : []), "Health", "Members"],
       ...projects.map((project) => {
         const metrics = projectMetrics.get(project.id)!;
-        return [project.name, project.department, project.lead, (metrics.tracked / 3600).toFixed(2), `${metrics.currency} ${metrics.amount.toFixed(2)}`, project.health, project.members.length];
+        return [project.name, project.department, project.lead, (metrics.tracked / 3600).toFixed(2), ...(showMoney ? [`${metrics.currency} ${metrics.amount.toFixed(2)}`] : []), project.health, project.members.length];
       }),
     ];
     const csv = lines.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\n");
@@ -532,7 +534,7 @@ function ProjectsContent() {
             <div className="flex flex-wrap items-center gap-2 border-b border-line bg-background p-3">
               <MultiSelectFilter label="departments" options={[...new Set(activeProjects.map((project) => project.department))].sort()} value={departmentFilter} onChange={setDepartmentFilter} className="w-44" />
               <MultiSelectFilter label="health" options={["On track", "At risk", "Needs review"]} value={healthFilter} onChange={setHealthFilter} className="w-36" />
-              <MultiSelectFilter label="billing" options={["Invoiced", "Not invoiced"]} value={billingFilter} onChange={setBillingFilter} className="w-36" />
+              {showMoney ? <MultiSelectFilter label="billing" options={["Invoiced", "Not invoiced"]} value={billingFilter} onChange={setBillingFilter} className="w-36" /> : null}
               <MultiSelectFilter label="clients" options={[...clientOptions, ...(activeProjects.some((project) => !(projectMetrics.get(project.id)?.invoices.length)) ? ["No billed client"] : [])]} value={clientFilter} onChange={setClientFilter} className="w-40" />
               <MultiSelectFilter label="managers" options={managerOptions} value={managerFilter} onChange={setManagerFilter} className="w-40" />
               <Button size="sm" onClick={() => {
@@ -555,7 +557,7 @@ function ProjectsContent() {
                 <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("name")}>Project <span aria-hidden="true">↕</span></button></TableHead>
                 <TableHead>Department / lead</TableHead>
                 <TableHead className="text-right"><button className="inline-flex items-center gap-1" onClick={() => toggleSort("tracked")}>Tracked <span aria-hidden="true">↕</span></button></TableHead>
-                <TableHead className="text-right"><button className="inline-flex items-center gap-1" onClick={() => toggleSort("amount")}>Invoiced <span aria-hidden="true">↕</span></button></TableHead>
+                <TableHead hidden={!showMoney} className="text-right"><button className="inline-flex items-center gap-1" onClick={() => toggleSort("amount")}>Invoiced <span aria-hidden="true">↕</span></button></TableHead>
                 <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("progress")}>Hours vs. estimate <span aria-hidden="true">↕</span></button></TableHead>
                 <TableHead>Team</TableHead>
                 <TableActionsHead />
@@ -579,7 +581,7 @@ function ProjectsContent() {
                     </TableCell>
                     <TableCell><span className="block">{project.department}</span><span className="text-xs text-[#625878]">Lead: {project.lead}</span></TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">{formatDecimalHours(metrics.tracked)}</TableCell>
-                    <TableCell className="text-right tabular-nums whitespace-nowrap"><span className={metrics.invoices.some((invoice) => invoice.status === "Overdue") ? "font-semibold text-[#b42318]" : ""}>{metrics.amount ? new Intl.NumberFormat("en-US", { style: "currency", currency: metrics.currency, maximumFractionDigits: 0 }).format(metrics.amount) : "—"}</span>{metrics.invoices.length ? <span className="block text-xs text-[#625878]">{metrics.invoices.length} invoice{metrics.invoices.length === 1 ? "" : "s"}</span> : null}</TableCell>
+                    <TableCell hidden={!showMoney} className="text-right tabular-nums whitespace-nowrap"><span className={metrics.invoices.some((invoice) => invoice.status === "Overdue") ? "font-semibold text-[#b42318]" : ""}>{metrics.amount ? new Intl.NumberFormat("en-US", { style: "currency", currency: metrics.currency, maximumFractionDigits: 0 }).format(metrics.amount) : "—"}</span>{metrics.invoices.length ? <span className="block text-xs text-[#625878]">{metrics.invoices.length} invoice{metrics.invoices.length === 1 ? "" : "s"}</span> : null}</TableCell>
                     <TableCell className="min-w-36">
                       {metrics.progress === null ? <span className="text-[#8a8299]">No estimates</span> : <><span>{metrics.progress}%</span><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted"><div className={`h-full rounded-full ${metrics.progress > 100 ? "bg-[#b4233b]" : "bg-muted/45"}`} style={{ width: `${progressWidth}%` }} /></div><span className="text-xs text-[#8a8299]">{formatDecimalHours(metrics.tracked)} / {metrics.estimates}h estimated</span></>}
                     </TableCell>
@@ -1045,7 +1047,7 @@ function ProjectsContent() {
                           {totalEstimates > 0 ? `${progressPct}%` : "—"}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
+                      <div hidden={!showMoney} className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
                         <p className="text-xs font-medium text-[#625878]">Invoiced</p>
                         <p className="mt-1 text-2xl font-bold text-[#29213d]">
                           {invoicedAmount

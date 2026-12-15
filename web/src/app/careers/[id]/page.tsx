@@ -41,7 +41,7 @@ export default async function CareerDetailPage({
             ← All open roles
           </Link>
           <Link
-            href="/hiring"
+            href="/"
             className="rounded-lg border border-[#dfd8f7] px-3 py-1.5 text-sm font-semibold text-[#29213d] hover:bg-[#f4f0ff]"
           >
             Back to Workspace

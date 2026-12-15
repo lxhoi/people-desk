@@ -366,6 +366,8 @@ export function AcceptNextStageDialog({
     },
   });
   const resetInterviewForm = interviewForm.reset;
+  const defaultInterviewer =
+    liveCandidate?.interviews[liveCandidate.stage]?.interviewer ?? job?.hiringTeam?.[0] ?? "Hiring Manager";
 
   useEffect(() => {
     if (!open) return;
@@ -379,11 +381,11 @@ export function AcceptNextStageDialog({
       ).padStart(2, "0")}`;
     resetReviewForm({ rating: "meets", notes: "" });
     resetInterviewForm({
-      interviewer: "Hiring Manager",
+      interviewer: defaultInterviewer,
       first: formatInputDate(tomorrow),
       second: formatInputDate(dayAfter),
     });
-  }, [open, liveCandidate?.id, liveCandidate?.stage, resetInterviewForm, resetReviewForm]);
+  }, [open, liveCandidate?.id, liveCandidate?.stage, defaultInterviewer, resetInterviewForm, resetReviewForm]);
 
   if (!liveCandidate) return null;
 
@@ -807,7 +809,10 @@ export function AcceptNextStageDialog({
                   label="Interviewer"
                   error={interviewForm.formState.errors.interviewer?.message}
                 >
-                  <Input {...interviewForm.register("interviewer")} />
+                  <Input list="interviewer-options" {...interviewForm.register("interviewer")} />
+                  <datalist id="interviewer-options">
+                    {(job?.hiringTeam ?? []).map((person) => <option key={person} value={person} />)}
+                  </datalist>
                 </Field>
                 <Field label="First time option" error={interviewForm.formState.errors.first?.message}>
                   <Input type="datetime-local" {...interviewForm.register("first")} />

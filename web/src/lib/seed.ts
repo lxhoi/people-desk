@@ -471,7 +471,7 @@ export function createInitialState(): AppState {
             ? {
                 [stage]: {
                   stage,
-                  interviewer: "Mai Tú",
+                  interviewer: idx % 4 === 0 ? "Hà Linh" : "Mai Tú",
                   status: idx % 2 ? "Confirmed" : "Invited",
                   slots: [isoDaysAgo(-3), isoDaysAgo(-2)],
                   selected: idx % 2 ? isoDaysAgo(-2) : "",

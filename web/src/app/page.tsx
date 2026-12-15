@@ -7,24 +7,45 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAppState } from "@/lib/queries";
 import { OUTCOME_LABELS } from "@/lib/seed";
+import { CURRENT_USER_ID, isInterviewer, isProjectInScope } from "@/lib/permissions";
 import { formatDecimalHours } from "@/lib/utils";
 
 export default function OverviewPage() {
   const { data: state } = useAppState();
-  const activeProjects = state.projects.filter((p) => !p.deleted);
-  const openTasks = state.tasks.filter((t) => !t.deleted && t.status === "open");
+  const role = state.role;
+  const activeProjects = state.projects.filter((p) => !p.deleted && isProjectInScope(role, p));
+  const projectIds = new Set(activeProjects.map((p) => p.id));
+  const openTasks = state.tasks.filter(
+    (t) => !t.deleted && t.status === "open" && projectIds.has(t.project) && (role !== "employee" || t.owner === CURRENT_USER_ID)
+  );
   const publishedJobs = state.hiring.jobs.filter((j) => j.status === "published");
-  const totalLoggedSeconds = state.entries.reduce((sum, e) => sum + e.seconds, 0);
+  const loggedEntries = state.entries.filter((e) =>
+    role === "employee" ? e.person === CURRENT_USER_ID : role === "manager" ? projectIds.has(e.project) : true
+  );
+  const totalLoggedSeconds = loggedEntries.reduce((sum, e) => sum + e.seconds, 0);
+  const myInterviews = state.hiring.applications.filter(
+    (candidate) => candidate.outcome === "active" && isInterviewer(candidate.interviews[candidate.stage]?.interviewer)
+  );
 
   const metrics = [
-    { label: "Published jobs", value: publishedJobs.length, href: "/hiring" },
-    { label: "Active candidates", value: state.hiring.applications.filter((candidate) => candidate.outcome === "active").length, href: "/hiring/pipeline" },
-    { label: "Open tasks", value: openTasks.length, href: "/projects", detail: `${activeProjects.length} active projects` },
-    { label: "Logged hours", value: formatDecimalHours(totalLoggedSeconds), href: "/reports", detail: "All time" },
+    ...(role === "admin"
+      ? [
+          { label: "Published jobs", value: publishedJobs.length, href: "/hiring" },
+          { label: "Active candidates", value: state.hiring.applications.filter((candidate) => candidate.outcome === "active").length, href: "/hiring/pipeline" },
+        ]
+      : role === "manager"
+        ? [{ label: "My interviews", value: myInterviews.length, href: "/hiring" }]
+        : []),
+    { label: role === "employee" ? "My open tasks" : "Open tasks", value: openTasks.length, href: "/projects", detail: `${activeProjects.length} ${role === "admin" ? "active" : "assigned"} projects` },
+    { label: role === "employee" ? "My logged hours" : role === "manager" ? "Team logged hours" : "Logged hours", value: formatDecimalHours(totalLoggedSeconds), href: "/reports", detail: "All time" },
   ];
-  const recentCandidates = [...state.hiring.applications]
-    .sort((left, right) => right.created.localeCompare(left.created))
-    .slice(0, 5);
+  const recentCandidates = role === "admin"
+    ? [...state.hiring.applications].sort((left, right) => right.created.localeCompare(left.created)).slice(0, 5)
+    : role === "manager" ? myInterviews.slice(0, 5) : [];
+  const candidateHref = (item: (typeof recentCandidates)[number]) =>
+    role === "admin"
+      ? { pathname: "/hiring/pipeline", query: { job: item.job, candidate: item.id } }
+      : { pathname: "/hiring", query: { candidate: item.id } };
 
   return (
     <AppShell>
@@ -35,7 +56,7 @@ export default function OverviewPage() {
         </header>
 
         <Card>
-          <dl aria-label="Workspace metrics" className="grid gap-px overflow-hidden rounded-xl bg-line sm:grid-cols-2 lg:grid-cols-4">
+          <dl aria-label="Workspace metrics" className={`grid gap-px overflow-hidden rounded-xl bg-line sm:grid-cols-2 ${metrics.length === 4 ? "lg:grid-cols-4" : metrics.length === 3 ? "lg:grid-cols-3" : ""}`}>
             {metrics.map(({ label, value, href, detail }) => (
               <div key={label} className="bg-surface p-4">
                 <dt>
@@ -48,11 +69,12 @@ export default function OverviewPage() {
           </dl>
         </Card>
 
+        {role !== "employee" ? (
         <Card>
           <CardHeader>
-            <CardTitle>Recent candidates</CardTitle>
+            <CardTitle>{role === "admin" ? "Recent candidates" : "My interviews"}</CardTitle>
             <Button asChild variant="secondary" size="sm">
-              <Link href="/hiring/pipeline">All candidates</Link>
+              <Link href={role === "admin" ? "/hiring/pipeline" : "/hiring"}>{role === "admin" ? "All candidates" : "Open Hiring"}</Link>
             </Button>
           </CardHeader>
           <CardContent className="divide-y divide-line border-t border-line p-0">
@@ -65,7 +87,7 @@ export default function OverviewPage() {
                 >
                   <div>
                     <Link
-                      href={{ pathname: "/hiring/pipeline", query: { job: item.job, candidate: item.id } }}
+                      href={candidateHref(item)}
                       className="font-medium text-foreground hover:text-accent-hover hover:underline"
                     >
                       {item.name}
@@ -88,9 +110,10 @@ export default function OverviewPage() {
                 </div>
               );
             })}
-            {!recentCandidates.length && <p className="px-5 py-4 text-sm text-muted">No candidates yet.</p>}
+            {!recentCandidates.length && <p className="px-5 py-4 text-sm text-muted">{role === "admin" ? "No candidates yet." : "No interviews assigned to you."}</p>}
           </CardContent>
         </Card>
+        ) : null}
       </div>
     </AppShell>
   );

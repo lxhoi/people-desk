@@ -46,6 +46,7 @@ import {
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { PEOPLE } from "@/lib/seed";
 import type { Invoice } from "@/lib/types";
+import { canSeeMoney, isProjectInScope } from "@/lib/permissions";
 import { formatDateDMY, formatDecimalHours } from "@/lib/utils";
 
 type ReportPeriod = "week" | "semimonth" | "month" | "quarter" | "year" | "all" | "custom";
@@ -218,6 +219,10 @@ function ReportsContent() {
   const mutation = useAppMutation();
   const { notify } = useToast();
   const canManageProjects = state.role === "admin" || state.role === "manager";
+  const showMoney = canSeeMoney(state.role);
+  const visibleSections = TOP_SECTIONS.filter(
+    (section) => showMoney || (section !== "Profitability" && section !== "Contractor" && section !== "Invoicing")
+  );
   const [isMounted, setIsMounted] = useState(false);
   const initialFrom = searchParams.get("from");
   const initialTo = searchParams.get("to");
@@ -330,11 +335,15 @@ function ReportsContent() {
   const accessibleProjects = useMemo(
     () =>
       state.projects.filter(
-        (p) => !p.deleted && (state.role !== "employee" || p.members.includes("linh"))
+        (p) => !p.deleted && isProjectInScope(state.role, p)
       ),
     [state.projects, state.role]
   );
 
+  const accessibleProjectIds = useMemo(
+    () => new Set(accessibleProjects.map((p) => p.id)),
+    [accessibleProjects]
+  );
   const projectMap = useMemo(
     () => new Map(state.projects.map((p) => [p.id, p])),
     [state.projects]
@@ -371,6 +380,7 @@ function ReportsContent() {
     () =>
       state.entries.filter((entry) => {
         if (effectiveScope === "personal" && entry.person !== "linh") return false;
+        if (!accessibleProjectIds.has(entry.project)) return false;
         if (projectFilter !== "all" && entry.project !== projectFilter) return false;
         if (fromDate && entry.day < fromDate) return false;
         if (toDate && entry.day > toDate) return false;
@@ -380,7 +390,7 @@ function ReportsContent() {
         }
         return true;
       }),
-    [state.entries, effectiveScope, projectFilter, fromDate, toDate, activeProjectsOnly, projectMap]
+    [state.entries, effectiveScope, projectFilter, fromDate, toDate, activeProjectsOnly, projectMap, accessibleProjectIds]
   );
 
   const summary = useMemo(() => {
@@ -998,7 +1008,7 @@ function ReportsContent() {
         aria-label="Report sections"
         className="flex flex-wrap items-center gap-6 border-b border-line"
       >
-        {TOP_SECTIONS.map((section) => {
+        {visibleSections.map((section) => {
           const active = topSection === section;
           return (
             <button
@@ -1233,14 +1243,14 @@ function ReportsContent() {
                   </div>
                 </div>
 
-                <div>
+                <div hidden={!showMoney}>
                   <p className="text-xs font-medium text-[#625878]">Billable amount</p>
                   <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#29213d] tabular-nums">
                     {formatUSD(summary.billableAmount)}
                   </p>
                 </div>
 
-                <div>
+                <div hidden={!showMoney}>
                   <p className="text-xs font-medium text-[#625878]">Uninvoiced amount</p>
                   <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#29213d] tabular-nums">
                     {formatUSD(summary.uninvoicedAmount)}
@@ -1382,8 +1392,8 @@ function ReportsContent() {
                         </button>
                       </th>
                       <th className="px-4 py-3 text-right font-medium">Billable hours</th>
-                      <th className="px-4 py-3 text-right font-medium">Rate</th>
-                      <th className="py-3 pl-4 text-right font-medium">Billable amount</th>
+                      <th hidden={!showMoney} className="px-4 py-3 text-right font-medium">Rate</th>
+                      <th hidden={!showMoney} className="py-3 pl-4 text-right font-medium">Billable amount</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -1447,12 +1457,12 @@ function ReportsContent() {
                                   ({row.billablePct}%)
                                 </span>
                               </td>
-                              <td className="px-4 py-3.5 text-right tabular-nums text-[#625878]">
+                              <td hidden={!showMoney} className="px-4 py-3.5 text-right tabular-nums text-[#625878]">
                                 {selectedProject.billable === false
                                   ? "—"
                                   : formatUSD(selectedProjectRate)}
                               </td>
-                              <td className="py-3.5 pl-4 text-right font-medium tabular-nums text-[#29213d]">
+                              <td hidden={!showMoney} className="py-3.5 pl-4 text-right font-medium tabular-nums text-[#29213d]">
                                 {formatUSD(row.billableAmount)}
                               </td>
                             </tr>
@@ -1507,12 +1517,12 @@ function ReportsContent() {
                                             ({subTask.billablePct}%)
                                           </span>
                                         </td>
-                                        <td className="px-4 py-2.5 text-right text-xs tabular-nums text-[#625878]">
+                                        <td hidden={!showMoney} className="px-4 py-2.5 text-right text-xs tabular-nums text-[#625878]">
                                           {selectedProject.billable === false
                                             ? "—"
                                             : formatUSD(selectedProjectRate)}
                                         </td>
-                                        <td className="py-2.5 pl-4 text-right text-xs font-medium tabular-nums text-[#29213d]">
+                                        <td hidden={!showMoney} className="py-2.5 pl-4 text-right text-xs font-medium tabular-nums text-[#29213d]">
                                           {formatUSD(subTask.billableAmount)}
                                         </td>
                                       </tr>
@@ -1570,8 +1580,8 @@ function ReportsContent() {
                         <td className="px-4 py-3.5 text-right tabular-nums">
                           {formatHoursPlain(summary.billableSeconds)}
                         </td>
-                        <td className="px-4 py-3.5" />
-                        <td className="py-3.5 pl-4 text-right tabular-nums">
+                        <td hidden={!showMoney} className="px-4 py-3.5" />
+                        <td hidden={!showMoney} className="py-3.5 pl-4 text-right tabular-nums">
                           {formatUSD(summary.billableAmount)}
                         </td>
                       </tr>
@@ -1643,14 +1653,14 @@ function ReportsContent() {
                   </div>
                 </div>
 
-                <div>
+                <div hidden={!showMoney}>
                   <p className="text-xs font-medium text-[#625878]">Billable amount</p>
                   <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#29213d] tabular-nums">
                     {formatUSD(summary.billableAmount)}
                   </p>
                 </div>
 
-                <div>
+                <div hidden={!showMoney}>
                   <p className="text-xs font-medium text-[#625878]">Uninvoiced amount</p>
                   <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#29213d] tabular-nums">
                     {formatUSD(summary.uninvoicedAmount)}
@@ -1786,7 +1796,7 @@ function ReportsContent() {
                       <th className="px-4 py-3 font-medium">{secondaryColumnLabel}</th>
                       <th className="px-4 py-3 text-right font-medium">Hours</th>
                       <th className="px-4 py-3 text-right font-medium">Billable hours</th>
-                      <th className="py-3 pl-4 text-right font-medium">Billable amount</th>
+                      <th hidden={!showMoney} className="py-3 pl-4 text-right font-medium">Billable amount</th>
                       {reportTab === "Projects" || reportTab === "Tasks" ? <TableActionsHead /> : null}
                     </tr>
                   </thead>
@@ -1891,7 +1901,7 @@ function ReportsContent() {
                                 ({item.billablePct}%)
                               </span>
                             </td>
-                            <td className="py-3.5 pl-4 text-right font-medium tabular-nums text-[#29213d]">
+                            <td hidden={!showMoney} className="py-3.5 pl-4 text-right font-medium tabular-nums text-[#29213d]">
                               {formatUSD(item.billableAmount)}
                             </td>
                             {reportTab === "Projects" || reportTab === "Tasks" ? (
@@ -1923,14 +1933,14 @@ function ReportsContent() {
                       <tr className="border-t border-line text-sm font-bold text-[#29213d]">
                         {reportTab === "Tasks" && <td />}
                         <th scope="row" className="py-3.5 pr-4">Total</th>
-                        <td className="px-4 py-3.5" />
+                        <td hidden={!showMoney} className="px-4 py-3.5" />
                         <td className="px-4 py-3.5 text-right tabular-nums">
                           {formatHoursPlain(summary.totalSeconds)}
                         </td>
                         <td className="px-4 py-3.5 text-right tabular-nums">
                           {formatHoursPlain(summary.billableSeconds)}
                         </td>
-                        <td className="py-3.5 pl-4 text-right tabular-nums">
+                        <td hidden={!showMoney} className="py-3.5 pl-4 text-right tabular-nums">
                           {formatUSD(summary.billableAmount)}
                         </td>
                         {(reportTab === "Projects" || reportTab === "Tasks") && <td />}
@@ -1956,7 +1966,7 @@ function ReportsContent() {
                 <TableHead>Client</TableHead>
                 <TableHead>Health</TableHead>
                 <TableHead className="text-right">Logged hours</TableHead>
-                <TableHead className="text-right">Billable amount</TableHead>
+                <TableHead hidden={!showMoney} className="text-right">Billable amount</TableHead>
                 <TableHead className="text-right">Invoiced</TableHead>
               </TableRow>
             </TableHeader>
@@ -2032,7 +2042,7 @@ function ReportsContent() {
                 <TableHead>Person</TableHead>
                 <TableHead className="text-right">Entries</TableHead>
                 <TableHead className="text-right">Hours</TableHead>
-                <TableHead className="text-right">Billable amount</TableHead>
+                <TableHead hidden={!showMoney} className="text-right">Billable amount</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -2080,7 +2090,7 @@ function ReportsContent() {
                 <TableHead>Client</TableHead>
                 <TableHead>Project</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead hidden={!showMoney} className="text-right">Amount</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

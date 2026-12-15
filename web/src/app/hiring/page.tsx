@@ -45,7 +45,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
-import { canManageHiring, formatCount } from "@/lib/utils";
+import { formatCount } from "@/lib/utils";
+import { isHiringAdmin } from "@/lib/permissions";
+import { AccessDenied } from "@/components/access-denied";
+import { InterviewerHiring } from "@/components/hiring/interviewer-view";
 import { DEFAULT_PIPELINE_ID, EMAIL_TYPE_LABELS, JOB_STATUS_LABELS } from "@/lib/seed";
 import type { Assessment, EmailTemplateKey, Job, JobLifecycleStatus, Workflow } from "@/lib/types";
 
@@ -89,19 +92,9 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const [tplSubject, setTplSubject] = useState("");
   const [tplBody, setTplBody] = useState("");
 
-  if (!canManageHiring(state.role) || (activeTab === "workflows" && state.role !== "admin")) {
-    return (
-      <Card>
-        <CardContent className="p-8 text-center">
-          <h1 className="text-xl font-bold text-[#29213d]">Access restricted</h1>
-          <p className="mt-2 text-sm text-[#625878]">
-            {activeTab === "workflows" && canManageHiring(state.role)
-              ? "Recruitment workflow settings are available to the Admin / HR role only."
-              : "Hiring requires the Admin / HR or Manager demo role."}
-          </p>
-        </CardContent>
-      </Card>
-    );
+  if (state.role === "manager" && activeTab === "jobs") return <InterviewerHiring />;
+  if (!isHiringAdmin(state.role)) {
+    return <AccessDenied message={state.role === "manager" ? "Workflow Settings, Assessments and Email Templates are managed by Admin / HR." : "Hiring is available to Managers and Admin / HR."} />;
   }
 
   const handleToggleJobStatus = async (job: Job) => {

@@ -33,7 +33,10 @@ import { useAppMutation, useAppState } from "@/lib/queries";
 import { buildJdText, JOB_STATUS_LABELS, OUTCOME_LABELS } from "@/lib/seed";
 import type { Assessment, CandidateApplication, JobLifecycleStatus } from "@/lib/types";
 import { fitLabel, scoreCandidateFit } from "@/lib/top-fits";
-import { canManageHiring, formatCount, initials } from "@/lib/utils";
+import { formatCount, initials } from "@/lib/utils";
+import { canAccess, isHiringAdmin } from "@/lib/permissions";
+import { AccessDenied } from "@/components/access-denied";
+import { InterviewerJobDetail } from "@/components/hiring/interviewer-view";
 
 const CANDIDATE_PREVIEW_LIMIT = 3;
 
@@ -66,17 +69,13 @@ export default function JobDetailPage() {
   const [editingAssessment, setEditingAssessment] = useState<Assessment | null>(null);
   const [previewAssessment, setPreviewAssessment] = useState<Assessment | null>(null);
 
-  if (!canManageHiring(state.role)) {
+  if (!canAccess(state.role, "hiring")) {
+    return <AppShell><AccessDenied message="Hiring is available to Managers and Admin / HR." /></AppShell>;
+  }
+  if (!isHiringAdmin(state.role)) {
     return (
       <AppShell>
-        <Card>
-          <CardContent className="p-8 text-center">
-            <h1 className="text-xl font-bold">Access restricted</h1>
-            <p className="mt-2 text-sm text-[#625878]">
-              Hiring requires the Admin / HR or Manager demo role.
-            </p>
-          </CardContent>
-        </Card>
+        {job ? <InterviewerJobDetail job={job} /> : <AccessDenied message="This job is not available." />}
       </AppShell>
     );
   }

@@ -32,31 +32,32 @@ import {
 import { Field, Select } from "@/components/ui/input";
 import { useAppMutation, useAppState, useResetAppState } from "@/lib/queries";
 import type { Role } from "@/lib/types";
+import { canAccess, type AppArea } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 const NAV_GROUPS = [
   {
     label: "Workspace",
     items: [
-      { href: "/", label: "Overview", icon: LayoutDashboard },
-      { href: "/time", label: "Time tracking", icon: Clock },
-      { href: "/projects", label: "Projects", icon: FolderKanban },
-      { href: "/leave", label: "Leave", icon: CalendarDays },
+      { href: "/", label: "Overview", icon: LayoutDashboard, area: "overview" as AppArea },
+      { href: "/time", label: "Time tracking", icon: Clock, area: "time" as AppArea },
+      { href: "/projects", label: "Projects", icon: FolderKanban, area: "projects" as AppArea },
+      { href: "/leave", label: "Leave", icon: CalendarDays, area: "leave" as AppArea },
     ],
   },
   {
     label: "Insights",
     items: [
-      { href: "/reports", label: "Reports", icon: BarChart3 },
-      { href: "/invoices", label: "Invoices", icon: Receipt },
+      { href: "/reports", label: "Reports", icon: BarChart3, area: "reports" as AppArea },
+      { href: "/invoices", label: "Invoices", icon: Receipt, area: "invoices" as AppArea },
     ],
   },
   {
     label: "Recruiting",
     items: [
-      { href: "/hiring", label: "Hiring", icon: Briefcase },
-      { href: WORKFLOW_SETTINGS_HREF, label: "Workflow", icon: Workflow, adminOnly: true },
-      { href: "/careers", label: "Public careers", icon: Globe },
+      { href: "/hiring", label: "Hiring", icon: Briefcase, area: "hiring" as AppArea },
+      { href: WORKFLOW_SETTINGS_HREF, label: "Workflow", icon: Workflow, area: "hiringSetup" as AppArea },
+      { href: "/careers", label: "Public careers", icon: Globe, area: "careers" as AppArea },
     ],
   },
 ];
@@ -72,11 +73,13 @@ function WorkspaceNavigation({
 }) {
   return (
     <nav className="grid gap-5" aria-label="Main navigation">
-      {NAV_GROUPS.map((group) => (
+      {NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => canAccess(role, item.area)) }))
+        .filter((group) => group.items.length > 0)
+        .map((group) => (
         <div key={group.label}>
           <p className="mb-1 px-3 text-xs font-medium text-muted">{group.label}</p>
           <div className="grid gap-0.5">
-            {group.items.filter((item) => !("adminOnly" in item) || role === "admin").map(({ href, label, icon: Icon }) => {
+            {group.items.map(({ href, label, icon: Icon }) => {
               const active = activeHref === href || (href !== "/" && activeHref.startsWith(`${href}/`));
 
               return (
