@@ -134,6 +134,18 @@ function mergeEntryDuration(
   }
 }
 
+function formatLongDay(isoDay: string): string {
+  const [y, m, d] = isoDay.split("-").map(Number);
+  if (!y || !m || !d) return isoDay;
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).replace(/^(\w+) /, "$1, ");
+}
+
+function formatDayMonth(isoDay: string): string {
+  const [y, m, d] = isoDay.split("-").map(Number);
+  if (!y || !m || !d) return isoDay;
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
 function formatElapsedHM(seconds: number): string {
   const totalMinutes = Math.max(0, Math.floor(seconds / 60));
   const hours = Math.floor(totalMinutes / 60);
@@ -1246,6 +1258,7 @@ function TimeTrackingContent() {
               tasks={state.tasks}
               activeTimer={activeTimer}
               activeElapsedLabel={activeElapsedLabel}
+              lastSavedLabel={lastSavedLabel}
               onSelectDay={(day) => {
                 setSelectedDay(day);
                 if (period === "month") setPeriod("day");
@@ -1269,7 +1282,6 @@ function TimeTrackingContent() {
                 openManualFor("", "", day, startTime, endTime)
               }
             />
-            {lastSavedLabel && <p className="shrink-0 text-right text-xs text-muted">Last saved at {lastSavedLabel}</p>}
           </>
         )}
       </div>
@@ -1791,30 +1803,34 @@ function TimeTrackingContent() {
       </Dialog>
 
       <Dialog open={Boolean(pastTimerPrompt)} onOpenChange={(open) => !open && setPastTimerPrompt(null)}>
-        <DialogContent>
+        <DialogContent className="w-[min(520px,calc(100vw-28px))]">
           <DialogHeader>
-            <DialogTitle>This is not today’s timesheet</DialogTitle>
+            <DialogTitle>You’re not on today’s timesheet</DialogTitle>
             <DialogDescription>
-              The timer starts now and is recorded today. Choose whether to keep viewing this date or switch to today.
+              {pastTimerPrompt
+                ? `You’re viewing ${formatLongDay(pastTimerPrompt.day)}. Do you want to start the timer on this date or on today (${formatLongDay(today)})?`
+                : null}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex-col gap-2 sm:flex-col sm:items-stretch">
-            <Button type="button" variant="secondary" onClick={() => setPastTimerPrompt(null)}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={() => void startPastDateTimer(pastTimerPrompt, false)}
-            >
-              Yes, start this timer
-            </Button>
+          <DialogFooter className="justify-between">
             <Button
               type="button"
               variant="secondary"
               onClick={() => void startPastDateTimer(pastTimerPrompt, true)}
             >
-              Start timer on today’s date
+              Start on today
             </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="ghost" onClick={() => setPastTimerPrompt(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void startPastDateTimer(pastTimerPrompt, false)}
+              >
+                {pastTimerPrompt ? `Start on ${formatDayMonth(pastTimerPrompt.day)}` : "Start"}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

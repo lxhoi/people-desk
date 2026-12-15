@@ -5,14 +5,13 @@ import {
   BarChart3,
   Briefcase,
   CalendarDays,
-  ChevronDown,
   Clock,
   FolderKanban,
-  Globe,
   LayoutDashboard,
   Menu,
   Receipt,
   RotateCcw,
+  Search,
   Workflow,
 } from "lucide-react";
 import Link from "next/link";
@@ -57,7 +56,6 @@ const NAV_GROUPS = [
     items: [
       { href: "/hiring", label: "Hiring", icon: Briefcase, area: "hiring" as AppArea },
       { href: WORKFLOW_SETTINGS_HREF, label: "Workflow", icon: Workflow, area: "hiringSetup" as AppArea },
-      { href: "/careers", label: "Public careers", icon: Globe, area: "careers" as AppArea },
     ],
   },
 ];
@@ -177,27 +175,35 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <form role="search" className="relative hidden md:block" onSubmit={(event) => event.preventDefault()}>
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Search"
+                placeholder="Search people, projects…"
+                className="h-8 w-72 rounded-lg border border-line bg-surface pl-8 pr-3 text-sm text-foreground outline-none placeholder:text-muted focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              />
+            </form>
             <HrNotifications />
             <Popover.Root open={demoOpen} onOpenChange={setDemoOpen}>
               <Popover.Trigger asChild>
-                <Button
+                <button
                   type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="h-11 text-muted hover:bg-surface-muted hover:text-foreground sm:h-8"
+                  aria-label="Account menu"
+                  className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent sm:size-8"
                 >
-                  Demo <ChevronDown className="size-3.5" aria-hidden="true" />
-                </Button>
+                  <span className="grid size-8 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent-hover">HL</span>
+                </button>
               </Popover.Trigger>
               <Popover.Portal>
                 <Popover.Content
-                  aria-label="Demo options"
+                  aria-label="Account menu"
                   align="end"
                   sideOffset={8}
                   collisionPadding={12}
                   className="z-50 grid w-56 gap-3 rounded-xl border border-line bg-surface p-3 shadow-lg"
                 >
-                  <Field label="Demo role">
+                  <Field label="View as role">
                     <Select
                       value={state.role}
                       onChange={(event) => handleRoleChange(event.target.value as Role)}
@@ -217,18 +223,17 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
                     className="justify-start text-muted hover:bg-surface-muted hover:text-foreground"
                   >
                     <RotateCcw className="size-3.5" aria-hidden="true" />
-                    Reset demo data
+                    Reset sample data
                   </Button>
                 </Popover.Content>
               </Popover.Portal>
             </Popover.Root>
-            <span className="grid size-8 place-items-center rounded-full bg-surface-muted text-xs font-semibold text-foreground" aria-hidden="true">HL</span>
           </div>
         </header>
 
         <main className={cn(
           "mx-auto w-full flex-1 px-4 py-6 sm:px-6 xl:px-8",
-          pathname === "/hiring" ? "max-w-none" : isTimesheet ? "max-w-[1440px]" : "max-w-6xl",
+          "max-w-none",
           isTimesheet && "lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto",
         )}>
           {children}

@@ -15,8 +15,7 @@ export function HrNotifications() {
   const mutation = useAppMutation();
   const [open, setOpen] = useState(false);
 
-  if (!isHiringAdmin(state.role)) return null;
-  const notifications = state.hiring.notifications ?? [];
+  const notifications = isHiringAdmin(state.role) ? state.hiring.notifications ?? [] : [];
   const unread = notifications.filter((item) => !item.read).length;
 
   const markAllRead = () => {
@@ -33,7 +32,7 @@ export function HrNotifications() {
           type="button"
           size="icon"
           variant="ghost"
-          aria-label={unread ? `Hiring notifications, ${unread} unread` : "Hiring notifications"}
+          aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
           className="relative size-11 text-muted hover:bg-surface-muted hover:text-foreground sm:size-8"
         >
           <Bell className="size-4" aria-hidden="true" />
@@ -46,14 +45,14 @@ export function HrNotifications() {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
-          aria-label="Hiring notifications"
+          aria-label="Notifications"
           align="end"
           sideOffset={8}
           collisionPadding={12}
           className="z-50 w-80 rounded-xl border border-line bg-surface shadow-lg"
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <p className="text-sm font-semibold text-foreground">Hiring updates</p>
+            <p className="text-sm font-semibold text-foreground">Notifications</p>
             <button
               type="button"
               onClick={markAllRead}
@@ -92,7 +91,7 @@ export function HrNotifications() {
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-6 text-center text-sm text-muted">No updates from candidates yet.</p>
+            <p className="px-4 py-6 text-center text-sm text-muted">You’re all caught up.</p>
           )}
         </Popover.Content>
       </Popover.Portal>

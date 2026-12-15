@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus, Info, Play, Repeat2, Square, TriangleAlert } from "lucide-react";
+import { CalendarPlus, Copy, Info, Play, Repeat2, Square, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -283,6 +283,7 @@ type Props = {
   onCopyPreviousWeek(week: string): void;
   onMoveEntry(entry: TimeEntry, day: string, startTime: string, endTime: string): void;
   onAddCalendarTime(day: string, startTime: string, endTime: string): void;
+  lastSavedLabel?: string | null;
 };
 
 export function TimesheetView({
@@ -309,6 +310,7 @@ export function TimesheetView({
   onCopyPreviousWeek,
   onMoveEntry,
   onAddCalendarTime,
+  lastSavedLabel,
 }: Props) {
   const today = localDayKey();
   const week = weekStartKey(selectedDay);
@@ -614,15 +616,17 @@ export function TimesheetView({
                 </div>
               )}
             </div>
-            <div className="shrink-0 border-t border-line bg-background px-3 py-2 sm:px-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-background px-3 py-2 sm:px-4">
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
-                className="h-10 text-muted hover:bg-surface-muted hover:text-foreground sm:h-8"
+                className={cn("h-10 sm:h-8", SECONDARY_ACTION)}
                 onClick={() => onCopyPreviousDay(selectedDay, week)}
               >
+                <Copy className="size-3.5" aria-hidden="true" />
                 Copy tasks from previous day
               </Button>
+              {lastSavedLabel ? <p className="text-xs text-muted">Last saved at {lastSavedLabel}</p> : null}
             </div>
           </>
         ) : null}
@@ -747,15 +751,17 @@ export function TimesheetView({
                 </tfoot>
               </table>
             </div>
-            <div className="shrink-0 border-t border-line bg-background px-3 py-2 sm:px-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-background px-3 py-2 sm:px-4">
               <Button
                 size="sm"
-                variant="ghost"
-                className="h-10 text-muted hover:bg-surface-muted hover:text-foreground sm:h-8"
+                variant="secondary"
+                className={cn("h-10 sm:h-8", SECONDARY_ACTION)}
                 onClick={() => onCopyPreviousWeek(week)}
               >
+                <Copy className="size-3.5" aria-hidden="true" />
                 Copy tasks from last week
               </Button>
+              {lastSavedLabel ? <p className="text-xs text-muted">Last saved at {lastSavedLabel}</p> : null}
             </div>
           </>
         ) : null}
@@ -937,7 +943,10 @@ export function TimesheetView({
               <span className="font-medium text-muted">
                 {calendarView === "day" ? "Day total" : calendarView === "five-day" ? "5-day total" : "Week total"} <strong className="ml-1 font-semibold tabular-nums text-accent-hover">{duration(calendarTotal)}</strong>
               </span>
-              <span className="hidden text-xs text-muted sm:inline">Drag to log a time range or move an entry.</span>
+              <span className="flex flex-wrap items-center gap-4 text-xs text-muted">
+                <span className="hidden sm:inline">Drag to log a time range or move an entry.</span>
+                {lastSavedLabel ? <span>Last saved at {lastSavedLabel}</span> : null}
+              </span>
             </div>
           </>
         ) : null}
