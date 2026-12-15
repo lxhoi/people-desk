@@ -148,7 +148,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
                     : `${formatDateDMY(item.from)} – ${formatDateDMY(item.to)}`}
                 </TableCell>
                 <TableCell>{item.type}</TableCell>
-                <TableCell className="text-xs text-[#625878]">{item.notes}</TableCell>
+                <TableCell className="text-xs text-ds-text-secondary">{item.notes}</TableCell>
                 <TableCell>
                   <Badge
                     variant={

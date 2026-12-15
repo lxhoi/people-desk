@@ -1332,11 +1332,11 @@ function TimeTrackingContent() {
                   return (
                     <label
                       key={label}
-                      className="flex cursor-pointer items-center gap-2 text-sm text-[#29213d]"
+                      className="flex cursor-pointer items-center gap-2 text-sm text-ds-text"
                     >
                       <input
                         type="checkbox"
-                        className="h-4 w-4 accent-[#613ae5]"
+                        className="h-4 w-4 accent-ds-primary"
                         checked={checked}
                         onChange={(event) =>
                           setRecurringWeekdays((current) =>
@@ -1361,7 +1361,7 @@ function TimeTrackingContent() {
                 onChange={(event) => setRecurringUntil(event.target.value)}
               />
             </Field>
-            <p className="text-xs font-medium text-[#625878]">
+            <p className="text-xs font-medium text-ds-text-secondary">
               Calendar (.ics) Export: {monthEntriesForIcs.length} time entries for{" "}
               {selectedDay.slice(5, 7)}/{selectedDay.slice(0, 4)} available via Connect to Calendar.
             </p>
@@ -1387,10 +1387,10 @@ function TimeTrackingContent() {
               Calendar, Apple Calendar, or Outlook.
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-xl border border-[#e7e1f7] bg-[#f7f6fb] p-4 text-sm text-[#625878]">
+          <div className="rounded-xl border border-ds-border bg-ds-fill-alter p-4 text-sm text-ds-text-secondary">
             {monthEntriesForIcs.length} time entries for {selectedDay.slice(5, 7)}/
             {selectedDay.slice(0, 4)} will be exported as{" "}
-            <span className="font-mono font-semibold text-[#29213d]">
+            <span className="font-mono font-semibold text-ds-text">
               opendesk-time-{selectedDay.slice(0, 7)}.ics
             </span>
             . This local demo exports a file and does not sign in to or sync with an external
@@ -1465,8 +1465,8 @@ function TimeTrackingContent() {
               </Select>
             </Field>
             {watchedManualProject && !manualTasks.length && !previousTask && (
-              <p className="text-xs text-[#625878]">
-                Choose a different project or <Link className="font-semibold text-[#613ae5] underline" href="/projects">create a task in Projects &amp; tasks</Link>.
+              <p className="text-xs text-ds-text-secondary">
+                Choose a different project or <Link className="font-semibold text-ds-primary underline" href="/projects">create a task in Projects &amp; tasks</Link>.
               </p>
             )}
             <Field label="Description / Notes" error={manualForm.formState.errors.notes?.message}>
@@ -1525,12 +1525,12 @@ function TimeTrackingContent() {
                 />
               </Field>
               {manualForm.formState.errors.endTime?.message ? (
-                <p className="text-xs font-semibold text-[#b4233b] sm:col-span-2">
+                <p className="text-xs font-semibold text-ds-error-text sm:col-span-2">
                   {manualForm.formState.errors.endTime.message}
                 </p>
               ) : null}
             </div>
-            <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-[#29213d]">
+            <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-ds-text">
               <input
                 type="checkbox"
                 checked={watchedManualRecurrence !== "none"}
@@ -1544,13 +1544,13 @@ function TimeTrackingContent() {
                     manualForm.clearErrors("recurrenceUntil");
                   }
                 }}
-                className="h-4 w-4 accent-[#613ae5]"
+                className="h-4 w-4 accent-ds-primary"
               />
               Repeat this entry
             </label>
             {watchedManualRecurrence !== "none" ? (
-              <section className="grid gap-3 rounded-xl border border-[#eee8dc] bg-[#fcf9f5] p-3.5">
-                <div className="flex flex-wrap items-center gap-2 text-sm text-[#29213d]">
+              <section className="grid gap-3 rounded-xl border border-ds-border bg-ds-fill-alter p-3.5">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-ds-text">
                   <span>Every</span>
                   <Input
                     type="number"
@@ -1615,11 +1615,11 @@ function TimeTrackingContent() {
                           return (
                             <label
                               key={label}
-                              className="flex cursor-pointer items-center gap-2 text-sm text-[#29213d]"
+                              className="flex cursor-pointer items-center gap-2 text-sm text-ds-text"
                             >
                               <input
                                 type="checkbox"
-                                className="h-4 w-4 accent-[#613ae5]"
+                                className="h-4 w-4 accent-ds-primary"
                                 checked={checked}
                                 onChange={(event) =>
                                   setManualRecurrenceDays((current) =>
@@ -1655,20 +1655,20 @@ function TimeTrackingContent() {
                       }
                     />
                   </Field>
-                  <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm text-[#29213d]">
+                  <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm text-ds-text">
                     <input
                       type="checkbox"
                       checked={watchedSkipNonWorkingDays}
                       onChange={(event) =>
                         manualForm.setValue("skipNonWorkingDays", event.target.checked)
                       }
-                      className="h-4 w-4 accent-[#613ae5]"
+                      className="h-4 w-4 accent-ds-primary"
                     />
                     Skip non-working days
                   </label>
                 </div>
-                <div role="note" className="flex gap-2 rounded-lg border border-[#91caff] bg-[#e6f4ff] px-3 py-2 text-sm text-[#29213d]">
-                  <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-[#1677ff] text-white" />
+                <div role="note" className="flex gap-2 rounded-lg border border-ds-info-border bg-ds-info-bg px-3 py-2 text-sm text-ds-text">
+                  <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-ds-info text-white" />
                   <p>
                     Repeats every {watchedRecurrenceInterval} {watchedManualRecurrence === "daily" ? "day(s)" : "week(s)"}, starting {formatDateDMY(watchedManualDay || selectedDay)} — through {watchedRecurrenceUntil ? formatDateDMY(watchedRecurrenceUntil) : `${formatDateDMY(addLocalDays(watchedManualDay || selectedDay, DEFAULT_RECURRENCE_DAYS))} (4-week default)`}
                     {watchedSkipNonWorkingDays ? ", skipping non-working days" : ""}. Planned rows are created for matching days through the end date, or for 4 weeks if left blank.

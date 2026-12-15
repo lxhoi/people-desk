@@ -186,7 +186,7 @@ function InvoicesInner({
       {invoiceFeedback ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#b5e4c9] bg-[#e7f8ef] px-4 py-3 text-sm text-[#176b41]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ds-success-border bg-ds-success-bg px-4 py-3 text-sm text-ds-success-text-active"
         >
           <span className="font-semibold">{invoiceFeedback.message}</span>
           <div className="flex items-center gap-2">
@@ -224,7 +224,7 @@ function InvoicesInner({
                   >
                     {inv.number}
                   </button>
-                  <p className="text-xs text-[#625878]">{formatDateDMY(inv.date)}</p>
+                  <p className="text-xs text-ds-text-secondary">{formatDateDMY(inv.date)}</p>
                 </TableCell>
                 <TableCell>{inv.recipient}</TableCell>
                 <TableCell className="text-right tabular-nums whitespace-nowrap">{formatDecimalHours(inv.seconds)}</TableCell>
@@ -300,12 +300,12 @@ function InvoicesInner({
                 />
               </Field>
             </div>
-            <div className="rounded-xl border border-[#efeafd] bg-[#faf8fe] p-3.5 text-sm">
+            <div className="rounded-xl border border-ds-border-secondary bg-ds-fill-alter p-3.5 text-sm">
               <p>
                 Matched entries: <strong>{matchingEntries.length}</strong> · Hours:{" "}
                 <strong className="font-mono">{formatDecimalHours(previewSeconds)}</strong>
               </p>
-              <p className="mt-1 font-bold text-[#4c2cc7]">
+              <p className="mt-1 font-bold text-ds-primary-text-active">
                 Estimated total: ${previewAmount.toLocaleString()} USD
               </p>
             </div>
@@ -331,28 +331,28 @@ function InvoicesInner({
                   {formatDateDMY(viewingInvoice.date)}
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 rounded-xl border border-[#efeafd] bg-[#faf8fe] p-4 text-sm">
+              <div className="grid gap-4 rounded-xl border border-ds-border-secondary bg-ds-fill-alter p-4 text-sm">
                 <div className="flex flex-wrap justify-between gap-2">
                   <div>
-                    <p className="text-xs font-bold uppercase text-[#625878]">Service</p>
-                    <p className="font-semibold text-[#29213d]">{viewingInvoice.service}</p>
-                    <p className="mt-1 text-xs text-[#625878]">
+                    <p className="text-xs font-bold uppercase text-ds-text-secondary">Service</p>
+                    <p className="font-semibold text-ds-text">{viewingInvoice.service}</p>
+                    <p className="mt-1 text-xs text-ds-text-secondary">
                       Hours: {formatDecimalHours(viewingInvoice.seconds)} · Rate: $
                       {viewingInvoice.rate}/hr · Status: {viewingInvoice.status}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-bold uppercase text-[#625878]">Total amount due</p>
-                    <p className="text-xl font-bold text-[#4c2cc7]">
+                    <p className="text-xs font-bold uppercase text-ds-text-secondary">Total amount due</p>
+                    <p className="text-xl font-bold text-ds-primary-text-active">
                       {formatInvoiceAmount(viewingInvoice)}
                     </p>
                   </div>
                 </div>
               </div>
-              <div className="grid gap-1.5 rounded-xl border border-[#e7e1f7] bg-white p-4">
-                <p className="text-xs font-bold uppercase text-[#625878]">WORK DETAILS</p>
+              <div className="grid gap-1.5 rounded-xl border border-ds-border bg-white p-4">
+                <p className="text-xs font-bold uppercase text-ds-text-secondary">WORK DETAILS</p>
                 {getWorkDetailLines(viewingInvoice).map((line) => (
-                  <p key={line} className="font-mono text-xs text-[#29213d]">
+                  <p key={line} className="font-mono text-xs text-ds-text">
                     {line}
                   </p>
                 ))}

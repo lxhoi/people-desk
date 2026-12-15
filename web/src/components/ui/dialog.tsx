@@ -14,11 +14,11 @@ export const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { hideClose?: boolean }
 >(({ className, children, hideClose, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#20163e]/45 backdrop-blur-[1px]" />
+    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ds-bg-spotlight/45 backdrop-blur-[1px]" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 grid max-h-[90vh] w-[min(640px,calc(100vw-28px))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-[#e7e1f7] bg-white p-6 shadow-2xl focus:outline-none",
+        "fixed left-1/2 top-1/2 z-50 grid max-h-[90vh] w-[min(640px,calc(100vw-28px))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-ds-border bg-white p-6 shadow-2xl focus:outline-none",
         className
       )}
       {...props}
@@ -26,7 +26,7 @@ export const DialogContent = React.forwardRef<
       {children}
       {hideClose ? null : <DialogPrimitive.Close
         aria-label="Close dialog"
-        className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#e7e1f7] text-[#625878] hover:bg-[#f4f0ff] hover:text-[#29213d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]"
+        className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ds-border text-ds-text-secondary hover:bg-ds-primary-bg hover:text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
       >
         <X className="h-4 w-4" />
       </DialogPrimitive.Close>}
@@ -43,7 +43,7 @@ export const DialogTitle = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn("text-lg font-bold text-[#29213d]", className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn("text-lg font-bold text-ds-text", className)} {...props} />
 ));
 DialogTitle.displayName = "DialogTitle";
 
@@ -51,7 +51,7 @@ export const DialogDescription = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description ref={ref} className={cn("text-sm text-[#625878]", className)} {...props} />
+  <DialogPrimitive.Description ref={ref} className={cn("text-sm text-ds-text-secondary", className)} {...props} />
 ));
 DialogDescription.displayName = "DialogDescription";
 
@@ -79,11 +79,11 @@ export function ConfirmDialogContent({
   return (
     <DialogContent hideClose className={cn("w-[min(416px,calc(100vw-28px))] gap-6 rounded-lg px-8 pb-6 pt-8", className)}>
       <div className="flex gap-4">
-        <AlertCircle aria-hidden="true" className="mt-0.5 size-[22px] shrink-0 fill-[#faad14] text-white" />
+        <AlertCircle aria-hidden="true" className="mt-0.5 size-[22px] shrink-0 fill-ds-warning text-white" />
         <div className="grid min-w-0 gap-2">
-          <DialogPrimitive.Title className="text-base font-semibold text-[#29213d]">{title}</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="text-base font-semibold text-ds-text">{title}</DialogPrimitive.Title>
           {description ? (
-            <DialogPrimitive.Description className="text-sm text-[#29213d]">{description}</DialogPrimitive.Description>
+            <DialogPrimitive.Description className="text-sm text-ds-text">{description}</DialogPrimitive.Description>
           ) : null}
         </div>
       </div>

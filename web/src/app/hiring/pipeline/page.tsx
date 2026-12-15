@@ -5,7 +5,7 @@ import { CandidateWorkflow } from "@/components/hiring/candidate-workflow";
 export default function PipelinePage() {
   return (
     <AppShell>
-      <Suspense fallback={<div className="p-6 text-sm text-[#625878]">Loading workflow...</div>}>
+      <Suspense fallback={<div className="p-6 text-sm text-ds-text-secondary">Loading workflow...</div>}>
         <CandidateWorkflow />
       </Suspense>
     </AppShell>

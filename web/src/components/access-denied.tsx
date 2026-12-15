@@ -7,8 +7,8 @@ export function AccessDenied({ message = "Your role does not have access to this
   return (
     <Card>
       <CardContent className="p-8 text-center">
-        <h1 className="text-xl font-bold text-[#29213d]">Not available for your role</h1>
-        <p className="mt-2 text-sm text-[#625878]">{message}</p>
+        <h1 className="text-xl font-bold text-ds-text">Not available for your role</h1>
+        <p className="mt-2 text-sm text-ds-text-secondary">{message}</p>
         <Button asChild className="mt-4" variant="secondary">
           <Link href="/">Go to Overview</Link>
         </Button>

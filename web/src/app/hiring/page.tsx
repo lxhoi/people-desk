@@ -210,7 +210,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
             {headingByTab[activeTab].title}
           </h1>
           {headingByTab[activeTab].subtitle ? (
-            <p className="mt-1.5 text-sm text-[#625878]">{headingByTab[activeTab].subtitle}</p>
+            <p className="mt-1.5 text-sm text-ds-text-secondary">{headingByTab[activeTab].subtitle}</p>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -253,16 +253,16 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
         <div className="grid gap-4">
           <SavedFilterBar scope="jobs" fields={JOB_FILTER_FIELDS} clauses={jobFilters} onClausesChange={setJobFilters} onUndoClear={setJobFilters} canSeeShared={state.role === "admin"} onViewChange={setActiveSavedFilter} compact />
       <section>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e5eb] py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ds-border py-3">
             <label className="relative block w-full max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777782]" />
-              <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-10 rounded-xl border-[#dfe1e7] pl-10" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ds-text-secondary" />
+              <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-10 rounded-xl border-ds-border pl-10" />
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-[#45444d]">
+              <label className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-ds-text">
                 <input
                   type="checkbox"
-                  className="size-4 accent-[#613ae5]"
+                  className="size-4 accent-ds-primary"
                   checked={filteredJobs.length > 0 && filteredJobs.every((job) => selectedJobIds.has(job.id))}
                   onChange={(event) => setSelectedJobIds(event.target.checked ? new Set(filteredJobs.map((job) => job.id)) : new Set())}
                 />
@@ -308,7 +308,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                             <input
                               type="checkbox"
                               aria-label={`Select ${job.title}`}
-                              className="size-4 shrink-0 self-start accent-[#613ae5] sm:mt-1.5"
+                              className="size-4 shrink-0 self-start accent-ds-primary sm:mt-1.5"
                               checked={selectedJobIds.has(job.id)}
                               onChange={(event) => setSelectedJobIds((previous) => {
                                 const next = new Set(previous);
@@ -328,7 +328,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
-                              <div className="text-right text-xs text-[#777680]"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold tabular-nums text-[#45444d]">{formatCount(applications.filter((item) => item.outcome === "active").length)}</p><Link href={`/hiring/jobs/${job.id}?tab=candidates`} className="mt-1 block font-semibold text-[#5147bd] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]">View candidates</Link></div>
+                              <div className="text-right text-xs text-ds-text-secondary"><p>Active candidates</p><p className="mt-0.5 text-base font-semibold tabular-nums text-ds-text">{formatCount(applications.filter((item) => item.outcome === "active").length)}</p><Link href={`/hiring/jobs/${job.id}?tab=candidates`} className="mt-1 block font-semibold text-ds-primary-text-active hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">View candidates</Link></div>
                               <RowActionsMenu label={`More actions for ${job.title}`}>
                                 <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setForecastJob(job)}>View hiring forecast</DropdownMenuItem>
@@ -339,7 +339,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                             </div>
                           </div>
                           <div className="flex overflow-x-auto border-t border-line px-4 py-3 sm:px-5">
-                            <div className="mr-3 grid min-w-[116px] shrink-0 content-center gap-1 border-r border-line pr-4 text-xs text-[#777680]">
+                            <div className="mr-3 grid min-w-[116px] shrink-0 content-center gap-1 border-r border-line pr-4 text-xs text-ds-text-secondary">
                               <span>Applicants <strong className="float-right tabular-nums text-foreground">{formatCount(applications.length)}</strong></span>
                             </div>
                             <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${maxStageColumns}, minmax(130px, 1fr))` }}>
@@ -365,7 +365,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                 </section>
                 );
               })}
-              {!filteredJobs.length ? <div className="rounded-xl border border-dashed border-[#d9dae1] bg-white p-10 text-center"><p className="text-sm text-[#625878]">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
+              {!filteredJobs.length ? <div className="rounded-xl border border-dashed border-ds-border bg-white p-10 text-center"><p className="text-sm text-ds-text-secondary">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
             </div>
           </section>
         </div>
@@ -449,7 +449,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                 <TableRow key={test.id}>
                   <TableCell>
                     <p className="font-bold">{test.title}</p>
-                    <p className="text-xs text-[#625878]">{test.questions.length} questions</p>
+                    <p className="text-xs text-ds-text-secondary">{test.questions.length} questions</p>
                   </TableCell>
                   <TableCell>{test.minutes} min</TableCell>
                   <TableCell>
@@ -501,8 +501,8 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                   </Button>
                 </CardHeader>
                 <CardContent className="grid gap-1.5 text-sm">
-                  <p className="font-semibold text-[#29213d]">{tpl.subject}</p>
-                  <p className="text-[#625878]">{tpl.body}</p>
+                  <p className="font-semibold text-ds-text">{tpl.subject}</p>
+                  <p className="text-ds-text-secondary">{tpl.body}</p>
                 </CardContent>
               </Card>
             );
@@ -532,13 +532,13 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                 setForecastJob(null);
               }}
             >
-              <div className="grid gap-3 rounded-xl bg-[#f7f6fb] p-4 text-sm text-[#4a4160]">
+              <div className="grid gap-3 rounded-xl bg-ds-fill-alter p-4 text-sm text-ds-text-secondary">
                 <label className="flex items-center justify-between gap-3">
                   Planned openings
                   <Input name="openings" type="number" min={0} step={1} required defaultValue={forecastJob.openings ?? 0} className="w-20" />
                 </label>
                 <p className="flex justify-between"><span>Active candidates</span><strong>{state.hiring.applications.filter((item) => item.job === forecastJob.id && item.outcome === "active").length}</strong></p>
-                <p className="border-t border-[#e7e1f7] pt-3 text-xs text-[#625878]">Projected hires are not available yet. This view summarizes opening capacity and current workflow activity.</p>
+                <p className="border-t border-ds-border pt-3 text-xs text-ds-text-secondary">Projected hires are not available yet. This view summarizes opening capacity and current workflow activity.</p>
               </div>
               <DialogFooter>
                 <Button type="button" variant="secondary" onClick={() => setForecastJob(null)}>Close</Button>
@@ -573,14 +573,14 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
           </DialogHeader>
           <ol className="grid gap-2 text-sm">
             {viewingWorkflow?.stages.map((s, idx) => (
-              <li key={s.id} className="rounded-xl border border-[#efeafd] p-3">
+              <li key={s.id} className="rounded-xl border border-ds-border-secondary p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#29213d]">
+                  <span className="font-semibold text-ds-text">
                     {idx + 1}. {s.name}
                   </span>
                   <Badge variant="muted">{s.kind}</Badge>
                 </div>
-                <p className="mt-1 text-xs text-[#625878]">{s.criteria}</p>
+                <p className="mt-1 text-xs text-ds-text-secondary">{s.criteria}</p>
               </li>
             ))}
           </ol>
@@ -714,7 +714,7 @@ function HiringWorkspace() {
 
 export default function HiringPage() {
   return (
-    <Suspense fallback={<AppShell><div className="p-6 text-sm text-[#625878]">Loading hiring...</div></AppShell>}>
+    <Suspense fallback={<AppShell><div className="p-6 text-sm text-ds-text-secondary">Loading hiring...</div></AppShell>}>
       <HiringWorkspace />
     </Suspense>
   );

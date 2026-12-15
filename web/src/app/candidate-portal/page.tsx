@@ -103,9 +103,9 @@ function CandidatePortalContent() {
       <div className="mx-auto grid max-w-2xl gap-5 px-6 py-16">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase text-[#613ae5]">Candidate Portal</p>
-            <h1 className="text-xl font-bold text-[#29213d]">My applications</h1>
-            <p className="text-sm text-[#625878]">Signed in as {account.email}</p>
+            <p className="text-xs font-bold uppercase text-ds-primary">Candidate Portal</p>
+            <h1 className="text-xl font-bold text-ds-text">My applications</h1>
+            <p className="text-sm text-ds-text-secondary">Signed in as {account.email}</p>
           </div>
           <div className="flex gap-2">
             <Button asChild variant="secondary"><Link href="/careers">Browse open roles</Link></Button>
@@ -115,18 +115,18 @@ function CandidatePortalContent() {
         <Card>
           <CardContent className="p-0">
             {myApplications.length ? (
-              <ul className="divide-y divide-[#eeeaf6]">
+              <ul className="divide-y divide-ds-border-secondary">
                 {myApplications.map((item) => {
                   const appliedJob = state.hiring.jobs.find((j) => j.id === item.job);
                   return (
                     <li key={item.id}>
                       <Link
                         href={`/candidate-portal?token=${encodeURIComponent(item.token)}`}
-                        className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-[#faf9fc]"
+                        className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-ds-fill-alter"
                       >
                         <span>
-                          <span className="block font-semibold text-[#29213d]">{appliedJob?.title ?? "Role"}</span>
-                          <span className="block text-xs text-[#625878]">
+                          <span className="block font-semibold text-ds-text">{appliedJob?.title ?? "Role"}</span>
+                          <span className="block text-xs text-ds-text-secondary">
                             Applied {formatDateTime(item.created)} · {item.stages[item.stage]?.name}
                           </span>
                         </span>
@@ -139,7 +139,7 @@ function CandidatePortalContent() {
                 })}
               </ul>
             ) : (
-              <p className="p-8 text-center text-sm text-[#625878]">You have not applied for any role yet.</p>
+              <p className="p-8 text-center text-sm text-ds-text-secondary">You have not applied for any role yet.</p>
             )}
           </CardContent>
         </Card>
@@ -152,8 +152,8 @@ function CandidatePortalContent() {
       <div className="mx-auto max-w-2xl px-6 py-16">
         <Card>
           <CardContent className="p-8 text-center">
-            <h1 className="text-xl font-bold text-[#29213d]">Candidate link not found</h1>
-            <p className="mt-2 text-sm text-[#625878]">
+            <h1 className="text-xl font-bold text-ds-text">Candidate link not found</h1>
+            <p className="mt-2 text-sm text-ds-text-secondary">
               Open a candidate from Hiring Workflow or apply on Public Careers.
             </p>
             <Button asChild className="mt-4">
@@ -223,21 +223,21 @@ function CandidatePortalContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f6f4fb]">
-      <header className="border-b border-[#e7e1f7] bg-white">
+    <div className="min-h-screen bg-ds-fill-alter">
+      <header className="border-b border-ds-border bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
           <div>
-            <p className="text-xs font-bold uppercase text-[#613ae5]">Candidate Portal</p>
-            <h1 className="text-lg font-bold text-[#29213d]">
+            <p className="text-xs font-bold uppercase text-ds-primary">Candidate Portal</p>
+            <h1 className="text-lg font-bold text-ds-text">
               {candidate.name} · {job?.title}
             </h1>
           </div>
           {account && candidate.accountEmail === account.email ? (
-            <Link href="/candidate-portal" className="text-sm font-semibold text-[#613ae5] hover:underline">
+            <Link href="/candidate-portal" className="text-sm font-semibold text-ds-primary hover:underline">
               My applications
             </Link>
           ) : null}
-          <Link href="/" className="text-sm font-semibold text-[#613ae5] hover:underline">
+          <Link href="/" className="text-sm font-semibold text-ds-primary hover:underline">
             Back to Workspace
           </Link>
         </div>
@@ -248,7 +248,7 @@ function CandidatePortalContent() {
           <CardHeader>
             <div>
               <CardTitle>Application status</CardTitle>
-              <p className="text-xs text-[#625878]">Current stage: {currentStage?.name}</p>
+              <p className="text-xs text-ds-text-secondary">Current stage: {currentStage?.name}</p>
             </div>
             <Badge
               variant={
@@ -278,12 +278,12 @@ function CandidatePortalContent() {
             </CardHeader>
             <CardContent>
               {test.submitted ? (
-                <p className="text-sm text-[#4a4160]">
+                <p className="text-sm text-ds-text-secondary">
                   Submitted on {formatDateTime(test.submitted)}. Result: {test.result}.
                 </p>
               ) : !test.started ? (
                 <div className="grid gap-3">
-                  <p className="text-sm text-[#625878]">
+                  <p className="text-sm text-ds-text-secondary">
                     You have one timed attempt. Start when you are ready.
                   </p>
                   <Button onClick={handleStartTest} className="w-fit">
@@ -329,11 +329,11 @@ function CandidatePortalContent() {
               <Badge>{interview.status}</Badge>
             </CardHeader>
             <CardContent className="grid gap-4 text-sm">
-              <p className="text-[#625878]">
+              <p className="text-ds-text-secondary">
                 Interviewer: <strong>{interview.interviewer ?? "Hiring Manager"}</strong>
               </p>
               {interview.status === "Confirmed" && interview.selected ? (
-                <p className="font-semibold text-[#176b41]">
+                <p className="font-semibold text-ds-success-text-active">
                   Confirmed for {formatDateTime(interview.selected)}
                 </p>
               ) : (
@@ -355,7 +355,7 @@ function CandidatePortalContent() {
                   </Button>
                 </div>
               )}
-              <div className="border-t border-[#efeafd] pt-3">
+              <div className="border-t border-ds-border-secondary pt-3">
                 <Field label="Need a different time?">
                   <Textarea
                     rows={2}
@@ -386,15 +386,15 @@ function CandidatePortalContent() {
             {candidate.messages.length ? (
               <ul className="grid gap-3">
                 {candidate.messages.map((m, i) => (
-                  <li key={i} className="rounded-xl border border-[#efeafd] bg-[#faf8fe] p-3.5">
-                    <p className="font-semibold text-[#29213d]">{m.subject}</p>
-                    <p className="mt-1 text-sm text-[#4a4160]">{m.body}</p>
-                    <p className="mt-1 text-xs text-[#625878]">{formatDateTime(m.date)}</p>
+                  <li key={i} className="rounded-xl border border-ds-border-secondary bg-ds-fill-alter p-3.5">
+                    <p className="font-semibold text-ds-text">{m.subject}</p>
+                    <p className="mt-1 text-sm text-ds-text-secondary">{m.body}</p>
+                    <p className="mt-1 text-xs text-ds-text-secondary">{formatDateTime(m.date)}</p>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-[#625878]">No emails received yet.</p>
+              <p className="text-sm text-ds-text-secondary">No emails received yet.</p>
             )}
           </CardContent>
         </Card>
@@ -405,7 +405,7 @@ function CandidatePortalContent() {
 
 export default function CandidatePortalPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-[#625878]">Loading portal...</div>}>
+    <Suspense fallback={<div className="p-8 text-sm text-ds-text-secondary">Loading portal...</div>}>
       <CandidatePortalContent />
     </Suspense>
   );

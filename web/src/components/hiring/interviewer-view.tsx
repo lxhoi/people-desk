@@ -93,7 +93,7 @@ function EvaluateInterviewDialog({
               {candidate.name} · {job?.title} · {stageName}
             </DialogDescription>
           </DialogHeader>
-          <p className="text-xs text-[#625878]">
+          <p className="text-xs text-ds-text-secondary">
             Criteria: {candidate.stages[candidate.stage]?.criteria || "Role fit and examples of past work"}
           </p>
           <Field label="Rating">
@@ -112,7 +112,7 @@ function EvaluateInterviewDialog({
           <Field label="Evidence / notes" error={error}>
             <Textarea rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What did you observe against the criteria?" />
           </Field>
-          <p className="text-xs text-[#625878]">HR makes the final decision and contacts the candidate.</p>
+          <p className="text-xs text-ds-text-secondary">HR makes the final decision and contacts the candidate.</p>
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
             <Button type="submit" disabled={mutation.isPending}>Send evaluation</Button>
@@ -201,7 +201,7 @@ export function InterviewerHiring() {
     <div className="grid gap-5">
       <header>
         <h1 className="text-3xl font-semibold tracking-tight text-foreground">Hiring</h1>
-        <p className="mt-1.5 text-sm text-[#625878]">
+        <p className="mt-1.5 text-sm text-ds-text-secondary">
           Interviews assigned to you and the jobs you help hire for. HR manages jobs, workflows and candidate decisions.
         </p>
       </header>
@@ -247,7 +247,7 @@ export function InterviewerJobDetail({ job }: { job: Job }) {
   const myInterviews = useMyInterviews(job.id);
   return (
     <div className="grid gap-5">
-      <Link href="/hiring" className="text-sm font-semibold text-[#613ae5] hover:underline">← Back to Hiring</Link>
+      <Link href="/hiring" className="text-sm font-semibold text-ds-primary hover:underline">← Back to Hiring</Link>
       <header className="rounded-xl border border-line bg-surface px-6 py-5">
         <h1 className="text-3xl font-semibold tracking-tight text-foreground">{job.title}</h1>
         <p className="mt-1 text-sm text-muted">{[job.department, job.location].join(" · ")}</p>

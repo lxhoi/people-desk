@@ -151,7 +151,7 @@ export default function JobDetailPage() {
     <AppShell>
       <div className="grid gap-5">
         <div>
-          <Link href="/hiring" className="text-sm font-semibold text-[#613ae5] hover:underline">
+          <Link href="/hiring" className="text-sm font-semibold text-ds-primary hover:underline">
             ← Back to Hiring
           </Link>
         </div>
@@ -159,14 +159,14 @@ export default function JobDetailPage() {
         <section aria-labelledby="job-overview-title" className="rounded-xl border border-line bg-surface px-5 sm:px-6">
           <header className="flex flex-wrap items-center justify-between gap-4 py-5">
             <div>
-              <h1 id="job-overview-title" className="text-3xl font-bold tracking-tight text-[#29213d]">{job.title}</h1>
-              <p className="mt-1.5 text-sm text-[#625878]">{job.department} · {job.location}</p>
+              <h1 id="job-overview-title" className="text-3xl font-bold tracking-tight text-ds-text">{job.title}</h1>
+              <p className="mt-1.5 text-sm text-ds-text-secondary">{job.department} · {job.location}</p>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild><Button variant="secondary" size="sm">Job status: {lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} <ChevronDown className="size-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem disabled={lifecycleStatus === "open" || !canOpenJob} onSelect={() => changeLifecycleStatus("open")}>
-                  <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-1 block max-w-60 text-xs font-normal text-[#777680]">Missing required job details: title, department, location, description or workflow.</span> : null}</span>
+                  <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-1 block max-w-60 text-xs font-normal text-ds-text-secondary">Missing required job details: title, department, location, description or workflow.</span> : null}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={lifecycleStatus === "draft"} onSelect={() => changeLifecycleStatus("draft")}>Mark as Draft</DropdownMenuItem>
                 <DropdownMenuItem disabled={lifecycleStatus === "closed"} destructive onSelect={() => changeLifecycleStatus("closed")}><span><span className="block">Archive</span><span className="mt-1 block text-xs font-normal">Close this job and hide it from the job list.</span></span></DropdownMenuItem>

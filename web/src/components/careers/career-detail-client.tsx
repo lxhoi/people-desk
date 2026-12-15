@@ -22,13 +22,13 @@ export function CareerDetailClient({
     return (
       <Card>
         <CardContent className="p-8 text-center">
-          <h1 className="text-xl font-bold text-[#29213d]">Role unavailable</h1>
-          <p className="mt-2 text-sm text-[#625878]">
+          <h1 className="text-xl font-bold text-ds-text">Role unavailable</h1>
+          <p className="mt-2 text-sm text-ds-text-secondary">
             This job description is not currently published.
           </p>
           <Link
             href="/careers"
-            className="mt-4 inline-block text-sm font-semibold text-[#613ae5] hover:underline"
+            className="mt-4 inline-block text-sm font-semibold text-ds-primary hover:underline"
           >
             ← Back to all open roles
           </Link>
@@ -42,29 +42,29 @@ export function CareerDetailClient({
   return (
     <Card>
       <CardContent className="p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#efeafd] pb-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-ds-border-secondary pb-6">
           <div>
             <div className="mb-2 flex items-center gap-2">
               <Badge>{job.department}</Badge>
-              <span className="text-sm text-[#625878]">{job.location} · Full-time</span>
+              <span className="text-sm text-ds-text-secondary">{job.location} · Full-time</span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-[#29213d]">{job.title}</h1>
-            <p className="mt-2 text-sm font-semibold text-[#4c2cc7]">
+            <h1 className="text-3xl font-bold tracking-tight text-ds-text">{job.title}</h1>
+            <p className="mt-2 text-sm font-semibold text-ds-primary-text-active">
               Compensation: {details.salary}
             </p>
           </div>
           <ApplyDialog job={job} />
         </div>
 
-        <div className="mt-6 grid gap-6 text-sm leading-relaxed text-[#29213d]">
+        <div className="mt-6 grid gap-6 text-sm leading-relaxed text-ds-text">
           <section>
             <h2 className="mb-2 text-base font-bold">About the role</h2>
-            <p className="text-[#4a4160]">{job.description}</p>
+            <p className="text-ds-text-secondary">{job.description}</p>
           </section>
 
           <section>
             <h2 className="mb-2 text-base font-bold">What you’ll do</h2>
-            <ul className="list-disc space-y-1.5 pl-5 text-[#4a4160]">
+            <ul className="list-disc space-y-1.5 pl-5 text-ds-text-secondary">
               {details.duties.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -73,7 +73,7 @@ export function CareerDetailClient({
 
           <section>
             <h2 className="mb-2 text-base font-bold">What you bring</h2>
-            <ul className="list-disc space-y-1.5 pl-5 text-[#4a4160]">
+            <ul className="list-disc space-y-1.5 pl-5 text-ds-text-secondary">
               {details.requirements.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -82,7 +82,7 @@ export function CareerDetailClient({
 
           <section>
             <h2 className="mb-2 text-base font-bold">Nice to have</h2>
-            <ul className="list-disc space-y-1.5 pl-5 text-[#4a4160]">
+            <ul className="list-disc space-y-1.5 pl-5 text-ds-text-secondary">
               {details.nice.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -91,10 +91,10 @@ export function CareerDetailClient({
 
           <section>
             <h2 className="mb-2 text-base font-bold">Hiring process</h2>
-            <ol className="list-decimal space-y-1.5 pl-5 text-[#4a4160]">
+            <ol className="list-decimal space-y-1.5 pl-5 text-ds-text-secondary">
               {job.stages.map((stage) => (
                 <li key={stage.id}>
-                  <span className="font-semibold text-[#29213d]">{stage.name}</span> —{" "}
+                  <span className="font-semibold text-ds-text">{stage.name}</span> —{" "}
                   {stage.criteria}
                 </li>
               ))}

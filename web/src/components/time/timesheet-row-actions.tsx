@@ -95,12 +95,12 @@ function DatePicker({ day, onSelect }: { day: string; onSelect(day: string): voi
                 keyboardNavigation.current = true;
                 setActiveDay(addLocalDays(date, offset));
               }}
-              className={`size-8 cursor-pointer rounded-md text-xs font-semibold focus-visible:outline-2 focus-visible:outline-[#613ae5] ${
+              className={`size-8 cursor-pointer rounded-md text-xs font-semibold focus-visible:outline-2 focus-visible:outline-ds-primary ${
                 selected
-                  ? "bg-[#613ae5] text-white"
+                  ? "bg-ds-primary text-white"
                   : date.startsWith(currentMonth)
-                  ? "text-foreground hover:bg-[#efeaff]"
-                  : "text-[#786e90] hover:bg-[#efeaff]"
+                  ? "text-foreground hover:bg-ds-primary-bg"
+                  : "text-ds-text-secondary hover:bg-ds-primary-bg"
               }`}
             >
               {Number(date.slice(8))}

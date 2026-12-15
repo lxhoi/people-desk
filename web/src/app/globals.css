@@ -1,17 +1,58 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f5f5; /* DS colorBgLayout */
-  --foreground: #24232b;
-  --card: #ffffff; /* DS colorBgContainer */
-  --surface-muted: rgba(0, 0, 0, 0.06); /* DS colorBgTextHover / Menu itemHoverBg */
-  --muted: #60606d;
-  --line: #d9d9d9; /* DS colorBorder */
-  --primary: #613ae5;
-  --primary-hover: #512ed0;
-  --primary-soft: #eae8ff; /* DS colorPrimaryBg / Menu itemSelectedBg */
-  --danger: #b4233b;
+  --background: var(--color-ds-bg-layout);
+  --foreground: var(--color-ds-text);
+  --card: var(--color-ds-bg-container);
+  --surface-muted: var(--color-ds-bg-text-hover);
+  --muted: var(--color-ds-text-secondary);
+  --line: var(--color-ds-border);
+  --primary: var(--color-ds-primary);
+  --primary-hover: var(--color-ds-primary-hover);
+  --primary-soft: var(--color-ds-primary-bg);
+  --danger: var(--color-ds-error);
   --interaction-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme {
+  /* peopleDesk Design System colour tokens (Figma: peopleDesk - Design System). */
+  --color-ds-primary: #6d4aff; /* colorPrimary */
+  --color-ds-primary-hover: #9685ff; /* colorPrimaryHover */
+  --color-ds-primary-bg: #eae8ff; /* colorPrimaryBg */
+  --color-ds-primary-bg-hover: #d7d4ff; /* colorPrimaryBgHover */
+  --color-ds-primary-border: #b9b1ff; /* colorPrimaryBorder */
+  --color-ds-primary-text: #6d4aff; /* colorPrimaryText */
+  --color-ds-primary-text-active: #6330f7; /* colorPrimaryTextActive */
+  --color-ds-success: #52c41a; /* colorSuccess */
+  --color-ds-success-bg: #f6ffed; /* colorSuccessBg */
+  --color-ds-success-border: #b7eb8f; /* colorSuccessBorder */
+  --color-ds-success-text-active: #389e0d; /* colorSuccessTextActive */
+  --color-ds-warning: #faad14; /* colorWarning */
+  --color-ds-warning-bg: #fffbe6; /* colorWarningBg */
+  --color-ds-warning-text-active: #d48806; /* colorWarningTextActive */
+  --color-ds-error: #ff4d4f; /* colorError */
+  --color-ds-error-hover: #ff7875; /* colorErrorHover */
+  --color-ds-error-bg: #fff2f0; /* colorErrorBg */
+  --color-ds-error-border: #ffccc7; /* colorErrorBorder */
+  --color-ds-error-text: #ff4d4f; /* colorErrorText */
+  --color-ds-error-text-active: #d9363e; /* colorErrorTextActive */
+  --color-ds-info: #3496ff; /* colorInfo */
+  --color-ds-info-bg: #f0faff; /* colorInfoBg */
+  --color-ds-info-border: #adddff; /* colorInfoBorder */
+  --color-ds-text: rgb(0 0 0 / 0.88); /* colorText */
+  --color-ds-text-secondary: rgb(0 0 0 / 0.65); /* colorTextSecondary */
+  --color-ds-text-tertiary: rgb(0 0 0 / 0.45); /* colorTextTertiary */
+  --color-ds-text-placeholder: rgb(0 0 0 / 0.25); /* colorTextPlaceholder */
+  --color-ds-border: #d9d9d9; /* colorBorder */
+  --color-ds-border-secondary: #f0f0f0; /* colorBorderSecondary */
+  --color-ds-fill-secondary: rgb(0 0 0 / 0.06); /* colorFillSecondary */
+  --color-ds-fill-tertiary: rgb(0 0 0 / 0.04); /* colorFillTertiary */
+  --color-ds-fill-quaternary: rgb(0 0 0 / 0.02); /* colorFillQuaternary */
+  --color-ds-fill-alter: rgb(0 0 0 / 0.02); /* colorFillAlter */
+  --color-ds-bg-layout: #f5f5f5; /* colorBgLayout */
+  --color-ds-bg-container: #ffffff; /* colorBgContainer */
+  --color-ds-bg-spotlight: rgb(0 0 0 / 0.85); /* colorBgSpotlight */
+  --color-ds-bg-text-hover: rgb(0 0 0 / 0.06); /* colorBgTextHover */
 }
 
 @theme inline {

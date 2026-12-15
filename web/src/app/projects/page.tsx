@@ -65,17 +65,17 @@ function MultiSelectFilter({ label, options, value, onChange, className = "" }: 
   const summary = value.length === 0 ? `All ${label.toLowerCase()}` : value.length === 1 ? value[0] : `${value.length} selected`;
   return (
     <details className={`group relative ${className}`}>
-      <summary aria-label={`Filter by ${label.toLowerCase()}`} className="flex h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-[#dfd8f7] bg-white px-3 text-xs text-[#29213d] hover:bg-[#faf8ff]">
+      <summary aria-label={`Filter by ${label.toLowerCase()}`} className="flex h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-ds-border bg-white px-3 text-xs text-ds-text hover:bg-ds-fill-alter">
         <span className="truncate">{summary}</span><span aria-hidden="true">⌄</span>
       </summary>
-      <div className="absolute left-0 top-10 z-30 grid max-h-64 min-w-full gap-1 overflow-y-auto rounded-lg border border-[#dfd8f7] bg-white p-2 shadow-lg">
-        <div className="flex justify-between gap-4 border-b border-[#eee9fa] pb-1 text-[11px]">
-          <button type="button" className="text-[#5833d8]" onClick={() => onChange(options)}>Select all</button>
-          <button type="button" className="text-[#625878]" onClick={() => onChange([])}>Clear</button>
+      <div className="absolute left-0 top-10 z-30 grid max-h-64 min-w-full gap-1 overflow-y-auto rounded-lg border border-ds-border bg-white p-2 shadow-lg">
+        <div className="flex justify-between gap-4 border-b border-ds-border-secondary pb-1 text-[11px]">
+          <button type="button" className="text-ds-primary-text-active" onClick={() => onChange(options)}>Select all</button>
+          <button type="button" className="text-ds-text-secondary" onClick={() => onChange([])}>Clear</button>
         </div>
         {options.map((option) => (
-          <label key={option} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-[#f4f0ff]">
-            <input type="checkbox" checked={value.includes(option)} onChange={() => onChange(value.includes(option) ? value.filter((item) => item !== option) : [...value, option])} className="h-3.5 w-3.5 accent-[#613ae5]" />
+          <label key={option} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-ds-primary-bg">
+            <input type="checkbox" checked={value.includes(option)} onChange={() => onChange(value.includes(option) ? value.filter((item) => item !== option) : [...value, option])} className="h-3.5 w-3.5 accent-ds-primary" />
             <span className="whitespace-nowrap">{option}</span>
           </label>
         ))}
@@ -552,7 +552,7 @@ function ProjectsContent() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10">
-                  <input type="checkbox" aria-label="Select all projects" checked={filteredProjects.length > 0 && filteredProjects.every((project) => selectedProjectRows.has(project.id))} onChange={(event) => setSelectedProjectRows(event.target.checked ? new Set(filteredProjects.map((project) => project.id)) : new Set())} className="h-4 w-4 accent-[#613ae5]" />
+                  <input type="checkbox" aria-label="Select all projects" checked={filteredProjects.length > 0 && filteredProjects.every((project) => selectedProjectRows.has(project.id))} onChange={(event) => setSelectedProjectRows(event.target.checked ? new Set(filteredProjects.map((project) => project.id)) : new Set())} className="h-4 w-4 accent-ds-primary" />
                 </TableHead>
                 <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("name")}>Project <span aria-hidden="true">↕</span></button></TableHead>
                 <TableHead>Department / lead</TableHead>
@@ -569,21 +569,21 @@ function ProjectsContent() {
                 const isSelected = selectedProject?.id === project.id;
                 const progressWidth = Math.min(metrics.progress ?? 0, 100);
                 return (
-                  <TableRow key={project.id} className={isSelected ? "bg-[#f5f1ff]" : ""}>
+                  <TableRow key={project.id} className={isSelected ? "bg-ds-primary-bg" : ""}>
                     <TableCell>
-                      <input type="checkbox" aria-label={`Select ${project.name}`} checked={selectedProjectRows.has(project.id)} onChange={() => setSelectedProjectRows((previous) => { const next = new Set(previous); if (next.has(project.id)) next.delete(project.id); else next.add(project.id); return next; })} className="h-4 w-4 accent-[#613ae5]" />
+                      <input type="checkbox" aria-label={`Select ${project.name}`} checked={selectedProjectRows.has(project.id)} onChange={() => setSelectedProjectRows((previous) => { const next = new Set(previous); if (next.has(project.id)) next.delete(project.id); else next.add(project.id); return next; })} className="h-4 w-4 accent-ds-primary" />
                     </TableCell>
                     <TableCell>
                       <button className="text-left" onClick={() => openProjectDetail(project)}>
                         <span className="font-semibold text-foreground hover:text-accent-hover hover:underline">{project.name}</span>
-                        <span className="mt-1 block max-w-64 truncate text-xs text-[#625878]">{project.description}</span>
+                        <span className="mt-1 block max-w-64 truncate text-xs text-ds-text-secondary">{project.description}</span>
                       </button>
                     </TableCell>
-                    <TableCell><span className="block">{project.department}</span><span className="text-xs text-[#625878]">Lead: {project.lead}</span></TableCell>
+                    <TableCell><span className="block">{project.department}</span><span className="text-xs text-ds-text-secondary">Lead: {project.lead}</span></TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">{formatDecimalHours(metrics.tracked)}</TableCell>
-                    <TableCell hidden={!showMoney} className="text-right tabular-nums whitespace-nowrap"><span className={metrics.invoices.some((invoice) => invoice.status === "Overdue") ? "font-semibold text-[#b42318]" : ""}>{metrics.amount ? new Intl.NumberFormat("en-US", { style: "currency", currency: metrics.currency, maximumFractionDigits: 0 }).format(metrics.amount) : "—"}</span>{metrics.invoices.length ? <span className="block text-xs text-[#625878]">{metrics.invoices.length} invoice{metrics.invoices.length === 1 ? "" : "s"}</span> : null}</TableCell>
+                    <TableCell hidden={!showMoney} className="text-right tabular-nums whitespace-nowrap"><span className={metrics.invoices.some((invoice) => invoice.status === "Overdue") ? "font-semibold text-ds-error-text" : ""}>{metrics.amount ? new Intl.NumberFormat("en-US", { style: "currency", currency: metrics.currency, maximumFractionDigits: 0 }).format(metrics.amount) : "—"}</span>{metrics.invoices.length ? <span className="block text-xs text-ds-text-secondary">{metrics.invoices.length} invoice{metrics.invoices.length === 1 ? "" : "s"}</span> : null}</TableCell>
                     <TableCell className="min-w-36">
-                      {metrics.progress === null ? <span className="text-[#8a8299]">No estimates</span> : <><span>{metrics.progress}%</span><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted"><div className={`h-full rounded-full ${metrics.progress > 100 ? "bg-[#b4233b]" : "bg-muted/45"}`} style={{ width: `${progressWidth}%` }} /></div><span className="text-xs text-[#8a8299]">{formatDecimalHours(metrics.tracked)} / {metrics.estimates}h estimated</span></>}
+                      {metrics.progress === null ? <span className="text-ds-text-tertiary">No estimates</span> : <><span>{metrics.progress}%</span><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted"><div className={`h-full rounded-full ${metrics.progress > 100 ? "bg-ds-error" : "bg-muted/45"}`} style={{ width: `${progressWidth}%` }} /></div><span className="text-xs text-ds-text-tertiary">{formatDecimalHours(metrics.tracked)} / {metrics.estimates}h estimated</span></>}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{project.members.length} members</TableCell>
                     <TableCell className="text-right">
@@ -600,7 +600,7 @@ function ProjectsContent() {
                   </TableRow>
                 );
               })}
-              {filteredProjects.length === 0 ? <TableRow><TableCell colSpan={8} className="py-10 text-center text-sm text-[#625878]">No projects match these filters.</TableCell></TableRow> : null}
+              {filteredProjects.length === 0 ? <TableRow><TableCell colSpan={8} className="py-10 text-center text-sm text-ds-text-secondary">No projects match these filters.</TableCell></TableRow> : null}
             </TableBody>
           </Table>
         </Card>
@@ -677,8 +677,8 @@ function ProjectsContent() {
                         }}
                         className={`rounded-lg border px-4 py-2 text-xs font-bold tracking-wide transition ${
                           active
-                            ? "border-[#613ae5] bg-[#efeaff] text-[#613ae5]"
-                            : "border-[#e7e1f7] bg-[#f6f4fb] text-[#625878] hover:bg-[#efeaff] hover:text-[#29213d]"
+                            ? "border-ds-primary bg-ds-primary-bg text-ds-primary"
+                            : "border-ds-border bg-ds-fill-alter text-ds-text-secondary hover:bg-ds-primary-bg hover:text-ds-text"
                         }`}
                       >
                         {tab}
@@ -701,13 +701,13 @@ function ProjectsContent() {
                     {taskPermissionError ? (
                       <div
                         role="alert"
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f1c4cc] bg-[#fff5f6] px-4 py-2.5 text-sm text-[#9f2338]"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ds-error-border bg-ds-error-bg px-4 py-2.5 text-sm text-ds-error-text"
                       >
                         <span className="font-semibold">Error: {taskPermissionError}</span>
                       </div>
                     ) : null}
-                  <div className="overflow-hidden rounded-xl border border-[#e7e1f7]">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efeafd] px-4 py-3">
+                  <div className="overflow-hidden rounded-xl border border-ds-border">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ds-border-secondary px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <Select
                           aria-label="Filter tasks by status"
@@ -720,7 +720,7 @@ function ProjectsContent() {
                           <option value="done">Show done</option>
                         </Select>
                         <div className="relative w-56">
-                          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8a8299]" />
+                          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ds-text-tertiary" />
                           <Input
                             aria-label="Search tasks by name"
                             placeholder="Search by name"
@@ -771,7 +771,7 @@ function ProjectsContent() {
                                         : new Set()
                                     )
                                   }
-                                  className="h-4 w-4 accent-[#613ae5] disabled:cursor-not-allowed disabled:opacity-40"
+                                  className="h-4 w-4 accent-ds-primary disabled:cursor-not-allowed disabled:opacity-40"
                                 />
                               );
                             })()}
@@ -794,7 +794,7 @@ function ProjectsContent() {
                           return (
                           <TableRow
                             key={task.id}
-                            className={isLinkedTask ? "bg-[#efeaff]" : isSubtask ? "bg-[#faf8ff]" : ""}
+                            className={isLinkedTask ? "bg-ds-primary-bg" : isSubtask ? "bg-ds-fill-alter" : ""}
                           >
                             <TableCell>
                               <input
@@ -820,7 +820,7 @@ function ProjectsContent() {
                                     return next;
                                   });
                                 }}
-                                className="h-4 w-4 accent-[#613ae5] disabled:cursor-not-allowed disabled:opacity-40"
+                                className="h-4 w-4 accent-ds-primary disabled:cursor-not-allowed disabled:opacity-40"
                               />
                             </TableCell>
                             <TableCell>
@@ -851,19 +851,19 @@ function ProjectsContent() {
                               <div
                                 className={
                                   isSubtask
-                                    ? "flex items-start gap-2 border-l-2 border-[#d4c8f8] pl-4"
+                                    ? "flex items-start gap-2 border-l-2 border-ds-primary-border pl-4"
                                     : ""
                                 }
                               >
                                 {isSubtask ? (
-                                  <CornerDownRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8a8299]" />
+                                  <CornerDownRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ds-text-tertiary" />
                                 ) : null}
                                 <div>
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     <p
                                       ref={isLinkedTask ? focusLinkedTask : undefined}
                                       tabIndex={isLinkedTask ? -1 : undefined}
-                                      className={isSubtask ? "text-sm font-medium text-[#29213d]" : "font-semibold text-[#29213d]"}
+                                      className={isSubtask ? "text-sm font-medium text-ds-text" : "font-semibold text-ds-text"}
                                     >
                                       {task.name}
                                     </p>
@@ -871,11 +871,11 @@ function ProjectsContent() {
                                       <Badge variant="default">Sub-task</Badge>
                                     ) : null}
                                   </div>
-                                  <p className="text-xs text-[#625878]">
+                                  <p className="text-xs text-ds-text-secondary">
                                     {task.type} · {task.label}
                                   </p>
                                   {isLinkedTask && (
-                                    <p className="mt-1 whitespace-pre-wrap text-xs text-[#625878]">
+                                    <p className="mt-1 whitespace-pre-wrap text-xs text-ds-text-secondary">
                                       {task.description?.trim() || "No task description yet."}
                                     </p>
                                   )}
@@ -915,7 +915,7 @@ function ProjectsContent() {
                         })}
                         {visibleTasks.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={8} className="py-8 text-center text-sm text-[#625878]">
+                            <TableCell colSpan={8} className="py-8 text-center text-sm text-ds-text-secondary">
                               No tasks match this filter.
                             </TableCell>
                           </TableRow>
@@ -929,9 +929,9 @@ function ProjectsContent() {
                 {/* TAB 2: ACCESS */}
                 {projectDetailTab === "ACCESS" ? (
                   <div className="grid gap-4">
-                    <div className="rounded-xl border border-[#e7e1f7] p-4">
-                      <p className="text-sm font-semibold text-[#29213d]">Visibility</p>
-                      <p className="mt-0.5 text-xs text-[#625878]">
+                    <div className="rounded-xl border border-ds-border p-4">
+                      <p className="text-sm font-semibold text-ds-text">Visibility</p>
+                      <p className="mt-0.5 text-xs text-ds-text-secondary">
                         Control who can view this project and log hours against it.
                       </p>
                       <div className="mt-3 flex flex-wrap gap-3">
@@ -948,12 +948,12 @@ function ProjectsContent() {
                             }}
                             className={`flex-1 min-w-52 rounded-xl border p-3 text-left transition ${
                               visibility === mode
-                                ? "border-[#613ae5] bg-[#f5f1ff]"
-                                : "border-[#e7e1f7] bg-white hover:bg-[#faf8ff]"
+                                ? "border-ds-primary bg-ds-primary-bg"
+                                : "border-ds-border bg-white hover:bg-ds-fill-alter"
                             }`}
                           >
-                            <p className="text-sm font-semibold capitalize text-[#29213d]">{mode}</p>
-                            <p className="mt-0.5 text-xs text-[#625878]">
+                            <p className="text-sm font-semibold capitalize text-ds-text">{mode}</p>
+                            <p className="mt-0.5 text-xs text-ds-text-secondary">
                               {mode === "public"
                                 ? "Everyone in the workspace can view and track time."
                                 : "Only selected project members can view and track time."}
@@ -963,11 +963,11 @@ function ProjectsContent() {
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-[#e7e1f7]">
-                      <div className="flex items-center justify-between border-b border-[#efeafd] px-4 py-3">
+                    <div className="overflow-hidden rounded-xl border border-ds-border">
+                      <div className="flex items-center justify-between border-b border-ds-border-secondary px-4 py-3">
                         <div>
-                          <p className="text-sm font-semibold text-[#29213d]">Project members</p>
-                          <p className="text-xs text-[#625878]">
+                          <p className="text-sm font-semibold text-ds-text">Project members</p>
+                          <p className="text-xs text-ds-text-secondary">
                             {selectedProject.members.length} member(s) assigned
                           </p>
                         </div>
@@ -986,8 +986,8 @@ function ProjectsContent() {
                             const hasAccess = selectedProject.members.includes(memberId);
                             return (
                               <TableRow key={memberId}>
-                                <TableCell className="font-medium text-[#29213d]">{memberName}</TableCell>
-                                <TableCell className="text-xs text-[#625878]">
+                                <TableCell className="font-medium text-ds-text">{memberName}</TableCell>
+                                <TableCell className="text-xs text-ds-text-secondary">
                                   {memberName === selectedProject.lead ? "Project Lead" : "Team Member"}
                                 </TableCell>
                                 <TableCell>
@@ -1031,25 +1031,25 @@ function ProjectsContent() {
                 {projectDetailTab === "STATUS" ? (
                   <div className="grid gap-4">
                     <div className="grid gap-3 sm:grid-cols-4">
-                      <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
-                        <p className="text-xs font-medium text-[#625878]">Tracked</p>
-                        <p className="mt-1 text-2xl font-bold text-[#29213d]">
+                      <div className="rounded-xl border border-ds-border bg-ds-fill-alter p-4">
+                        <p className="text-xs font-medium text-ds-text-secondary">Tracked</p>
+                        <p className="mt-1 text-2xl font-bold text-ds-text">
                           {formatDecimalHours(trackedSeconds)}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
-                        <p className="text-xs font-medium text-[#625878]">Estimated</p>
-                        <p className="mt-1 text-2xl font-bold text-[#29213d]">{totalEstimates}h</p>
+                      <div className="rounded-xl border border-ds-border bg-ds-fill-alter p-4">
+                        <p className="text-xs font-medium text-ds-text-secondary">Estimated</p>
+                        <p className="mt-1 text-2xl font-bold text-ds-text">{totalEstimates}h</p>
                       </div>
-                      <div className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
-                        <p className="text-xs font-medium text-[#625878]">Progress</p>
-                        <p className="mt-1 text-2xl font-bold text-[#29213d]">
+                      <div className="rounded-xl border border-ds-border bg-ds-fill-alter p-4">
+                        <p className="text-xs font-medium text-ds-text-secondary">Progress</p>
+                        <p className="mt-1 text-2xl font-bold text-ds-text">
                           {totalEstimates > 0 ? `${progressPct}%` : "—"}
                         </p>
                       </div>
-                      <div hidden={!showMoney} className="rounded-xl border border-[#e7e1f7] bg-[#faf8ff] p-4">
-                        <p className="text-xs font-medium text-[#625878]">Invoiced</p>
-                        <p className="mt-1 text-2xl font-bold text-[#29213d]">
+                      <div hidden={!showMoney} className="rounded-xl border border-ds-border bg-ds-fill-alter p-4">
+                        <p className="text-xs font-medium text-ds-text-secondary">Invoiced</p>
+                        <p className="mt-1 text-2xl font-bold text-ds-text">
                           {invoicedAmount
                             ? new Intl.NumberFormat("en-US", {
                                 style: "currency",
@@ -1061,9 +1061,9 @@ function ProjectsContent() {
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-[#e7e1f7]">
-                      <div className="border-b border-[#efeafd] px-4 py-3">
-                        <p className="text-sm font-semibold text-[#29213d]">Task progress breakdown</p>
+                    <div className="overflow-hidden rounded-xl border border-ds-border">
+                      <div className="border-b border-ds-border-secondary px-4 py-3">
+                        <p className="text-sm font-semibold text-ds-text">Task progress breakdown</p>
                       </div>
                       <Table>
                         <TableHeader>
@@ -1080,18 +1080,18 @@ function ProjectsContent() {
                             const pct = task.estimate > 0 ? Math.round((secs / (task.estimate * 3600)) * 100) : 0;
                             return (
                               <TableRow key={task.id}>
-                                <TableCell className="font-medium text-[#29213d]">{task.name}</TableCell>
+                                <TableCell className="font-medium text-ds-text">{task.name}</TableCell>
                                 <TableCell className="font-mono">{formatDecimalHours(secs)}</TableCell>
                                 <TableCell>{task.estimate}h</TableCell>
                                 <TableCell className="min-w-40">
                                   <div className="flex items-center gap-2">
                                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
                                       <div
-                                        className={`h-full rounded-full ${pct > 100 ? "bg-[#e5484d]" : "bg-[#613ae5]"}`}
+                                        className={`h-full rounded-full ${pct > 100 ? "bg-ds-error" : "bg-ds-primary"}`}
                                         style={{ width: `${Math.min(pct, 100)}%` }}
                                       />
                                     </div>
-                                    <span className="w-10 text-right text-xs text-[#625878]">{pct}%</span>
+                                    <span className="w-10 text-right text-xs text-ds-text-secondary">{pct}%</span>
                                   </div>
                                 </TableCell>
                               </TableRow>
@@ -1099,7 +1099,7 @@ function ProjectsContent() {
                           })}
                           {projectTasks.length === 0 ? (
                             <TableRow>
-                              <TableCell colSpan={4} className="py-6 text-center text-sm text-[#625878]">
+                              <TableCell colSpan={4} className="py-6 text-center text-sm text-ds-text-secondary">
                                 No tasks to track yet.
                               </TableCell>
                             </TableRow>
@@ -1114,19 +1114,19 @@ function ProjectsContent() {
                 {projectDetailTab === "FORECAST" ? (
                   <div className="grid gap-4">
                     <div className="grid gap-3 sm:grid-cols-3">
-                      <div className="rounded-xl border border-[#e7e1f7] p-4">
-                        <p className="text-xs font-medium text-[#625878]">Total estimate</p>
-                        <p className="mt-1 text-xl font-bold text-[#29213d]">{totalEstimates}h 00m</p>
+                      <div className="rounded-xl border border-ds-border p-4">
+                        <p className="text-xs font-medium text-ds-text-secondary">Total estimate</p>
+                        <p className="mt-1 text-xl font-bold text-ds-text">{totalEstimates}h 00m</p>
                       </div>
-                      <div className="rounded-xl border border-[#e7e1f7] p-4">
-                        <p className="text-xs font-medium text-[#625878]">Remaining budget</p>
-                        <p className="mt-1 text-xl font-bold text-[#29213d]">
+                      <div className="rounded-xl border border-ds-border p-4">
+                        <p className="text-xs font-medium text-ds-text-secondary">Remaining budget</p>
+                        <p className="mt-1 text-xl font-bold text-ds-text">
                           {remainingHours.toFixed(1)}h
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#e7e1f7] p-4">
-                        <p className="text-xs font-medium text-[#625878]">Alert threshold ({alertThreshold}%)</p>
-                        <p className={`mt-1 text-xl font-bold ${progressPct >= alertThreshold ? "text-[#b42318]" : "text-[#2c7a3f]"}`}>
+                      <div className="rounded-xl border border-ds-border p-4">
+                        <p className="text-xs font-medium text-ds-text-secondary">Alert threshold ({alertThreshold}%)</p>
+                        <p className={`mt-1 text-xl font-bold ${progressPct >= alertThreshold ? "text-ds-error-text" : "text-ds-success-text-active"}`}>
                           {progressPct >= 100
                             ? "Over estimate"
                             : progressPct >= alertThreshold
@@ -1136,9 +1136,9 @@ function ProjectsContent() {
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-[#e7e1f7]">
-                      <div className="border-b border-[#efeafd] px-4 py-3">
-                        <p className="text-sm font-semibold text-[#29213d]">Open tasks forecast</p>
+                    <div className="overflow-hidden rounded-xl border border-ds-border">
+                      <div className="border-b border-ds-border-secondary px-4 py-3">
+                        <p className="text-sm font-semibold text-ds-text">Open tasks forecast</p>
                       </div>
                       <Table>
                         <TableHeader>
@@ -1158,7 +1158,7 @@ function ProjectsContent() {
                               const rem = Math.max(0, task.estimate - loggedHrs);
                               return (
                                 <TableRow key={task.id}>
-                                  <TableCell className="font-medium text-[#29213d]">{task.name}</TableCell>
+                                  <TableCell className="font-medium text-ds-text">{task.name}</TableCell>
                                   <TableCell>{PEOPLE[task.owner] ?? task.owner}</TableCell>
                                   <TableCell>{task.due}</TableCell>
                                   <TableCell>{task.estimate}h</TableCell>
@@ -1168,7 +1168,7 @@ function ProjectsContent() {
                             })}
                           {projectTasks.filter(({ task }) => task.status === "open").length === 0 ? (
                             <TableRow>
-                              <TableCell colSpan={5} className="py-6 text-center text-sm text-[#625878]">
+                              <TableCell colSpan={5} className="py-6 text-center text-sm text-ds-text-secondary">
                                 All tasks are completed.
                               </TableCell>
                             </TableRow>
@@ -1181,10 +1181,10 @@ function ProjectsContent() {
 
                 {/* TAB 5: NOTE */}
                 {projectDetailTab === "NOTE" ? (
-                  <div className="grid gap-3 rounded-xl border border-[#e7e1f7] p-4">
+                  <div className="grid gap-3 rounded-xl border border-ds-border p-4">
                     <div>
-                      <p className="text-sm font-semibold text-[#29213d]">Project note</p>
-                      <p className="text-xs text-[#625878]">
+                      <p className="text-sm font-semibold text-ds-text">Project note</p>
+                      <p className="text-xs text-ds-text-secondary">
                         Keep project brief, important links, or instructions in one place for the team.
                       </p>
                     </div>
@@ -1230,7 +1230,7 @@ function ProjectsContent() {
                       });
                       notify("Project settings saved.");
                     }}
-                    className="grid gap-4 rounded-xl border border-[#e7e1f7] p-4"
+                    className="grid gap-4 rounded-xl border border-ds-border p-4"
                   >
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Field label="Project name">
@@ -1287,12 +1287,12 @@ function ProjectsContent() {
                       />
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="flex items-center gap-2 rounded-lg border border-[#e7e1f7] px-3 py-2 text-sm text-[#29213d]">
+                      <label className="flex items-center gap-2 rounded-lg border border-ds-border px-3 py-2 text-sm text-ds-text">
                         <input
                           type="checkbox"
                           checked={settingsDraft.billable}
                           onChange={(e) => setSettingsChanges((s) => ({ ...s, billable: e.target.checked }))}
-                          className="h-4 w-4 accent-[#613ae5]"
+                          className="h-4 w-4 accent-ds-primary"
                         />
                         Billable by default
                       </label>
@@ -1402,12 +1402,12 @@ function ProjectsContent() {
             </DialogDescription>
           </DialogHeader>
           {deleteProjectTaskCount > 0 ? (
-            <div className="rounded-xl border border-[#f1c4cc] bg-[#fff5f6] px-4 py-3 text-xs font-semibold text-[#9f2338]">
+            <div className="rounded-xl border border-ds-error-border bg-ds-error-bg px-4 py-3 text-xs font-semibold text-ds-error-text">
               Cascade impact: {deleteProjectTaskCount} active task(s)/sub-task(s) under “
               {confirmDeleteProject?.name}” will be soft-deleted together.
             </div>
           ) : (
-            <div className="rounded-xl border border-[#dfd8f7] bg-[#faf8ff] px-4 py-3 text-xs font-medium text-[#625878]">
+            <div className="rounded-xl border border-ds-border bg-ds-fill-alter px-4 py-3 text-xs font-medium text-ds-text-secondary">
               0 task(s)/sub-task(s) under this project · Single-project delete only (no bulk project delete).
             </div>
           )}

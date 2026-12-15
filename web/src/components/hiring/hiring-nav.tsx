@@ -21,7 +21,7 @@ export function HiringNav({ active }: { active: HiringTab }) {
   return (
     <nav
       aria-label="Hiring sections"
-      className="inline-flex flex-wrap gap-1 rounded-xl border border-[#e7e1f7] bg-white p-1"
+      className="inline-flex flex-wrap gap-1 rounded-xl border border-ds-border bg-white p-1"
     >
       {tabs.map((tab) => (
         <Link
@@ -30,8 +30,8 @@ export function HiringNav({ active }: { active: HiringTab }) {
           className={cn(
             "rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors",
             active === tab.key
-              ? "bg-[#613ae5] text-white"
-              : "text-[#625878] hover:bg-[#f4f0ff] hover:text-[#29213d]"
+              ? "bg-ds-primary text-white"
+              : "text-ds-text-secondary hover:bg-ds-primary-bg hover:text-ds-text"
           )}
         >
           {tab.label}

@@ -98,7 +98,7 @@ function AccountStep({
 
   return (
     <div className="grid gap-4">
-      <div role="tablist" aria-label="Candidate account" className="grid grid-cols-2 gap-1 rounded-xl border border-[#e7e1f7] bg-white p-1">
+      <div role="tablist" aria-label="Candidate account" className="grid grid-cols-2 gap-1 rounded-xl border border-ds-border bg-white p-1">
         {([["signin", "Sign in"], ["register", "Register"]] as const).map(([key, label]) => (
           <button
             key={key}
@@ -107,8 +107,8 @@ function AccountStep({
             aria-selected={mode === key}
             onClick={() => setMode(key)}
             className={cn(
-              "min-h-9 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613ae5]",
-              mode === key ? "bg-[#613ae5] text-white" : "text-[#625878] hover:bg-[#f4f0ff]"
+              "min-h-9 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
+              mode === key ? "bg-ds-primary text-white" : "text-ds-text-secondary hover:bg-ds-primary-bg"
             )}
           >
             {label}
@@ -141,11 +141,11 @@ function AccountStep({
         </form>
       )}
 
-      <div className="flex items-center gap-3 text-xs text-[#777087]">
-        <span className="h-px flex-1 bg-[#e7e1f7]" />or<span className="h-px flex-1 bg-[#e7e1f7]" />
+      <div className="flex items-center gap-3 text-xs text-ds-text-secondary">
+        <span className="h-px flex-1 bg-ds-primary-bg-hover" />or<span className="h-px flex-1 bg-ds-primary-bg-hover" />
       </div>
       <Button type="button" variant="secondary" onClick={onGuest}>Continue as guest</Button>
-      <p className="text-xs text-[#625878]">
+      <p className="text-xs text-ds-text-secondary">
         With an account you can see all your applications in one place. Guests get a private link to follow one application.
       </p>
     </div>
@@ -276,21 +276,21 @@ export function ApplyDialog({ job }: { job: Job }) {
                 Thank you for applying to {job.title}. Your candidate portal link is ready below.
               </DialogDescription>
             </DialogHeader>
-            <div className="rounded-xl border border-[#e7e1f7] bg-[#f8f6fd] p-4 text-sm">
-              <p className="font-semibold text-[#29213d]">Candidate Portal link</p>
-              <p className="mt-1 text-[#625878]">
+            <div className="rounded-xl border border-ds-border bg-ds-fill-alter p-4 text-sm">
+              <p className="font-semibold text-ds-text">Candidate Portal link</p>
+              <p className="mt-1 text-ds-text-secondary">
                 Track your application status, complete assessments, and book interviews here:
               </p>
               <Link
                 href={`/candidate-portal?token=${encodeURIComponent(portalToken)}`}
-                className="mt-2 inline-block font-semibold text-[#613ae5] underline"
+                className="mt-2 inline-block font-semibold text-ds-primary underline"
               >
                 Open Candidate Portal →
               </Link>
               {account ? (
-                <p className="mt-2 text-xs text-[#625878]">
+                <p className="mt-2 text-xs text-ds-text-secondary">
                   You can also find it under{" "}
-                  <Link href="/candidate-portal" className="font-semibold text-[#613ae5] underline">My applications</Link>.
+                  <Link href="/candidate-portal" className="font-semibold text-ds-primary underline">My applications</Link>.
                 </p>
               ) : null}
             </div>
@@ -347,7 +347,7 @@ export function ApplyDialog({ job }: { job: Job }) {
                   setResumeError(file ? "" : "Upload your resume to apply.");
                 }}
               />
-              {resumeFile ? <span className="text-xs font-normal text-[#625878]">{resumeFile.name}</span> : null}
+              {resumeFile ? <span className="text-xs font-normal text-ds-text-secondary">{resumeFile.name}</span> : null}
             </Field>
             <Field label="Experience summary / CV highlights (optional)" error={errors.cv?.message}>
               <Textarea
@@ -383,7 +383,7 @@ export function ApplyDialog({ job }: { job: Job }) {
                   setCoverError("");
                 }}
               />
-              {coverFile ? <span className="text-xs font-normal text-[#625878]">{coverFile.name}</span> : null}
+              {coverFile ? <span className="text-xs font-normal text-ds-text-secondary">{coverFile.name}</span> : null}
             </Field>
             <DialogFooter>
               {account ? (

@@ -10,7 +10,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-accent text-white hover:bg-accent-hover",
         secondary: "border border-line bg-surface text-foreground hover:bg-surface-muted",
-        danger: "border border-[#f1c4cc] bg-[#fff5f6] text-[#9f2338] hover:bg-[#ffe8ec]",
+        danger: "border border-ds-error-border bg-ds-error-bg text-ds-error-text hover:bg-ds-error-bg",
         ghost: "text-muted hover:bg-surface-muted hover:text-foreground",
         link: "text-accent-hover underline-offset-4 hover:underline p-0 h-auto font-semibold",
       },

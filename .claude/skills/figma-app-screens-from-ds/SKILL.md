@@ -75,4 +75,5 @@ For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow
 - A fill rule for wide rows must not touch centred navigation.
 - Setting a variant on a nested instance replaces its children, so look nodes up again after each `setProperties` call.
 - `figma.com` asset URLs are blocked from the sandbox; use `enableBase64Response` or `node.screenshot()` to see screens.
+- App colours come only from DS tokens: `web/src/app/globals.css` defines `--color-ds-*` (one per DS token, e.g. `ds-text-secondary` = colorTextSecondary), used as Tailwind classes (`text-ds-text`, `bg-ds-primary-bg`, `border-ds-border`) or `var(--color-ds-*)`. Never write a hex value in a component; pick the closest DS token by role (text, border, bg, status).
 - When the code changes to match, keep it in step: a small `ConfirmDialogContent` for text-only dialogs, regular-weight form labels, native checkboxes with the primary accent, and the logo from `web/public/brand/peopledesk-logo.svg`.

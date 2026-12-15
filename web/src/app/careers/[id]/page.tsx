@@ -35,15 +35,15 @@ export default async function CareerDetailPage({
   const seedJob = SEED_JOBS.find((j) => j.id === id) ?? null;
 
   return (
-    <div className="min-h-screen bg-[#f6f4fb]">
-      <header className="border-b border-[#e7e1f7] bg-white">
+    <div className="min-h-screen bg-ds-fill-alter">
+      <header className="border-b border-ds-border bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-          <Link href="/careers" className="text-sm font-semibold text-[#613ae5] hover:underline">
+          <Link href="/careers" className="text-sm font-semibold text-ds-primary hover:underline">
             ← All open roles
           </Link>
           <Link
             href="/"
-            className="rounded-lg border border-[#dfd8f7] px-3 py-1.5 text-sm font-semibold text-[#29213d] hover:bg-[#f4f0ff]"
+            className="rounded-lg border border-ds-border px-3 py-1.5 text-sm font-semibold text-ds-text hover:bg-ds-primary-bg"
           >
             Back to Workspace
           </Link>

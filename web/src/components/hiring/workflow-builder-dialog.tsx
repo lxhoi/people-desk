@@ -463,7 +463,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                 </fieldset>
               );
             })}
-            {error ? <p role="alert" className="text-sm text-[#9f2338]">{error}</p> : null}
+            {error ? <p role="alert" className="text-sm text-ds-error-text">{error}</p> : null}
             <DialogFooter className="border-t border-line pt-4">
               <Button type="button" variant="ghost" disabled={mutation.isPending || Boolean(stageDraft)} onClick={() => { setError(""); setStep("details"); }}>Back</Button>
               <Button type="button" variant="secondary" disabled={mutation.isPending} onClick={onClose}>Cancel</Button>

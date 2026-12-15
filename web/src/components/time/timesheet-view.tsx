@@ -42,7 +42,7 @@ const ROW_LAYOUT = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap
 const ROW_TIME = "col-start-1 row-start-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums sm:col-start-2 sm:row-start-1 sm:justify-end sm:gap-x-4";
 const ROW_ACTIONS = "col-start-2 row-span-2 row-start-1 flex items-center gap-1.5 sm:col-start-3 sm:row-span-1";
 const SECONDARY_ACTION = "border-line bg-surface text-foreground hover:bg-surface-muted";
-const STOP_TIMER_STYLE = "border-[#a61b33] bg-[#b4233b] text-white hover:bg-[#901a2e]";
+const STOP_TIMER_STYLE = "border-ds-error bg-ds-error text-white hover:bg-ds-error-hover";
 
 const RECURRENCE_LABELS: Record<NonNullable<TimeEntry["recurrence"]>, string> = {
   none: "Doesn't repeat",
@@ -139,7 +139,7 @@ function InfoTooltip({
         onFocus={show}
         onBlur={hide}
         onClick={show}
-        className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-[#613ae5] ${className}`}
+        className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ds-primary ${className}`}
       >
         <Icon className="size-3.5" aria-hidden="true" />
       </button>
@@ -901,7 +901,7 @@ export function TimesheetView({
                               event.dataTransfer.effectAllowed = "move";
                               event.dataTransfer.setData("text/plain", entry.id);
                             }}
-                            className={`absolute z-10 overflow-hidden rounded-md border border-line border-l-2 border-l-accent bg-accent-soft text-left leading-tight text-foreground transition-colors hover:border-accent hover:bg-[#e2d9ff] ${
+                            className={`absolute z-10 overflow-hidden rounded-md border border-line border-l-2 border-l-accent bg-accent-soft text-left leading-tight text-foreground transition-colors hover:border-accent hover:bg-ds-primary-bg-hover ${
                               laneCount > 1 ? "px-1 py-0.5 text-[9px]" : "px-2 py-0.5 text-[11px]"
                             }`}
                             style={{
