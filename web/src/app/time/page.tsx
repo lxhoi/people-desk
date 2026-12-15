@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Info, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
+  ConfirmDialogContent,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -1325,21 +1326,17 @@ function TimeTrackingContent() {
               </Select>
             </Field>
             <Field label="Repeat on weekdays">
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
                 {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, day) => {
                   const checked = recurringWeekdays.includes(day);
                   return (
                     <label
                       key={label}
-                      className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                        checked
-                          ? "border-[#613ae5] bg-[#efeaff] text-[#613ae5]"
-                          : "border-[#dfd8f7] bg-white text-[#29213d] hover:bg-[#faf8ff]"
-                      }`}
+                      className="flex cursor-pointer items-center gap-2 text-sm text-[#29213d]"
                     >
                       <input
                         type="checkbox"
-                        className="sr-only"
+                        className="h-4 w-4 accent-[#613ae5]"
                         checked={checked}
                         onChange={(event) =>
                           setRecurringWeekdays((current) =>
@@ -1349,15 +1346,6 @@ function TimeTrackingContent() {
                           )
                         }
                       />
-                      <span
-                        className={`grid h-3.5 w-3.5 place-items-center rounded-[4px] border ${
-                          checked
-                            ? "border-[#613ae5] bg-[#613ae5] text-white"
-                            : "border-[#dfd8f7] bg-white"
-                        }`}
-                      >
-                        {checked ? <Check className="h-2.5 w-2.5" /> : null}
-                      </span>
                       {label}
                     </label>
                   );
@@ -1542,7 +1530,7 @@ function TimeTrackingContent() {
                 </p>
               ) : null}
             </div>
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#29213d]">
+            <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-[#29213d]">
               <input
                 type="checkbox"
                 checked={watchedManualRecurrence !== "none"}
@@ -1562,7 +1550,7 @@ function TimeTrackingContent() {
             </label>
             {watchedManualRecurrence !== "none" ? (
               <section className="grid gap-3 rounded-xl border border-[#eee8dc] bg-[#fcf9f5] p-3.5">
-                <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#29213d]">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-[#29213d]">
                   <span>Every</span>
                   <Input
                     type="number"
@@ -1627,15 +1615,11 @@ function TimeTrackingContent() {
                           return (
                             <label
                               key={label}
-                              className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                                checked
-                                  ? "border-[#613ae5] bg-[#efeaff] text-[#613ae5]"
-                                  : "border-[#dfd8f7] bg-white text-[#29213d] hover:bg-[#faf8ff]"
-                              }`}
+                              className="flex cursor-pointer items-center gap-2 text-sm text-[#29213d]"
                             >
                               <input
                                 type="checkbox"
-                                className="sr-only"
+                                className="h-4 w-4 accent-[#613ae5]"
                                 checked={checked}
                                 onChange={(event) =>
                                   setManualRecurrenceDays((current) =>
@@ -1671,25 +1655,23 @@ function TimeTrackingContent() {
                       }
                     />
                   </Field>
-                  <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm font-medium text-[#29213d]">
+                  <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm text-[#29213d]">
                     <input
                       type="checkbox"
                       checked={watchedSkipNonWorkingDays}
                       onChange={(event) =>
                         manualForm.setValue("skipNonWorkingDays", event.target.checked)
                       }
-                      className="h-4 w-4 accent-[#f97316]"
+                      className="h-4 w-4 accent-[#613ae5]"
                     />
                     Skip non-working days
                   </label>
                 </div>
-                <div className="rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 py-2.5 text-xs text-[#1e3a8a]">
-                  <p className="font-semibold">
+                <div role="note" className="flex gap-2 rounded-lg border border-[#91caff] bg-[#e6f4ff] px-3 py-2 text-sm text-[#29213d]">
+                  <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-[#1677ff] text-white" />
+                  <p>
                     Repeats every {watchedRecurrenceInterval} {watchedManualRecurrence === "daily" ? "day(s)" : "week(s)"}, starting {formatDateDMY(watchedManualDay || selectedDay)} — through {watchedRecurrenceUntil ? formatDateDMY(watchedRecurrenceUntil) : `${formatDateDMY(addLocalDays(watchedManualDay || selectedDay, DEFAULT_RECURRENCE_DAYS))} (4-week default)`}
-                    {watchedSkipNonWorkingDays ? ", skipping non-working days" : ""}.
-                  </p>
-                  <p className="mt-2 border-t border-[#bfdbfe] pt-2">
-                    Planned rows are created for matching days through the end date, or for 4 weeks if left blank.
+                    {watchedSkipNonWorkingDays ? ", skipping non-working days" : ""}. Planned rows are created for matching days through the end date, or for 4 weeks if left blank.
                   </p>
                 </div>
               </section>
@@ -1713,31 +1695,29 @@ function TimeTrackingContent() {
 
       {/* Over 8h Warning Modal */}
       <Dialog open={Boolean(over8Warning)} onOpenChange={(o) => !o && restoreOver8Entry()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Over-8h daily total warning</DialogTitle>
-            <DialogDescription>
+        <ConfirmDialogContent
+          title="Over-8h daily total"
+          description={
+            <>
               Saving this entry will bring your total on {over8Warning ? formatDateDMY(over8Warning.day) : ""} to{" "}
-              <strong>{formatDecimalHours(over8Warning?.projectedTotalSeconds ?? 0)}</strong>.
-              The daily target is 8 hours.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="secondary"
-              onClick={restoreOver8Entry}
-            >
-              No — Correct entry
-            </Button>
-            <Button
-              onClick={() => {
-                if (over8Warning) void commitEntry(over8Warning);
-              }}
-            >
-              Yes — Save hours
-            </Button>
-          </DialogFooter>
-        </DialogContent>
+              <strong>{formatDecimalHours(over8Warning?.projectedTotalSeconds ?? 0)}</strong>. The daily target is 8 hours.
+            </>
+          }
+          footer={
+            <>
+              <Button variant="secondary" onClick={restoreOver8Entry}>
+                No, correct entry
+              </Button>
+              <Button
+                onClick={() => {
+                  if (over8Warning) void commitEntry(over8Warning);
+                }}
+              >
+                Yes, save hours
+              </Button>
+            </>
+          }
+        />
       </Dialog>
 
       <Dialog open={noOpenTaskDialog} onOpenChange={setNoOpenTaskDialog}>
@@ -1803,57 +1783,50 @@ function TimeTrackingContent() {
       </Dialog>
 
       <Dialog open={Boolean(pastTimerPrompt)} onOpenChange={(open) => !open && setPastTimerPrompt(null)}>
-        <DialogContent className="w-[min(520px,calc(100vw-28px))]">
-          <DialogHeader>
-            <DialogTitle>You’re not on today’s timesheet</DialogTitle>
-            <DialogDescription>
-              {pastTimerPrompt
-                ? `You’re viewing ${formatLongDay(pastTimerPrompt.day)}. Do you want to start the timer on this date or on today (${formatLongDay(today)})?`
-                : null}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="justify-between">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => void startPastDateTimer(pastTimerPrompt, true)}
-            >
-              Start on today
-            </Button>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="ghost" onClick={() => setPastTimerPrompt(null)}>
-                Cancel
+        <ConfirmDialogContent
+          title="You’re not on today’s timesheet"
+          description={
+            pastTimerPrompt
+              ? `You’re viewing ${formatLongDay(pastTimerPrompt.day)}. Do you want to start the timer on this date or on today (${formatLongDay(today)})?`
+              : null
+          }
+          footer={
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <Button type="button" variant="secondary" onClick={() => void startPastDateTimer(pastTimerPrompt, true)}>
+                Start on today
               </Button>
-              <Button
-                type="button"
-                onClick={() => void startPastDateTimer(pastTimerPrompt, false)}
-              >
-                {pastTimerPrompt ? `Start on ${formatDayMonth(pastTimerPrompt.day)}` : "Start"}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="ghost" onClick={() => setPastTimerPrompt(null)}>
+                  Cancel
+                </Button>
+                <Button type="button" onClick={() => void startPastDateTimer(pastTimerPrompt, false)}>
+                  {pastTimerPrompt ? `Start on ${formatDayMonth(pastTimerPrompt.day)}` : "Start"}
+                </Button>
+              </div>
             </div>
-          </DialogFooter>
-        </DialogContent>
+          }
+        />
       </Dialog>
 
       <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <DialogContent>
-          {deleteTarget && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{"id" in deleteTarget ? "Delete time entry?" : "Delete planned row?"}</DialogTitle>
-                <DialogDescription>
-                  Remove {state.tasks.find((task) => task.id === deleteTarget.task)?.name ?? deleteTarget.task}
-                  {"id" in deleteTarget ? ` (${deleteTarget.startTime}–${deleteTarget.endTime})` : ""}
-                  {" "}from {formatDateDMY(deleteTarget.day)}?
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
+        {deleteTarget ? (
+          <ConfirmDialogContent
+            title={"id" in deleteTarget ? "Delete time entry?" : "Delete planned row?"}
+            description={
+              <>
+                Remove {state.tasks.find((task) => task.id === deleteTarget.task)?.name ?? deleteTarget.task}
+                {"id" in deleteTarget ? ` (${deleteTarget.startTime}–${deleteTarget.endTime})` : ""} from{" "}
+                {formatDateDMY(deleteTarget.day)}? This can’t be undone.
+              </>
+            }
+            footer={
+              <>
                 <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
-                <Button variant="danger" disabled={mutation.isPending} onClick={() => void deleteTime()}>Delete</Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
+                <Button disabled={mutation.isPending} onClick={() => void deleteTime()}>Delete</Button>
+              </>
+            }
+          />
+        ) : null}
       </Dialog>
     </>
   );

@@ -139,7 +139,7 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
     <div className={cn("flex min-h-screen bg-background text-foreground", isTimesheet && "lg:h-dvh lg:min-h-0")}>
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-surface p-4 lg:block">
         <Link href="/" className="mb-6 flex items-center gap-3 rounded-lg px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-sm font-semibold text-white" aria-hidden="true">K</span>
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-base font-semibold text-white" aria-hidden="true">K</span>
           <span>
             <span className="block text-sm font-semibold">Kobizo</span>
             <span className="block text-xs text-muted">Workspace</span>
@@ -171,7 +171,10 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
                 <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} onNavigate={() => setNavigationOpen(false)} />
               </DialogContent>
             </Dialog>
-            <span className="truncate text-sm font-semibold">peopleDesk</span>
+            <Link href="/" aria-label="peopleDesk home" className="flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/peopledesk-logo.svg" alt="peopleDesk" width={100} height={24} className="h-6 w-auto" />
+            </Link>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">

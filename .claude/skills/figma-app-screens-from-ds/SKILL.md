@@ -1,0 +1,74 @@
+---
+name: figma-app-screens-from-ds
+description: Rebuild a web app's screens in Figma using only a design system's tokens, styles and components, with full auto-layout, matching the live app.
+---
+
+# Rebuild app screens in Figma from a design system
+
+Use this skill when the user wants Figma screens that match a running app (for example Next.js) and are built only from a given DS library.
+
+## Inputs to confirm
+- The target Figma file and page or section (fileKey and node-id from the URL).
+- The DS library file. Variables, styles and components are imported by key.
+- Which tab or flow of the app to cover. Capture every state of it: empty, with data, dialogs, menus, popovers, and warnings.
+- Never modify the app's code or config without asking.
+
+## Steps
+1. **Session.** Call `create_session` on the target file. Load the figma-use skill before the first `use_figma` call. Reuse the sessionId on every call.
+2. **Capture the app.** Run the app locally. Use Playwright to screenshot each state and to extract the DOM: box, layout direction, gap, padding, colours, font and text. Read the source for layout limits such as `max-w-*`, table min widths and grid columns.
+3. **Map to DS.**
+   - Use `search_design_system` and import by key: colour variables (colorPrimary, colorText*, colorBg*, colorBorder*), spacing variables (padding*, margin*), radius variables and text styles.
+   - Every fill, stroke, padding, gap and radius must be bound to a variable. Every text must use a text style. No raw hex values.
+   - Icons: use the DS `Icon` component set, which has a Size variant and an `Icon#` INSTANCE_SWAP property. Map each app icon to an `Outlined/*` icon, for example lucide clock to clock-circle and lucide workflow to apartment. Use size 16 in navigation and 14 inline, keeping the old colour variable.
+4. **Build with auto-layout everywhere.**
+   - No frame may have `layoutMode NONE`. Overlays such as masks, dialogs, menus and toasts are the only children with ABSOLUTE positioning.
+   - Frame: 1920 wide, height at least 1080 (minHeight on the app row). Taller content grows the frame; never crop it.
+   - Apply the app's max content width, for example `maxWidth 1440` on the Content frame, with the parent's counter axis centred.
+   - Use HUG for content and FILL for stretch. Avoid FIXED heights except for fixed elements such as hour rows and DS buttons.
+   - Turn clip on only for frames that have a corner radius.
+   - Use one shared Sidebar and one shared Header component across all screens.
+5. **Use DS components, not hand-built ones.**
+   - Buttons: primary filled uses `Button` with Variant=solid. Default buttons use `Default Button` with outlined or text. Danger buttons use `Danger Button`. Size is middle (32px) or small (24px). Use Icon Only=True for icon buttons.
+   - Keep instance sizing FIXED at the main component height, or padding collapses.
+   - Swap the nested Icon through its `Icon#` property.
+   - Use `Segmented` for view toggles, and Input, Select, Checkbox, DatePicker and Modal where they exist.
+   - Before building anything by hand, search the DS for it. Hand-built frames named `Button /`, `Menu`, `Field label /`, `status`, an `input` box with a check icon, or a coloured note box are always a miss. Map them like this:
+
+     | Hand-built | DS component |
+     |---|---|
+     | Label text + control (`Field label / X`) | `Form Item` (Type=Select, Text, Textarea, Date Picker...). Set the label with `Text#` on `Form Item Label`, copy the control's props, set `Placeholder=False` on filled values, hide `.Form Item Footer` |
+     | A label on a group (weekdays, "Every") | `Form Item Label` (vertical or horizontal) |
+     | Checkbox + text | `Checkbox` with `Show Label=True` and `Label#` |
+     | Coloured info or warning box | `Alert` (Type=Info/Warning). Its Description text uses an unlicensed font, so use `Description=False` and put the whole message in `Message#` |
+     | Row actions menu | `Dropdown Raw Menu`. Hide extra `.Dropdown Item`s; set `Danger=True` on the item first, then set the option text |
+     | Toast | `Message` (Type=success...) |
+     | `+` / value buttons in a table cell | `Default Button` Variant=text; empty cells use Icon Only with `Outlined/plus` |
+     | Workspace or user initials | `Avatar` (Square=True for the workspace, Content=text, Presets=purple for users). Never a stretched frame |
+
+   - Only when the DS has nothing (for example a calendar event block or a day cell), make a local component with text properties and a Hover state.
+   - Header and Sidebar are shared by every screen, so they live in the DS file (section `peopleDesk App shell` on the Layout page), not as local components. The header shows the brand logo (`Brand / peopleDesk logo`, from the repo's `peopleDesk/assets/Group4.svg`), never the text "peopleDesk" and never the DS `logo` set, which is the Ant Design mark. New DS components only reach other files after someone publishes the library.
+6. **Modals.**
+   - A modal whose body is only text (confirm, delete, warning) uses DS `Modal` Type=dialog (416px, icon + title + text, Cancel + primary). Delete is the primary solid button, not a danger button.
+   - With three actions, set the dialog `.Footer` Content Type=Slot and swap the slot to a local footer: secondary on the left, Cancel (text button) and primary on the right, all hugging and on one row. Stacked full-width buttons are for mobile only.
+   - Forms use `Modal` Type=modal. Keep the subtitle tight under the title (header padding-bottom 0, subtitle padding-top 0) and leave a bigger gap (8px more) before the first field, so the hierarchy reads.
+7. **Overlays.** Size the mask to the screen. Centre dialogs on both axes, at least 32px from the top. Anchor menus and popovers to their trigger.
+8. **Calendar or absolutely positioned items.** Whenever column width changes, recompute lanes: `w = (colW - 6 - (n-1)*4) / n` and `x = 3 + i*(w+4)`.
+9. **Text.** Task names in rows, tables and calendar events use the `*/Strong` style of the same size. When restyling by layer name, skip anything inside an instance (the sidebar has `Link /` layers too).
+10. **Layout on the canvas.** Put screens in a section, with one nested section per view filter (for example `1 · Day`, `2 · Week`, `3 · Calendar`) and a last section `Edge cases` for loading, error, warnings and prompts. Inside, rows of up to 6 screens with a 200px gap. Name screens `Feature / View / State`.
+11. **Web app layout.** Content uses the full width of the main column with 24–32px side padding. Wide side margins and 120px padding are for landing pages only.
+
+## Verification, before reporting
+- Crop audit: no child extends outside a clipping parent.
+- No frames without auto-layout.
+- Every paint is bound to a variable and every text uses a style.
+- Screenshot several screens with `get_screenshot` and compare them with the app.
+- Component sets: every variant has a fixed width (a FILL child in a set collapses to a few pixels) and interactive ones have a Hover variant.
+
+## Gotchas
+- When a variable is bound, the paint's `opacity` already carries the variable's alpha. Do not multiply it again.
+- Instance sublayers cannot be renamed. Rename the main component instead.
+- Text in a single-line event needs `textTruncation ENDING` and `maxLines 1`.
+- A fill rule for wide rows must not touch centred navigation.
+- Setting a variant on a nested instance replaces its children, so look nodes up again after each `setProperties` call.
+- `figma.com` asset URLs are blocked from the sandbox; use `enableBase64Response` or `node.screenshot()` to see screens.
+- When the code changes to match, keep it in step: a small `ConfirmDialogContent` for text-only dialogs, regular-weight form labels, native checkboxes with the primary accent, and the logo from `web/public/brand/peopledesk-logo.svg`.

@@ -1,7 +1,7 @@
 "use client";
 
 import * as Popover from "@radix-ui/react-popover";
-import { Calendar, ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -155,7 +155,6 @@ export function TimesheetRowActions({
           }}
         >
           <DropdownMenuItem disabled={Boolean(editLock)} onSelect={onEdit}>
-            <Pencil className="mr-2 size-3.5 text-muted" aria-hidden="true" />
             Edit
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -165,11 +164,9 @@ export function TimesheetRowActions({
               setPickerOpen(true);
             }}
           >
-            <Calendar className="mr-2 size-3.5 text-muted" aria-hidden="true" />
             Change date
           </DropdownMenuItem>
           <DropdownMenuItem destructive disabled={Boolean(deleteLock)} onSelect={onDelete}>
-            <Trash2 className="mr-2 size-3.5" aria-hidden="true" />
             Delete
           </DropdownMenuItem>
           {(editLock || deleteLock) && (

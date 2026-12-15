@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus, Copy, Info, Play, Repeat2, Square, TriangleAlert } from "lucide-react";
+import { CalendarPlus, Copy, Info, Play, Plus, Repeat2, Square, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -244,7 +244,7 @@ function TaskLabel({ task, project, taskId, projectId }: {
   return (
     <>
       <span className="flex items-center gap-1 font-semibold text-foreground">
-        <TaskLink task={task} project={project} fallback={taskId} className="text-accent-hover" />
+        <TaskLink task={task} project={project} fallback={taskId} className="font-semibold text-accent-hover" />
         {task && (
           <InfoTooltip
             icon={Info}
@@ -712,7 +712,7 @@ export function TimesheetView({
                                   seconds ? "text-foreground" : "text-muted",
                                 )}
                               >
-                                {seconds ? duration(seconds) : "+"}
+                                {seconds ? duration(seconds) : <Plus className="mx-auto size-3.5" aria-hidden="true" />}
                               </button>
                             </td>
                           );
@@ -801,7 +801,7 @@ export function TimesheetView({
                       type="button"
                       aria-pressed={day === selectedDay}
                       onClick={() => onSelectDay(day)}
-                      className="block cursor-pointer text-left font-semibold hover:underline"
+                      className="-mx-1 block cursor-pointer rounded-md px-1 text-left font-semibold transition-colors hover:bg-surface-muted"
                     >
                       {weekdayShort(day)} {formatShortDateDM(day)}
                     </button>
@@ -901,7 +901,7 @@ export function TimesheetView({
                               event.dataTransfer.effectAllowed = "move";
                               event.dataTransfer.setData("text/plain", entry.id);
                             }}
-                            className={`absolute z-10 overflow-hidden rounded-md border border-line border-l-2 border-l-accent bg-accent-soft text-left leading-tight text-foreground hover:border-accent ${
+                            className={`absolute z-10 overflow-hidden rounded-md border border-line border-l-2 border-l-accent bg-accent-soft text-left leading-tight text-foreground transition-colors hover:border-accent hover:bg-[#e2d9ff] ${
                               laneCount > 1 ? "px-1 py-0.5 text-[9px]" : "px-2 py-0.5 text-[11px]"
                             }`}
                             style={{

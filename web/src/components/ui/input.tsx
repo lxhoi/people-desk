@@ -73,7 +73,7 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="grid gap-1.5 text-sm font-semibold text-[#29213d]">
+    <label className="grid gap-2 text-sm text-[#29213d]">
       <span className={error ? "text-[#b4233b]" : undefined}>{label}</span>
       {children}
       {error ? <span className="text-xs font-semibold text-[#b4233b]">{error}</span> : null}
