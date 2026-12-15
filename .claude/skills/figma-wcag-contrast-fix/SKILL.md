@@ -5,6 +5,8 @@ description: Audit Figma screens for WCAG 2.2 AA (text and icon contrast, target
 
 # WCAG AA audit and fix in Figma with DS tokens
 
+For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow it after every change: keep Figma and the Next.js app in sync, commit and push to `main`, report in Vietnamese, and update these skills.
+
 ## Audit (read-only first)
 Run one `use_figma` script over the section.
 

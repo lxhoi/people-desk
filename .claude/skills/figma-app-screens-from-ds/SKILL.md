@@ -7,6 +7,8 @@ description: Rebuild a web app's screens in Figma using only a design system's t
 
 Use this skill when the user wants Figma screens that match a running app (for example Next.js) and are built only from a given DS library.
 
+For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow it after every change: keep Figma and the Next.js app in sync, commit and push to `main`, report in Vietnamese, and update these skills.
+
 ## Inputs to confirm
 - The target Figma file and page or section (fileKey and node-id from the URL).
 - The DS library file. Variables, styles and components are imported by key.

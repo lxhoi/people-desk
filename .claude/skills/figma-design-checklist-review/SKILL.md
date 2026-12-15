@@ -7,6 +7,8 @@ description: Review and fix Figma screens against a design-system and feature ch
 
 Use this skill when the user shares a DS or feature checklist, or asks whether screens follow DS, accessibility and hygiene rules.
 
+For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow it after every change: keep Figma and the Next.js app in sync, commit and push to `main`, report in Vietnamese, and update these skills.
+
 ## 1. Read-only audit
 Run one script that returns:
 - Screen sizes. Target: 1920 wide, at least 1080 tall.
