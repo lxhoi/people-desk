@@ -77,7 +77,7 @@ function WorkspaceNavigation({
         .map((group) => (
         <div key={group.label}>
           <p className="mb-1 px-3 text-xs font-medium text-muted">{group.label}</p>
-          <div className="grid gap-0.5">
+          <div className="grid gap-1">
             {group.items.map(({ href, label, icon: Icon }) => {
               const active = activeHref === href || (href !== "/" && activeHref.startsWith(`${href}/`));
 
@@ -88,8 +88,8 @@ function WorkspaceNavigation({
                   aria-current={active ? "page" : undefined}
                   onNavigate={onNavigate}
                   className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent lg:min-h-9",
-                    active ? "bg-accent-soft text-accent-hover" : "text-muted hover:bg-surface-muted hover:text-foreground",
+                    "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent lg:min-h-10",
+                    active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-muted hover:text-foreground",
                   )}
                 >
                   <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -138,7 +138,7 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
 
   return (
     <div className={cn("flex min-h-screen bg-background text-foreground", isTimesheet && "lg:h-dvh lg:min-h-0")}>
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-surface p-4 lg:block">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 lg:block">
         <Link href="/" className="mb-6 flex items-center gap-3 rounded-lg px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={DEMO_COMPANY.logo} alt="" width={40} height={40} className="size-10 shrink-0 rounded-lg" />
