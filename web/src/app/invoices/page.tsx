@@ -32,6 +32,7 @@ import { canAccess, isProjectInScope } from "@/lib/permissions";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import type { Invoice } from "@/lib/types";
 import { formatDateDMY, formatDecimalHours, uid } from "@/lib/utils";
+import { DEMO_COMPANY } from "@/lib/demo-identity";
 
 function formatInvoiceAmount(invoice: Pick<Invoice, "amount" | "currency">) {
   return new Intl.NumberFormat("en-US", {
@@ -106,7 +107,7 @@ function InvoicesInner({
       number: num,
       date: toDate,
       project,
-      sender: "Kobizo JSC",
+      sender: DEMO_COMPANY.legalName,
       recipient,
       service: `${selectedProject.name} delivery (${formatDateDMY(fromDate)} to ${formatDateDMY(
         toDate

@@ -104,11 +104,11 @@ function initialState(today) {
   ];
   const entries = createDemoEntries(today, projects, tasks, []);
   const invoiceSpecs = [
-    ["INV-2026-104", "atlas", -5, "Kobizo JSC", "Northstar Labs", "Atlas operations and platform delivery", 15, "Sent"],
-    ["INV-2026-097", "people", -19, "Kobizo JSC", "Evergreen People Co.", "peopleDesk product and employee experience", 15, "Paid"],
-    ["INV-2026-088", "phoenix", -39, "Kobizo JSC", "Northstar Labs", "Phoenix mobile experience delivery", 15, "Paid"],
-    ["INV-2026-076", "finance", -61, "Kobizo JSC", "Lotus Finance Group", "Finance operations and reporting support", 15, "Overdue"],
-    ["INV-2026-061", "studio", -83, "Kobizo JSC", "Kobizo Design Studio", "Design system maintenance and documentation", 15, "Paid"]
+    ["INV-2026-104", "atlas", -5, "Lumivo JSC", "Northstar Labs", "Atlas operations and platform delivery", 15, "Sent"],
+    ["INV-2026-097", "people", -19, "Lumivo JSC", "Evergreen People Co.", "peopleDesk product and employee experience", 15, "Paid"],
+    ["INV-2026-088", "phoenix", -39, "Lumivo JSC", "Northstar Labs", "Phoenix mobile experience delivery", 15, "Paid"],
+    ["INV-2026-076", "finance", -61, "Lumivo JSC", "Lotus Finance Group", "Finance operations and reporting support", 15, "Overdue"],
+    ["INV-2026-061", "studio", -83, "Lumivo JSC", "Lumivo Design Studio", "Design system maintenance and documentation", 15, "Paid"]
   ];
   const invoices = invoiceSpecs.map(([number, project, offset, sender, recipient, service, count, status]) => {
     const cutoff = addDays(today, offset);

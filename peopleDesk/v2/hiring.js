@@ -160,7 +160,7 @@ export function createHiring({ state, params, slug, text, option, options, butto
       "", "ABOUT THE ROLE", job.description, "", "WHAT YOU’LL DO", ...details.duties.map(item => `• ${item}`),
       "", "WHAT YOU BRING", ...details.requirements.map(item => `• ${item}`), "", "NICE TO HAVE", ...details.nice.map(item => `• ${item}`),
       "", "WHAT WE OFFER", "Competitive compensation, annual leave, health coverage, learning budget and flexible team collaboration.",
-      "", "ABOUT KOBIZO", "Kobizo builds practical tools that help people and teams do their best work.",
+      "", "ABOUT LUMIVO", "Lumivo builds practical tools that help people and teams do their best work.",
       "", "Hiring process", job.stages.map((item, index) => `${index + 1}. ${item.name}`).join("\n")].join("\n");
   };
   const jdDownload = job => `<a class="button secondary" download="${text(job.id)}-job-description.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent(jdText(job))}">Download</a>`;
@@ -171,7 +171,7 @@ export function createHiring({ state, params, slug, text, option, options, butto
       <p><strong>Compensation:</strong> ${text(details.salary)}</p><h3>About the role</h3><p>${text(job.description)}</p>
       <h3>What you’ll do</h3>${list(details.duties)}<h3>What you bring</h3>${list(details.requirements)}
       <h3>Nice to have</h3>${list(details.nice)}<h3>What we offer</h3><p>Competitive compensation, annual leave, health coverage, learning budget and flexible team collaboration.</p>
-      <h3>About Kobizo</h3><p>Kobizo builds practical tools that help people and teams do their best work.</p>
+      <h3>About Lumivo</h3><p>Lumivo builds practical tools that help people and teams do their best work.</p>
       <h3>Hiring process</h3>${list(job.stages.map((item, index) => `${index + 1}. ${item.name}`))}<div class="hiring-jd-download">${jdDownload(job)}</div></div>`;
   };
   const candidateProfile = item => {

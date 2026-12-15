@@ -33,6 +33,7 @@ import { useAppMutation, useAppState, useResetAppState } from "@/lib/queries";
 import type { Role } from "@/lib/types";
 import { canAccess, type AppArea } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 
 const NAV_GROUPS = [
   {
@@ -139,9 +140,10 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
     <div className={cn("flex min-h-screen bg-background text-foreground", isTimesheet && "lg:h-dvh lg:min-h-0")}>
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-surface p-4 lg:block">
         <Link href="/" className="mb-6 flex items-center gap-3 rounded-lg px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-base font-semibold text-white" aria-hidden="true">K</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={DEMO_COMPANY.logo} alt="" width={40} height={40} className="size-10 shrink-0 rounded-lg" />
           <span>
-            <span className="block text-sm font-semibold">Kobizo</span>
+            <span className="block text-sm font-semibold">{DEMO_COMPANY.name}</span>
             <span className="block text-xs text-muted">Workspace</span>
           </span>
         </Link>
@@ -165,7 +167,7 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
               </DialogTrigger>
               <DialogContent className="inset-y-0 left-0 flex h-dvh max-h-none w-[min(19rem,calc(100vw-2rem))] translate-x-0 translate-y-0 flex-col gap-5 rounded-none border-0 border-r border-line p-4">
                 <div className="flex min-h-8 flex-col justify-center pr-10">
-                  <DialogTitle className="text-base font-semibold text-foreground">Kobizo workspace</DialogTitle>
+                  <DialogTitle className="text-base font-semibold text-foreground">{DEMO_COMPANY.name} workspace</DialogTitle>
                   <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
                 </div>
                 <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} onNavigate={() => setNavigationOpen(false)} />
@@ -195,7 +197,8 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
                   aria-label="Account menu"
                   className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent sm:size-8"
                 >
-                  <span className="grid size-8 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent-hover">HL</span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={DEMO_USER.avatar} alt={DEMO_USER.name} width={32} height={32} className="size-8 rounded-full" />
                 </button>
               </Popover.Trigger>
               <Popover.Portal>

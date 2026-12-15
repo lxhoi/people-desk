@@ -1,3 +1,4 @@
+import { DEMO_COMPANY } from "@/lib/demo-identity";
 import type {
   AppState,
   Assessment,
@@ -280,7 +281,7 @@ export function getJobDescription(job: Job) {
       "learning budget",
       "flexible team collaboration",
     ],
-    company: "Kobizo builds practical tools that help people and teams do their best work.",
+    company: DEMO_COMPANY.about,
   };
 }
 
@@ -307,7 +308,7 @@ export function buildJdText(job: Job): string {
     "WHAT WE OFFER",
     `${details.benefits.slice(0, -1).join(", ")} and ${details.benefits.at(-1)}.`,
     "",
-    "ABOUT KOBIZO",
+    `ABOUT ${DEMO_COMPANY.name.toUpperCase()}`,
     details.company,
     "",
     "Hiring process",
@@ -521,10 +522,10 @@ export function createInitialState(): AppState {
     ],
     timesheetRows: [],
     invoices: [
-      { id: "inv-2026-104", number: "INV-2026-104", date: "2026-11-23", project: "atlas", sender: "Kobizo JSC", recipient: "Northstar Labs", service: "Atlas operations and platform delivery", seconds: 194400, status: "Sent", currency: "USD", rate: 65, amount: 3510 },
-      { id: "inv-2026-097", number: "INV-2026-097", date: "2026-11-09", project: "people", sender: "Kobizo JSC", recipient: "Evergreen People Co.", service: "peopleDesk product and employee experience", seconds: 162000, status: "Paid", currency: "USD", rate: 65, amount: 2925 },
-      { id: "inv-2026-088", number: "INV-2026-088", date: "2026-10-20", project: "phoenix", sender: "Kobizo JSC", recipient: "Northstar Labs", service: "Phoenix mobile experience delivery", seconds: 216000, status: "Paid", currency: "USD", rate: 65, amount: 3900 },
-      { id: "inv-2026-076", number: "INV-2026-076", date: "2026-09-28", project: "finance", sender: "Kobizo JSC", recipient: "Lotus Finance Group", service: "Finance operations and reporting support", seconds: 144000, status: "Overdue", currency: "USD", rate: 65, amount: 2600 },
+      { id: "inv-2026-104", number: "INV-2026-104", date: "2026-11-23", project: "atlas", sender: DEMO_COMPANY.legalName, recipient: "Northstar Labs", service: "Atlas operations and platform delivery", seconds: 194400, status: "Sent", currency: "USD", rate: 65, amount: 3510 },
+      { id: "inv-2026-097", number: "INV-2026-097", date: "2026-11-09", project: "people", sender: DEMO_COMPANY.legalName, recipient: "Evergreen People Co.", service: "peopleDesk product and employee experience", seconds: 162000, status: "Paid", currency: "USD", rate: 65, amount: 2925 },
+      { id: "inv-2026-088", number: "INV-2026-088", date: "2026-10-20", project: "phoenix", sender: DEMO_COMPANY.legalName, recipient: "Northstar Labs", service: "Phoenix mobile experience delivery", seconds: 216000, status: "Paid", currency: "USD", rate: 65, amount: 3900 },
+      { id: "inv-2026-076", number: "INV-2026-076", date: "2026-09-28", project: "finance", sender: DEMO_COMPANY.legalName, recipient: "Lotus Finance Group", service: "Finance operations and reporting support", seconds: 144000, status: "Overdue", currency: "USD", rate: 65, amount: 2600 },
     ],
     leave: [
       { id: "leave-2026-021", person: "linh", from: "2026-12-10", to: "2026-12-11", type: "Annual leave", status: "Approved", notes: "Family visit" },

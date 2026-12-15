@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { CardContent } from "@/components/ui/card";
 import { getJobDescription } from "@/lib/seed";
 import type { Job } from "@/lib/types";
+import { DEMO_COMPANY } from "@/lib/demo-identity";
 
 export function JobDescriptionContent({ job }: { job: Job }) {
   const details = getJobDescription(job);
@@ -86,7 +87,7 @@ export function JobDescriptionContent({ job }: { job: Job }) {
       ) : null}
 
       <section className="border-t border-line pt-4">
-        <h3 className="font-semibold text-foreground">About Kobizo</h3>
+        <h3 className="font-semibold text-foreground">About {DEMO_COMPANY.name}</h3>
         <p className="mt-1 max-w-prose">{details.company}</p>
       </section>
     </CardContent>

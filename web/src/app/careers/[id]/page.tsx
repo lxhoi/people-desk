@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CareerDetailClient } from "@/components/careers/career-detail-client";
 import { SEED_JOBS } from "@/lib/seed";
+import { DEMO_COMPANY } from "@/lib/demo-identity";
 
 export function generateStaticParams() {
   return SEED_JOBS.filter((j) => j.status === "published").map((job) => ({
@@ -17,10 +18,10 @@ export async function generateMetadata({
   const { id } = await params;
   const job = SEED_JOBS.find((j) => j.id === id && j.status === "published");
   if (!job) {
-    return { title: "Open Role · Kobizo Careers" };
+    return { title: `Open Role · ${DEMO_COMPANY.name} Careers` };
   }
   return {
-    title: `${job.title} (${job.department}) · Kobizo Careers`,
+    title: `${job.title} (${job.department}) · ${DEMO_COMPANY.name} Careers`,
     description: job.description,
   };
 }

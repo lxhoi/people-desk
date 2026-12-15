@@ -43,10 +43,11 @@ Use this skill when the user wants Figma screens that match a running app (for e
      | Row actions menu | `Dropdown Raw Menu`. Hide extra `.Dropdown Item`s; set `Danger=True` on the item first, then set the option text |
      | Toast | `Message` (Type=success...) |
      | `+` / value buttons in a table cell | `Default Button` Variant=text; empty cells use Icon Only with `Outlined/plus` |
-     | Workspace or user initials | `Avatar` (Square=True for the workspace, Content=text, Presets=purple for users). Never a stretched frame |
+     | Workspace logo or user photo | `Avatar` with its `.Avatar Content` swapped to `Content=image, Presets=default` and an image fill (Square=True, large for the workspace; round, default for the user). Never a stretched frame or initials text |
 
    - Only when the DS has nothing (for example a calendar event block or a day cell), make a local component with text properties and a Hover state.
    - Header and Sidebar are shared by every screen, so they live in the DS file (section `peopleDesk App shell` on the Layout page), not as local components. The header shows the brand logo (`Brand / peopleDesk logo`, from the repo's `peopleDesk/assets/Group4.svg`), never the text "peopleDesk" and never the DS `logo` set, which is the Ant Design mark. New DS components only reach other files after someone publishes the library.
+   - Demo identity is fictional and shared with the app: company **Lumivo** (`Lumivo JSC`, logo `web/public/demo/lumivo-logo.svg`) and user **Thảo Vy** (avatar `web/public/demo/avatar-thao-vy.svg`), defined once in `web/src/lib/demo-identity.ts`. Never show a real company or person. In Figma, put the same images (PNG rendered from those SVGs) on the Avatar image fills.
 6. **Modals.**
    - A modal whose body is only text (confirm, delete, warning) uses DS `Modal` Type=dialog (416px, icon + title + text, Cancel + primary). Delete is the primary solid button, not a danger button.
    - With three actions, set the dialog `.Footer` Content Type=Slot and swap the slot to a local footer: secondary on the left, Cancel (text button) and primary on the right, all hugging and on one row. Stacked full-width buttons are for mobile only.
@@ -65,6 +66,7 @@ Use this skill when the user wants Figma screens that match a running app (for e
 - Component sets: every variant has a fixed width (a FILL child in a set collapses to a few pixels) and interactive ones have a Hover variant.
 
 ## Gotchas
+- `setProperties({Content:"image"})` on a nested `.Avatar Content` can fail with "Unable to find a variant"; use `swapComponent` to the `Content=image, Presets=default` variant, then set the image fill. `figma.createImage(figma.base64Decode(png))` works; `createImageAsync` does not, and SVG bytes are not accepted.
 - When a variable is bound, the paint's `opacity` already carries the variable's alpha. Do not multiply it again.
 - Instance sublayers cannot be renamed. Rename the main component instead.
 - Text in a single-line event needs `textTruncation ENDING` and `maxLines 1`.
