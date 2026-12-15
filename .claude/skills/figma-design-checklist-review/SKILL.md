@@ -23,7 +23,7 @@ Run one script that returns:
 - Screens not grouped by view filter (one section per filter, plus an Edge cases section).
 
 ## 2. Fixes you can do directly (reversible)
-- **Frames.** Resize to width 1920. Set the app row `minHeight` to max(1080, current). Resize masks to the screen, recentre dialogs, and shift anchored menus by the width delta. Keep the app's max content width, for example `maxWidth 1440` on the content frame, centred, so tables and calendar columns are not stretched.
+- **Frames.** Resize to width 1920. Set the app row `minHeight` to max(1080, current). Resize masks to the screen, recentre dialogs, and shift anchored menus by the width delta. Content fills the main column with 24–32px side padding; wide centred margins are for landing pages only.
 - **Dates.** Swap numeric mm/dd/yyyy to dd/mm/yyyy, including placeholders. Load the font before setting characters.
 - **Names.**
   - `div` becomes `App shell`, `Main column`, `Overlay / Mask`, `Row / <first text>`, `Stack / <first text>` or `Divider`.

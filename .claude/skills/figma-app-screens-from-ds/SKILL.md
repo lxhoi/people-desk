@@ -23,7 +23,7 @@ Use this skill when the user wants Figma screens that match a running app (for e
 4. **Build with auto-layout everywhere.**
    - No frame may have `layoutMode NONE`. Overlays such as masks, dialogs, menus and toasts are the only children with ABSOLUTE positioning.
    - Frame: 1920 wide, height at least 1080 (minHeight on the app row). Taller content grows the frame; never crop it.
-   - Apply the app's max content width, for example `maxWidth 1440` on the Content frame, with the parent's counter axis centred.
+   - Content fills the main column (no centred max width); see step 11.
    - Use HUG for content and FILL for stretch. Avoid FIXED heights except for fixed elements such as hour rows and DS buttons.
    - Turn clip on only for frames that have a corner radius.
    - Use one shared Sidebar and one shared Header component across all screens.
