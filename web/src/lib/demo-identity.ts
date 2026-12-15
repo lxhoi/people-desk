@@ -10,5 +10,5 @@ export const DEMO_USER = {
   name: "Thảo Vy",
   fullName: "Ngô Thảo Vy",
   title: "HR Manager",
-  avatar: "/demo/avatar-thao-vy.svg",
+  avatar: "/demo/avatar-user.jpg",
 } as const;
