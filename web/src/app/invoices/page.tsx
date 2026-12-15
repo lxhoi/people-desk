@@ -175,10 +175,10 @@ function InvoicesInner({
   };
 
   return (
-    <div className="grid gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="grid gap-ds-lg">
+      <header className="flex flex-wrap items-end justify-between gap-ds-base">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Invoices</h1>
+          <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Invoices</h1>
         </div>
         <Button onClick={() => setCreateOpen(true)}>Create invoice</Button>
       </header>
@@ -186,10 +186,10 @@ function InvoicesInner({
       {invoiceFeedback ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ds-success-border bg-ds-success-bg px-4 py-3 text-sm text-ds-success-text-active"
+          className="flex flex-wrap items-center justify-between gap-ds-sm rounded-ds-xl border border-ds-success-border bg-ds-success-bg px-ds-base py-ds-sm text-ds-base text-ds-success-text-active"
         >
           <span className="font-semibold">{invoiceFeedback.message}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-ds-xs">
             <Badge variant="success">{invoiceFeedback.badge}</Badge>
             <Button size="sm" variant="ghost" onClick={() => setInvoiceFeedback(null)}>
               Dismiss
@@ -224,7 +224,7 @@ function InvoicesInner({
                   >
                     {inv.number}
                   </button>
-                  <p className="text-xs text-ds-text-secondary">{formatDateDMY(inv.date)}</p>
+                  <p className="text-ds-sm text-ds-text-secondary">{formatDateDMY(inv.date)}</p>
                 </TableCell>
                 <TableCell>{inv.recipient}</TableCell>
                 <TableCell className="text-right tabular-nums whitespace-nowrap">{formatDecimalHours(inv.seconds)}</TableCell>
@@ -260,7 +260,7 @@ function InvoicesInner({
       {/* Generate Invoice from Project & Date Range */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
-          <form onSubmit={handleCreateInvoice} className="grid gap-3.5">
+          <form onSubmit={handleCreateInvoice} className="grid gap-ds-base">
             <DialogHeader>
               <DialogTitle>Prepare client invoice</DialogTitle>
               <DialogDescription>
@@ -275,7 +275,7 @@ function InvoicesInner({
                 ))}
               </Select>
             </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-ds-sm sm:grid-cols-2">
               <Field label="From date">
                 <Input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
               </Field>
@@ -283,7 +283,7 @@ function InvoicesInner({
                 <Input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
               </Field>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-ds-sm sm:grid-cols-2">
               <Field label="Client / Recipient">
                 <Input
                   value={recipient}
@@ -300,12 +300,12 @@ function InvoicesInner({
                 />
               </Field>
             </div>
-            <div className="rounded-xl border border-ds-border-secondary bg-ds-fill-alter p-3.5 text-sm">
+            <div className="rounded-ds-xl border border-ds-border-secondary bg-ds-fill-alter p-ds-base text-ds-base">
               <p>
                 Matched entries: <strong>{matchingEntries.length}</strong> · Hours:{" "}
                 <strong className="font-mono">{formatDecimalHours(previewSeconds)}</strong>
               </p>
-              <p className="mt-1 font-bold text-ds-primary-text-active">
+              <p className="mt-ds-xxs font-bold text-ds-primary-text-active">
                 Estimated total: ${previewAmount.toLocaleString()} USD
               </p>
             </div>
@@ -331,28 +331,28 @@ function InvoicesInner({
                   {formatDateDMY(viewingInvoice.date)}
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 rounded-xl border border-ds-border-secondary bg-ds-fill-alter p-4 text-sm">
-                <div className="flex flex-wrap justify-between gap-2">
+              <div className="grid gap-ds-base rounded-ds-xl border border-ds-border-secondary bg-ds-fill-alter p-ds-base text-ds-base">
+                <div className="flex flex-wrap justify-between gap-ds-xs">
                   <div>
-                    <p className="text-xs font-bold uppercase text-ds-text-secondary">Service</p>
+                    <p className="text-ds-sm font-bold uppercase text-ds-text-secondary">Service</p>
                     <p className="font-semibold text-ds-text">{viewingInvoice.service}</p>
-                    <p className="mt-1 text-xs text-ds-text-secondary">
+                    <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">
                       Hours: {formatDecimalHours(viewingInvoice.seconds)} · Rate: $
                       {viewingInvoice.rate}/hr · Status: {viewingInvoice.status}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-bold uppercase text-ds-text-secondary">Total amount due</p>
-                    <p className="text-xl font-bold text-ds-primary-text-active">
+                    <p className="text-ds-sm font-bold uppercase text-ds-text-secondary">Total amount due</p>
+                    <p className="text-ds-xl font-bold text-ds-primary-text-active">
                       {formatInvoiceAmount(viewingInvoice)}
                     </p>
                   </div>
                 </div>
               </div>
-              <div className="grid gap-1.5 rounded-xl border border-ds-border bg-white p-4">
-                <p className="text-xs font-bold uppercase text-ds-text-secondary">WORK DETAILS</p>
+              <div className="grid gap-ds-xs rounded-ds-xl border border-ds-border bg-white p-ds-base">
+                <p className="text-ds-sm font-bold uppercase text-ds-text-secondary">WORK DETAILS</p>
                 {getWorkDetailLines(viewingInvoice).map((line) => (
-                  <p key={line} className="font-mono text-xs text-ds-text">
+                  <p key={line} className="font-mono text-ds-sm text-ds-text">
                     {line}
                   </p>
                 ))}

@@ -42,32 +42,32 @@ function DatePicker({ day, onSelect }: { day: string; onSelect(day: string): voi
 
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-ds-xs flex items-center justify-between gap-ds-xs">
         <Button
           size="icon"
           variant="ghost"
-          className="size-8"
+          className="size-ds-xl"
           aria-label="Previous month"
           onClick={() => setActiveDay(shiftMonth(activeDay, -1))}
         >
-          <ChevronLeft className="size-4" aria-hidden="true" />
+          <ChevronLeft className="size-ds-base" aria-hidden="true" />
         </Button>
-        <p className="text-sm font-semibold" aria-live="polite">
+        <p className="text-ds-base font-semibold" aria-live="polite">
           {monthFormat.format(new Date(`${activeDay}T12:00:00`))}
         </p>
         <Button
           size="icon"
           variant="ghost"
-          className="size-8"
+          className="size-ds-xl"
           aria-label="Next month"
           onClick={() => setActiveDay(nextMonth)}
         >
-          <ChevronRight className="size-4" aria-hidden="true" />
+          <ChevronRight className="size-ds-base" aria-hidden="true" />
         </Button>
       </div>
-      <div className="grid grid-cols-7 gap-0.5 text-center">
+      <div className="grid grid-cols-7 gap-ds-xxs text-center">
         {weekdays.map((weekday) => (
-          <span key={weekday} className="pb-1 text-[11px] font-medium text-muted">{weekday}</span>
+          <span key={weekday} className="pb-ds-xxs text-ds-xs font-medium text-muted">{weekday}</span>
         ))}
         {Array.from({ length: 42 }, (_, index) => addLocalDays(firstDay, index)).map((date) => {
           const selected = date === day;
@@ -95,7 +95,7 @@ function DatePicker({ day, onSelect }: { day: string; onSelect(day: string): voi
                 keyboardNavigation.current = true;
                 setActiveDay(addLocalDays(date, offset));
               }}
-              className={`size-8 cursor-pointer rounded-md text-xs font-semibold focus-visible:outline-2 focus-visible:outline-ds-primary ${
+              className={`size-ds-xl cursor-pointer rounded-ds-base text-ds-sm font-semibold focus-visible:outline-2 focus-visible:outline-ds-primary ${
                 selected
                   ? "bg-ds-primary text-white"
                   : date.startsWith(currentMonth)
@@ -141,7 +141,7 @@ export function TimesheetRowActions({
           <DropdownMenuTrigger asChild>
             <RowActionsButton
               ref={trigger}
-              className="size-10 sm:size-8"
+              className="size-ds-control-lg sm:size-ds-xl"
               aria-label={`More actions for ${name}`}
             />
           </DropdownMenuTrigger>
@@ -170,7 +170,7 @@ export function TimesheetRowActions({
             Delete
           </DropdownMenuItem>
           {(editLock || deleteLock) && (
-            <p className="max-w-48 px-3 py-1.5 text-xs text-muted">{editLock || deleteLock}</p>
+            <p className="max-w-48 px-ds-sm py-ds-xs text-ds-sm text-muted">{editLock || deleteLock}</p>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -189,7 +189,7 @@ export function TimesheetRowActions({
             event.preventDefault();
             trigger.current?.focus();
           }}
-          className="z-50 rounded-xl border border-line bg-surface p-3 text-foreground shadow-xl"
+          className="z-50 rounded-ds-xl border border-line bg-surface p-ds-sm text-foreground shadow-ds-secondary"
         >
           <DatePicker
             day={day}

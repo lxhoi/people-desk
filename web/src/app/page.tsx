@@ -49,21 +49,21 @@ export default function OverviewPage() {
 
   return (
     <AppShell>
-      <div className="grid gap-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Overview</h1>
+      <div className="grid gap-ds-lg">
+        <header className="flex flex-wrap items-center justify-between gap-ds-sm">
+          <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Overview</h1>
           <Button asChild><Link href="/time">Track time</Link></Button>
         </header>
 
         <Card>
-          <dl aria-label="Workspace metrics" className={`grid gap-px overflow-hidden rounded-xl bg-line sm:grid-cols-2 ${metrics.length === 4 ? "lg:grid-cols-4" : metrics.length === 3 ? "lg:grid-cols-3" : ""}`}>
+          <dl aria-label="Workspace metrics" className={`grid gap-px overflow-hidden rounded-ds-xl bg-line sm:grid-cols-2 ${metrics.length === 4 ? "lg:grid-cols-4" : metrics.length === 3 ? "lg:grid-cols-3" : ""}`}>
             {metrics.map(({ label, value, href, detail }) => (
-              <div key={label} className="bg-surface p-4">
+              <div key={label} className="bg-surface p-ds-base">
                 <dt>
-                  <Link href={href} className="text-sm text-muted hover:text-accent-hover hover:underline">{label}</Link>
+                  <Link href={href} className="text-ds-base text-muted hover:text-accent-hover hover:underline">{label}</Link>
                 </dt>
-                <dd className="mt-1 text-[28px] font-semibold tabular-nums text-foreground">{value}</dd>
-                {detail && <dd className="mt-1 text-xs text-muted">{detail}</dd>}
+                <dd className="mt-ds-xxs text-ds-h2 font-semibold tabular-nums text-foreground">{value}</dd>
+                {detail && <dd className="mt-ds-xxs text-ds-sm text-muted">{detail}</dd>}
               </div>
             ))}
           </dl>
@@ -83,7 +83,7 @@ export default function OverviewPage() {
               return (
                 <div
                   key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+                  className="flex flex-wrap items-center justify-between gap-ds-sm px-ds-md py-ds-sm"
                 >
                   <div>
                     <Link
@@ -92,7 +92,7 @@ export default function OverviewPage() {
                     >
                       {item.name}
                     </Link>
-                    <p className="text-xs text-muted">
+                    <p className="text-ds-sm text-muted">
                       {job?.title ?? item.job} · {item.stages[item.stage]?.name}
                     </p>
                   </div>
@@ -110,7 +110,7 @@ export default function OverviewPage() {
                 </div>
               );
             })}
-            {!recentCandidates.length && <p className="px-5 py-4 text-sm text-muted">{role === "admin" ? "No candidates yet." : "No interviews assigned to you."}</p>}
+            {!recentCandidates.length && <p className="px-ds-md py-ds-base text-ds-base text-muted">{role === "admin" ? "No candidates yet." : "No interviews assigned to you."}</p>}
           </CardContent>
         </Card>
         ) : null}

@@ -66,7 +66,7 @@ function RejectionEmailField({
         <option value="reject">{EMAIL_TYPE_LABELS.reject}</option>
         <option value="rejectAfterInterview">{EMAIL_TYPE_LABELS.rejectAfterInterview}</option>
       </Select>
-      {template ? <span className="text-xs font-normal text-ds-text-secondary">Subject: {template.subject}</span> : null}
+      {template ? <span className="text-ds-sm font-normal text-ds-text-secondary">Subject: {template.subject}</span> : null}
     </Field>
   );
 }
@@ -101,31 +101,31 @@ export function CandidateProfileDialog({
           <DialogDescription>Candidate profile · {candidate.cvFileName ? "uploaded resume" : "sample resume"}</DialogDescription>
         </DialogHeader>
 
-        <article className="grid gap-4 text-sm text-ds-text">
-          <header className="flex items-center gap-4 rounded-xl bg-ds-primary-bg p-4">
+        <article className="grid gap-ds-base text-ds-base text-ds-text">
+          <header className="flex items-center gap-ds-base rounded-ds-xl bg-ds-primary-bg p-ds-base">
             <div
               aria-hidden="true"
-              className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-white bg-ds-primary-bg text-base font-bold text-ds-primary-text-active shadow-xs"
+              className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-ds-full border-2 border-white bg-ds-primary-bg text-ds-lg font-bold text-ds-primary-text-active shadow-ds-tertiary"
             >
               {initials(candidate.name)}
             </div>
             <div>
-              <p className="text-base font-bold text-ds-primary-text-active">{candidate.cvFileName ? "Applicant" : profile.headline}</p>
-              <p className="text-xs text-ds-text-secondary">
+              <p className="text-ds-lg font-bold text-ds-primary-text-active">{candidate.cvFileName ? "Applicant" : profile.headline}</p>
+              <p className="text-ds-sm text-ds-text-secondary">
                 {candidate.email}{candidate.cvFileName ? "" : ` · ${profile.location}`}
               </p>
             </div>
           </header>
 
-          <section className="border-t border-ds-border-secondary pt-3">
-            <h3 className="mb-1 font-bold">Professional summary</h3>
+          <section className="border-t border-ds-border-secondary pt-ds-sm">
+            <h3 className="mb-ds-xxs font-bold">Professional summary</h3>
             <p className="text-ds-text-secondary">{candidate.cv || (candidate.cvFileName ? "Resume uploaded. Download it to review the candidate’s experience." : profile.summary)}</p>
           </section>
 
           {!candidate.cvFileName ? <>
-          <section className="border-t border-ds-border-secondary pt-3">
-            <h3 className="mb-2 font-bold">Core skills</h3>
-            <div className="flex flex-wrap gap-1.5">
+          <section className="border-t border-ds-border-secondary pt-ds-sm">
+            <h3 className="mb-ds-xs font-bold">Core skills</h3>
+            <div className="flex flex-wrap gap-ds-xs">
               {profile.skills.map((skill) => (
                 <Badge key={skill} variant="muted">
                   {skill}
@@ -134,45 +134,45 @@ export function CandidateProfileDialog({
             </div>
           </section>
 
-          <section className="border-t border-ds-border-secondary pt-3">
-            <h3 className="mb-2 font-bold">Experience</h3>
-            <div className="grid gap-3">
+          <section className="border-t border-ds-border-secondary pt-ds-sm">
+            <h3 className="mb-ds-xs font-bold">Experience</h3>
+            <div className="grid gap-ds-sm">
               {profile.experience.map((rec) => (
                 <div key={rec.title}>
                   <h4 className="font-semibold">{rec.title}</h4>
-                  <p className="text-xs text-ds-text-secondary">
+                  <p className="text-ds-sm text-ds-text-secondary">
                     {rec.company} · {rec.dates}
                   </p>
-                  <p className="mt-1 text-ds-text-secondary">{rec.details}</p>
+                  <p className="mt-ds-xxs text-ds-text-secondary">{rec.details}</p>
                 </div>
               ))}
             </div>
           </section>
 
-          <section className="border-t border-ds-border-secondary pt-3">
-            <h3 className="mb-1 font-bold">Education</h3>
+          <section className="border-t border-ds-border-secondary pt-ds-sm">
+            <h3 className="mb-ds-xxs font-bold">Education</h3>
             <p className="font-medium">{profile.degree}</p>
-            <p className="text-xs text-ds-text-secondary">{profile.education}</p>
+            <p className="text-ds-sm text-ds-text-secondary">{profile.education}</p>
           </section>
 
-          <section className="border-t border-ds-border-secondary pt-3">
-            <h3 className="mb-1 font-bold">Portfolio</h3>
+          <section className="border-t border-ds-border-secondary pt-ds-sm">
+            <h3 className="mb-ds-xxs font-bold">Portfolio</h3>
             <p className="text-ds-primary-text-active">{profile.portfolio}</p>
           </section>
           </> : null}
 
-          <section className="border-t border-ds-border-secondary pt-3">
-            <h3 className="mb-1 font-bold">Application</h3>
+          <section className="border-t border-ds-border-secondary pt-ds-sm">
+            <h3 className="mb-ds-xxs font-bold">Application</h3>
             <p className="text-ds-text-secondary">{candidate.answer}</p>
-            <p className="mt-1.5 text-xs font-medium text-ds-text-secondary">
+            <p className="mt-ds-xs text-ds-sm font-medium text-ds-text-secondary">
               Applied for {job?.title} · Current stage: {candidate.stages[candidate.stage]?.name} ·{" "}
               {OUTCOME_LABELS[candidate.outcome]}
             </p>
           </section>
 
           {fit ? (
-            <section className="border-t border-ds-border-secondary pt-3">
-              <h3 className="mb-1 font-bold">Top-fits score</h3>
+            <section className="border-t border-ds-border-secondary pt-ds-sm">
+              <h3 className="mb-ds-xxs font-bold">Top-fits score</h3>
               <p className="text-ds-text-secondary">
                 <span className="font-semibold tabular-nums">{fit.score}/100</span> · {fitLabel(fit.score)}
                 {fit.matched.length ? ` · Matches: ${fit.matched.join(", ")}` : ""}
@@ -181,8 +181,8 @@ export function CandidateProfileDialog({
           ) : null}
 
           {hasCoverLetter ? (
-            <section className="border-t border-ds-border-secondary pt-3">
-              <h3 className="mb-1 font-bold">Cover letter</h3>
+            <section className="border-t border-ds-border-secondary pt-ds-sm">
+              <h3 className="mb-ds-xxs font-bold">Cover letter</h3>
               {candidate.coverLetter ? (
                 <p className="whitespace-pre-line text-ds-text-secondary">{candidate.coverLetter}</p>
               ) : (
@@ -265,14 +265,14 @@ export function DeclineCandidateDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-ds-base" noValidate>
           <DialogHeader>
             <DialogTitle>Confirm decline for this candidate</DialogTitle>
             <DialogDescription>
               {candidate.name} · {job?.title}
             </DialogDescription>
           </DialogHeader>
-          <p className="text-xs text-ds-text-secondary">
+          <p className="text-ds-sm text-ds-text-secondary">
             System will mark this candidate as declined and send the selected rejection email to
             their demo inbox.
           </p>
@@ -561,14 +561,14 @@ export function AcceptNextStageDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[min(680px,calc(100vw-28px))]">
         {isFinal || confirmHireStep ? (
-          <form onSubmit={handleConfirmHire} className="grid gap-4">
+          <form onSubmit={handleConfirmHire} className="grid gap-ds-base">
             <DialogHeader>
               <DialogTitle>Confirm hire</DialogTitle>
               <DialogDescription>
                 {liveCandidate.name} · {job?.title}
               </DialogDescription>
             </DialogHeader>
-            <p className="text-sm text-ds-text-secondary">
+            <p className="text-ds-base text-ds-text-secondary">
               All configured stages in <strong>{workflow?.name ?? "JD workflow"}</strong> are
               complete.
             </p>
@@ -597,7 +597,7 @@ export function AcceptNextStageDialog({
             </DialogFooter>
           </form>
         ) : (
-          <div className="grid gap-4">
+          <div className="grid gap-ds-base">
             <DialogHeader>
               <DialogTitle>
                 {isReschedulingInterview
@@ -611,13 +611,13 @@ export function AcceptNextStageDialog({
               </DialogDescription>
             </DialogHeader>
 
-            <p className="text-sm text-ds-text">
+            <p className="text-ds-base text-ds-text">
               {activeMode === "current" ? "Current stage:" : "Next stage:"}{" "}
               <strong>{targetStage?.name}</strong> (
               {STAGE_KIND_LABELS[targetStage?.kind ?? "review"]})
             </p>
 
-            <ol className="grid gap-2 rounded-xl border border-ds-border-secondary bg-ds-fill-alter p-3.5 text-sm">
+            <ol className="grid gap-ds-xs rounded-ds-xl border border-ds-border-secondary bg-ds-fill-alter p-ds-base text-ds-base">
               {liveCandidate.stages.map((row, idx) => {
                 const marker =
                   idx === liveCandidate.stage
@@ -626,7 +626,7 @@ export function AcceptNextStageDialog({
                     ? " → Next"
                     : "";
                 return (
-                  <li key={row.id} className="flex items-center justify-between gap-2">
+                  <li key={row.id} className="flex items-center justify-between gap-ds-xs">
                     <span className="font-semibold text-ds-text">
                       {idx + 1}. {row.name}
                       {marker}
@@ -653,10 +653,10 @@ export function AcceptNextStageDialog({
             {stageKind === "review" ? (
               <form
                 onSubmit={reviewForm.handleSubmit(handlePassReview)}
-                className="grid gap-3 border-t border-ds-border-secondary pt-3"
+                className="grid gap-ds-sm border-t border-ds-border-secondary pt-ds-sm"
                 noValidate
               >
-                <p className="text-xs text-ds-text-secondary">
+                <p className="text-ds-sm text-ds-text-secondary">
                   <strong>Evaluate against criteria:</strong> {targetStage?.criteria}
                 </p>
                 <Field label="Rating" error={reviewForm.formState.errors.rating?.message}>
@@ -702,10 +702,10 @@ export function AcceptNextStageDialog({
             {stageKind === "test" ? (
               <form
                 onSubmit={handleSendAssessment}
-                className="grid gap-3 border-t border-ds-border-secondary pt-3"
+                className="grid gap-ds-sm border-t border-ds-border-secondary pt-ds-sm"
               >
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-bold text-ds-text">Assessment List</p>
+                  <p className="text-ds-base font-bold text-ds-text">Assessment List</p>
                   <Button
                     type="button"
                     variant="secondary"
@@ -716,7 +716,7 @@ export function AcceptNextStageDialog({
                   </Button>
                 </div>
 
-                <ul className="grid gap-2">
+                <ul className="grid gap-ds-xs">
                   {state.hiring.tests.map((test) => {
                     const isPublished = test.status === "published";
                     const activeTestId = selectedTestId || publishedTests[0]?.id;
@@ -727,13 +727,13 @@ export function AcceptNextStageDialog({
                         onClick={() => {
                           if (isPublished) setSelectedTestId(test.id);
                         }}
-                        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-2.5 text-sm transition-colors ${
+                        className={`flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl border p-ds-sm text-ds-base transition-colors ${
                           isSelected
                             ? "border-ds-primary bg-ds-primary-bg"
                             : "border-ds-border-secondary bg-white"
                         } ${isPublished ? "cursor-pointer hover:border-ds-primary-border" : ""}`}
                       >
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-ds-sm">
                           <input
                             type="radio"
                             name="selectedAssessment"
@@ -741,7 +741,7 @@ export function AcceptNextStageDialog({
                             disabled={!isPublished}
                             onChange={() => setSelectedTestId(test.id)}
                             aria-label={`Select ${test.title}`}
-                            className="h-4 w-4 accent-ds-primary"
+                            className="h-ds-base w-ds-base accent-ds-primary"
                           />
                           <span className="font-semibold text-ds-text">{test.title}</span>
                           <Badge variant={isPublished ? "success" : "muted"}>
@@ -749,7 +749,7 @@ export function AcceptNextStageDialog({
                           </Badge>
                         </div>
                         <div
-                          className="flex items-center gap-1.5"
+                          className="flex items-center gap-ds-xs"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <Button
@@ -783,7 +783,7 @@ export function AcceptNextStageDialog({
                 </ul>
 
                 {!publishedTests.length ? (
-                  <p className="text-xs font-medium text-ds-error-text">
+                  <p className="text-ds-sm font-medium text-ds-error-text">
                     Publish an assessment above before sending.
                   </p>
                 ) : null}
@@ -802,7 +802,7 @@ export function AcceptNextStageDialog({
             {stageKind === "interview" ? (
               <form
                 onSubmit={interviewForm.handleSubmit(handleScheduleInterview)}
-                className="grid gap-3 border-t border-ds-border-secondary pt-3"
+                className="grid gap-ds-sm border-t border-ds-border-secondary pt-ds-sm"
                 noValidate
               >
                 <Field
@@ -941,7 +941,7 @@ export function JobFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-ds-base" noValidate>
           <DialogHeader>
             <DialogTitle>{job ? "Edit Job" : "New Job"}</DialogTitle>
             <DialogDescription>
@@ -951,7 +951,7 @@ export function JobFormDialog({
           <Field label="Job title" error={errors.title?.message}>
             <Input {...register("title")} />
           </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-ds-sm sm:grid-cols-2">
             <Field label="Department" error={errors.department?.message}>
               <Input {...register("department")} />
             </Field>
@@ -959,12 +959,12 @@ export function JobFormDialog({
               <Input {...register("team")} />
             </Field>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-ds-sm sm:grid-cols-2">
             <Field label="Location" error={errors.location?.message}>
               <Input {...register("location")} />
             </Field>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-ds-sm sm:grid-cols-2">
             <Field label="Employment type">
               <Select {...register("employmentType")}><option>Full time</option><option>Part time</option><option>Contract</option><option>Temporary</option><option>Internship</option></Select>
             </Field>
@@ -986,7 +986,7 @@ export function JobFormDialog({
             </Select>
           </Field>
           {selectedWorkflow ? (
-            <p className="text-xs text-ds-text-secondary">
+            <p className="text-ds-sm text-ds-text-secondary">
               Stages: {(job?.workflow === selectedWorkflow.id ? job.stages : selectedWorkflow.stages).map((stage) => stage.name).join(" → ")}
             </p>
           ) : null}
@@ -1068,14 +1068,14 @@ export function AssessmentFormDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) setQError(""); onOpenChange(next); }}>
       <DialogContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-ds-base" noValidate>
           <DialogHeader>
             <DialogTitle>{assessment ? "Prepare assessment" : "New assessment"}</DialogTitle>
             <DialogDescription>
               Enter one question per line as Question | Answer guide.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-ds-sm sm:grid-cols-3">
             <div className="sm:col-span-2">
               <Field label="Title" error={errors.title?.message as string}>
                 <Input {...register("title")} />
@@ -1122,13 +1122,13 @@ export function PreviewAssessmentDialog({
             {assessment.minutes} minutes · {JOB_STATUS_LABELS[assessment.status]}
           </DialogDescription>
         </DialogHeader>
-        <ol className="grid gap-3 text-sm">
+        <ol className="grid gap-ds-sm text-ds-base">
           {assessment.questions.map((q, i) => (
-            <li key={i} className="rounded-xl border border-ds-border-secondary p-3">
+            <li key={i} className="rounded-ds-xl border border-ds-border-secondary p-ds-sm">
               <p className="font-semibold text-ds-text">
                 {i + 1}. {q.prompt}
               </p>
-              <p className="mt-1 text-xs text-ds-text-secondary">Answer guide: {q.answer}</p>
+              <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">Answer guide: {q.answer}</p>
             </li>
           ))}
         </ol>

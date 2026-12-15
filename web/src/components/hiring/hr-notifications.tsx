@@ -33,11 +33,11 @@ export function HrNotifications() {
           size="icon"
           variant="ghost"
           aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-          className="relative size-11 text-muted hover:bg-surface-muted hover:text-foreground sm:size-8"
+          className="relative size-11 text-muted hover:bg-surface-muted hover:text-foreground sm:size-ds-xl"
         >
-          <Bell className="size-4" aria-hidden="true" />
+          <Bell className="size-ds-base" aria-hidden="true" />
           {unread ? (
-            <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-ds-error px-1 text-[10px] font-semibold leading-4 text-white tabular-nums">
+            <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 grid min-w-ds-base place-items-center rounded-ds-full bg-ds-error px-ds-xxs text-ds-xxs font-semibold leading-4 text-white tabular-nums">
               {unread > 9 ? "9+" : unread}
             </span>
           ) : null}
@@ -49,15 +49,15 @@ export function HrNotifications() {
           align="end"
           sideOffset={8}
           collisionPadding={12}
-          className="z-50 w-80 rounded-xl border border-line bg-surface shadow-lg"
+          className="z-50 w-80 rounded-ds-xl border border-line bg-surface shadow-ds-secondary"
         >
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <p className="text-sm font-semibold text-foreground">Notifications</p>
+          <div className="flex items-center justify-between border-b border-line px-ds-base py-ds-sm">
+            <p className="text-ds-base font-semibold text-foreground">Notifications</p>
             <button
               type="button"
               onClick={markAllRead}
               disabled={!unread}
-              className="text-xs font-semibold text-ds-primary-text-active hover:underline disabled:cursor-default disabled:text-muted disabled:no-underline"
+              className="text-ds-sm font-semibold text-ds-primary-text-active hover:underline disabled:cursor-default disabled:text-muted disabled:no-underline"
             >
               Mark all read{unread ? ` (${formatCount(unread)})` : ""}
             </button>
@@ -77,13 +77,13 @@ export function HrNotifications() {
                         });
                       }
                     }}
-                    className={`block px-4 py-3 text-sm hover:bg-surface-muted ${item.read ? "text-muted" : "text-foreground"}`}
+                    className={`block px-ds-base py-ds-sm text-ds-base hover:bg-surface-muted ${item.read ? "text-muted" : "text-foreground"}`}
                   >
-                    <span className="flex items-start gap-2">
-                      {!item.read ? <span aria-label="Unread" className="mt-1.5 size-2 shrink-0 rounded-full bg-ds-primary" /> : null}
+                    <span className="flex items-start gap-ds-xs">
+                      {!item.read ? <span aria-label="Unread" className="mt-ds-xs size-ds-xs shrink-0 rounded-ds-full bg-ds-primary" /> : null}
                       <span className="min-w-0">
                         <span className="block">{item.message}</span>
-                        <span className="mt-0.5 block text-xs text-muted">{formatDateTime(item.date)}</span>
+                        <span className="mt-ds-xxs block text-ds-sm text-muted">{formatDateTime(item.date)}</span>
                       </span>
                     </span>
                   </Link>
@@ -91,7 +91,7 @@ export function HrNotifications() {
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-6 text-center text-sm text-muted">You’re all caught up.</p>
+            <p className="px-ds-base py-ds-lg text-center text-ds-base text-muted">You’re all caught up.</p>
           )}
         </Popover.Content>
       </Popover.Portal>

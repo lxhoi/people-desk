@@ -65,10 +65,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <div
             role="status"
             aria-live="polite"
-            className="fixed left-1/2 top-4 z-[60] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-4 rounded-xl border border-ds-primary-border bg-ds-bg-spotlight px-4 py-2.5 text-sm font-medium text-white shadow-lg"
+            className="fixed left-1/2 top-4 z-[60] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-ds-base rounded-ds-xl border border-ds-primary-border bg-ds-bg-spotlight px-ds-base py-ds-sm text-ds-base font-medium text-white shadow-ds-secondary"
           >
             <span>{toast}</span>
-            {toastAction ? <button type="button" className="min-h-8 rounded-md px-2 font-bold underline underline-offset-2 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" onClick={() => { toastAction.run(); setToast(null); setToastAction(null); }}>{toastAction.label}</button> : null}
+            {toastAction ? <button type="button" className="min-h-ds-xl rounded-ds-base px-ds-xs font-bold underline underline-offset-2 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" onClick={() => { toastAction.run(); setToast(null); setToastAction(null); }}>{toastAction.label}</button> : null}
           </div>
         ) : null}
       </ToastContext.Provider>

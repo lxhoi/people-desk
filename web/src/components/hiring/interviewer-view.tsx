@@ -86,14 +86,14 @@ function EvaluateInterviewDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4" noValidate>
+        <form onSubmit={submit} className="grid gap-ds-base" noValidate>
           <DialogHeader>
             <DialogTitle>Evaluate interview</DialogTitle>
             <DialogDescription>
               {candidate.name} · {job?.title} · {stageName}
             </DialogDescription>
           </DialogHeader>
-          <p className="text-xs text-ds-text-secondary">
+          <p className="text-ds-sm text-ds-text-secondary">
             Criteria: {candidate.stages[candidate.stage]?.criteria || "Role fit and examples of past work"}
           </p>
           <Field label="Rating">
@@ -112,7 +112,7 @@ function EvaluateInterviewDialog({
           <Field label="Evidence / notes" error={error}>
             <Textarea rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What did you observe against the criteria?" />
           </Field>
-          <p className="text-xs text-ds-text-secondary">HR makes the final decision and contacts the candidate.</p>
+          <p className="text-ds-sm text-ds-text-secondary">HR makes the final decision and contacts the candidate.</p>
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
             <Button type="submit" disabled={mutation.isPending}>Send evaluation</Button>
@@ -133,7 +133,7 @@ function InterviewList({ candidates, showJob }: { candidates: CandidateApplicati
   const profileCandidate = candidates.find((item) => item.id === profileId) ?? null;
 
   if (!candidates.length) {
-    return <p className="px-5 py-6 text-sm text-muted">No interviews are assigned to you right now.</p>;
+    return <p className="px-ds-md py-ds-lg text-ds-base text-muted">No interviews are assigned to you right now.</p>;
   }
 
   return (
@@ -143,19 +143,19 @@ function InterviewList({ candidates, showJob }: { candidates: CandidateApplicati
           const interview = item.interviews[item.stage];
           const evaluated = interview?.status === "Completed" && Boolean(item.reviews[item.stage]);
           return (
-            <li key={item.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
-              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent-hover">
+            <li key={item.id} className="flex flex-wrap items-center gap-ds-sm px-ds-md py-ds-base">
+              <span aria-hidden="true" className="grid size-ds-control-lg shrink-0 place-items-center rounded-ds-full bg-accent-soft text-ds-base font-semibold text-accent-hover">
                 {initials(item.name)}
               </span>
               <div className="min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => setProfileId(item.id)}
-                  className="block rounded-sm text-left font-semibold text-foreground hover:text-accent-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="block rounded-ds-sm text-left font-semibold text-foreground hover:text-accent-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {item.name}
                 </button>
-                <p className="mt-0.5 text-xs text-muted">
+                <p className="mt-ds-xxs text-ds-sm text-muted">
                   {showJob ? `${jobFor(item)?.title ?? item.job} · ` : ""}
                   {item.stages[item.stage]?.name}
                   {interview?.selected ? ` · ${formatDateTime(interview.selected)}` : interview?.slots.length ? ` · proposed ${interview.slots.map(formatDateTime).join(" or ")}` : ""}
@@ -198,10 +198,10 @@ export function InterviewerHiring() {
   );
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-ds-md">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Hiring</h1>
-        <p className="mt-1.5 text-sm text-ds-text-secondary">
+        <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Hiring</h1>
+        <p className="mt-ds-xs text-ds-base text-ds-text-secondary">
           Interviews assigned to you and the jobs you help hire for. HR manages jobs, workflows and candidate decisions.
         </p>
       </header>
@@ -210,7 +210,7 @@ export function InterviewerHiring() {
         <CardHeader>
           <div>
             <CardTitle>My interviews</CardTitle>
-            <p className="mt-1 text-sm text-muted">{formatCount(myInterviews.length)} candidate{myInterviews.length === 1 ? "" : "s"} to interview</p>
+            <p className="mt-ds-xxs text-ds-base text-muted">{formatCount(myInterviews.length)} candidate{myInterviews.length === 1 ? "" : "s"} to interview</p>
           </div>
         </CardHeader>
         <CardContent className="border-t border-line p-0">
@@ -218,25 +218,25 @@ export function InterviewerHiring() {
         </CardContent>
       </Card>
 
-      <section className="grid gap-3">
-        <h2 className="text-lg font-semibold text-foreground">My jobs</h2>
+      <section className="grid gap-ds-sm">
+        <h2 className="text-ds-lg font-semibold text-foreground">My jobs</h2>
         {jobs.length ? jobs.map((job) => {
           const count = myInterviews.filter((candidate) => candidate.job === job.id).length;
           return (
-            <article key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-5 py-4">
+            <article key={job.id} className="flex flex-wrap items-center justify-between gap-ds-sm rounded-ds-xl border border-line bg-surface px-ds-md py-ds-base">
               <div className="min-w-0">
-                <Link href={`/hiring/jobs/${job.id}`} className="text-lg font-semibold text-foreground hover:text-accent-hover hover:underline">
+                <Link href={`/hiring/jobs/${job.id}`} className="text-ds-lg font-semibold text-foreground hover:text-accent-hover hover:underline">
                   {job.title}
                 </Link>
-                <p className="mt-1 text-sm text-muted">{[job.department, job.location].join(" · ")}</p>
+                <p className="mt-ds-xxs text-ds-base text-muted">{[job.department, job.location].join(" · ")}</p>
               </div>
-              <div className="flex items-center gap-3 text-sm text-muted">
+              <div className="flex items-center gap-ds-sm text-ds-base text-muted">
                 <Badge variant={job.status === "published" ? "success" : "muted"}>{JOB_STATUS_LABELS[job.status]}</Badge>
                 <span className="tabular-nums">{formatCount(count)} interview{count === 1 ? "" : "s"}</span>
               </div>
             </article>
           );
-        }) : <p className="text-sm text-muted">You are not on the hiring team for any job.</p>}
+        }) : <p className="text-ds-base text-muted">You are not on the hiring team for any job.</p>}
       </section>
     </div>
   );
@@ -246,11 +246,11 @@ export function InterviewerHiring() {
 export function InterviewerJobDetail({ job }: { job: Job }) {
   const myInterviews = useMyInterviews(job.id);
   return (
-    <div className="grid gap-5">
-      <Link href="/hiring" className="text-sm font-semibold text-ds-primary hover:underline">← Back to Hiring</Link>
-      <header className="rounded-xl border border-line bg-surface px-6 py-5">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{job.title}</h1>
-        <p className="mt-1 text-sm text-muted">{[job.department, job.location].join(" · ")}</p>
+    <div className="grid gap-ds-md">
+      <Link href="/hiring" className="text-ds-base font-semibold text-ds-primary hover:underline">← Back to Hiring</Link>
+      <header className="rounded-ds-xl border border-line bg-surface px-ds-lg py-ds-md">
+        <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">{job.title}</h1>
+        <p className="mt-ds-xxs text-ds-base text-muted">{[job.department, job.location].join(" · ")}</p>
       </header>
       <Card>
         <CardHeader>

@@ -100,14 +100,14 @@ function CandidatePortalContent() {
       (item) => item.accountEmail === account.email
     );
     return (
-      <div className="mx-auto grid max-w-2xl gap-5 px-6 py-16">
-        <header className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto grid max-w-2xl gap-ds-md px-ds-lg py-ds-xxl">
+        <header className="flex flex-wrap items-center justify-between gap-ds-sm">
           <div>
-            <p className="text-xs font-bold uppercase text-ds-primary">Candidate Portal</p>
-            <h1 className="text-xl font-bold text-ds-text">My applications</h1>
-            <p className="text-sm text-ds-text-secondary">Signed in as {account.email}</p>
+            <p className="text-ds-sm font-bold uppercase text-ds-primary">Candidate Portal</p>
+            <h1 className="text-ds-xl font-bold text-ds-text">My applications</h1>
+            <p className="text-ds-base text-ds-text-secondary">Signed in as {account.email}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-ds-xs">
             <Button asChild variant="secondary"><Link href="/careers">Browse open roles</Link></Button>
             <Button variant="ghost" onClick={() => setCandidateSession("")}>Sign out</Button>
           </div>
@@ -122,11 +122,11 @@ function CandidatePortalContent() {
                     <li key={item.id}>
                       <Link
                         href={`/candidate-portal?token=${encodeURIComponent(item.token)}`}
-                        className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-ds-fill-alter"
+                        className="flex items-center justify-between gap-ds-sm px-ds-md py-ds-base hover:bg-ds-fill-alter"
                       >
                         <span>
                           <span className="block font-semibold text-ds-text">{appliedJob?.title ?? "Role"}</span>
-                          <span className="block text-xs text-ds-text-secondary">
+                          <span className="block text-ds-sm text-ds-text-secondary">
                             Applied {formatDateTime(item.created)} · {item.stages[item.stage]?.name}
                           </span>
                         </span>
@@ -139,7 +139,7 @@ function CandidatePortalContent() {
                 })}
               </ul>
             ) : (
-              <p className="p-8 text-center text-sm text-ds-text-secondary">You have not applied for any role yet.</p>
+              <p className="p-ds-xl text-center text-ds-base text-ds-text-secondary">You have not applied for any role yet.</p>
             )}
           </CardContent>
         </Card>
@@ -149,14 +149,14 @@ function CandidatePortalContent() {
 
   if (!candidate) {
     return (
-      <div className="mx-auto max-w-2xl px-6 py-16">
+      <div className="mx-auto max-w-2xl px-ds-lg py-ds-xxl">
         <Card>
-          <CardContent className="p-8 text-center">
-            <h1 className="text-xl font-bold text-ds-text">Candidate link not found</h1>
-            <p className="mt-2 text-sm text-ds-text-secondary">
+          <CardContent className="p-ds-xl text-center">
+            <h1 className="text-ds-xl font-bold text-ds-text">Candidate link not found</h1>
+            <p className="mt-ds-xs text-ds-base text-ds-text-secondary">
               Open a candidate from Hiring Workflow or apply on Public Careers.
             </p>
-            <Button asChild className="mt-4">
+            <Button asChild className="mt-ds-base">
               <Link href="/careers">Go to Public Careers</Link>
             </Button>
           </CardContent>
@@ -225,30 +225,30 @@ function CandidatePortalContent() {
   return (
     <div className="min-h-screen bg-ds-fill-alter">
       <header className="border-b border-ds-border bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-ds-lg py-ds-base">
           <div>
-            <p className="text-xs font-bold uppercase text-ds-primary">Candidate Portal</p>
-            <h1 className="text-lg font-bold text-ds-text">
+            <p className="text-ds-sm font-bold uppercase text-ds-primary">Candidate Portal</p>
+            <h1 className="text-ds-lg font-bold text-ds-text">
               {candidate.name} · {job?.title}
             </h1>
           </div>
           {account && candidate.accountEmail === account.email ? (
-            <Link href="/candidate-portal" className="text-sm font-semibold text-ds-primary hover:underline">
+            <Link href="/candidate-portal" className="text-ds-base font-semibold text-ds-primary hover:underline">
               My applications
             </Link>
           ) : null}
-          <Link href="/" className="text-sm font-semibold text-ds-primary hover:underline">
+          <Link href="/" className="text-ds-base font-semibold text-ds-primary hover:underline">
             Back to Workspace
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-4xl gap-5 px-6 py-8">
+      <main className="mx-auto grid max-w-4xl gap-ds-md px-ds-lg py-ds-xl">
         <Card>
           <CardHeader>
             <div>
               <CardTitle>Application status</CardTitle>
-              <p className="text-xs text-ds-text-secondary">Current stage: {currentStage?.name}</p>
+              <p className="text-ds-sm text-ds-text-secondary">Current stage: {currentStage?.name}</p>
             </div>
             <Badge
               variant={
@@ -278,12 +278,12 @@ function CandidatePortalContent() {
             </CardHeader>
             <CardContent>
               {test.submitted ? (
-                <p className="text-sm text-ds-text-secondary">
+                <p className="text-ds-base text-ds-text-secondary">
                   Submitted on {formatDateTime(test.submitted)}. Result: {test.result}.
                 </p>
               ) : !test.started ? (
-                <div className="grid gap-3">
-                  <p className="text-sm text-ds-text-secondary">
+                <div className="grid gap-ds-sm">
+                  <p className="text-ds-base text-ds-text-secondary">
                     You have one timed attempt. Start when you are ready.
                   </p>
                   <Button onClick={handleStartTest} className="w-fit">
@@ -291,7 +291,7 @@ function CandidatePortalContent() {
                   </Button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmitTest} className="grid gap-4">
+                <form onSubmit={handleSubmitTest} className="grid gap-ds-base">
                   {(test.questions ?? []).map((q, idx) => (
                     <Field key={idx} label={`${idx + 1}. ${q.prompt}`}>
                       <Textarea
@@ -328,7 +328,7 @@ function CandidatePortalContent() {
               <CardTitle>Interview scheduling</CardTitle>
               <Badge>{interview.status}</Badge>
             </CardHeader>
-            <CardContent className="grid gap-4 text-sm">
+            <CardContent className="grid gap-ds-base text-ds-base">
               <p className="text-ds-text-secondary">
                 Interviewer: <strong>{interview.interviewer ?? "Hiring Manager"}</strong>
               </p>
@@ -337,7 +337,7 @@ function CandidatePortalContent() {
                   Confirmed for {formatDateTime(interview.selected)}
                 </p>
               ) : (
-                <div className="grid gap-3">
+                <div className="grid gap-ds-sm">
                   <Field label="Choose an available slot">
                     <Select
                       value={selectedSlot || interview.slots[0] || ""}
@@ -355,7 +355,7 @@ function CandidatePortalContent() {
                   </Button>
                 </div>
               )}
-              <div className="border-t border-ds-border-secondary pt-3">
+              <div className="border-t border-ds-border-secondary pt-ds-sm">
                 <Field label="Need a different time?">
                   <Textarea
                     rows={2}
@@ -367,7 +367,7 @@ function CandidatePortalContent() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="mt-2"
+                  className="mt-ds-xs"
                   onClick={handleRequestChange}
                   disabled={!changeReason.trim()}
                 >
@@ -384,17 +384,17 @@ function CandidatePortalContent() {
           </CardHeader>
           <CardContent>
             {candidate.messages.length ? (
-              <ul className="grid gap-3">
+              <ul className="grid gap-ds-sm">
                 {candidate.messages.map((m, i) => (
-                  <li key={i} className="rounded-xl border border-ds-border-secondary bg-ds-fill-alter p-3.5">
+                  <li key={i} className="rounded-ds-xl border border-ds-border-secondary bg-ds-fill-alter p-ds-base">
                     <p className="font-semibold text-ds-text">{m.subject}</p>
-                    <p className="mt-1 text-sm text-ds-text-secondary">{m.body}</p>
-                    <p className="mt-1 text-xs text-ds-text-secondary">{formatDateTime(m.date)}</p>
+                    <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{m.body}</p>
+                    <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">{formatDateTime(m.date)}</p>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-ds-text-secondary">No emails received yet.</p>
+              <p className="text-ds-base text-ds-text-secondary">No emails received yet.</p>
             )}
           </CardContent>
         </Card>
@@ -405,7 +405,7 @@ function CandidatePortalContent() {
 
 export default function CandidatePortalPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-ds-text-secondary">Loading portal...</div>}>
+    <Suspense fallback={<div className="p-ds-xl text-ds-base text-ds-text-secondary">Loading portal...</div>}>
       <CandidatePortalContent />
     </Suspense>
   );

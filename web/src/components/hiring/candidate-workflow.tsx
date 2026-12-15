@@ -109,7 +109,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
 
   const filterButton = (
     <Button type="button" variant="secondary" size="sm" className="shrink-0" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}>
-      <Filter className="size-4" aria-hidden="true" />
+      <Filter className="size-ds-base" aria-hidden="true" />
       Filters{candidateFilters.length ? ` (${candidateFilters.length})` : ""}
     </Button>
   );
@@ -121,21 +121,21 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
     <section
       id={embeddedJobId ? "candidate-workflow" : undefined}
       aria-label="Candidate workflow"
-      className={cn("grid min-w-0 scroll-mt-20", embeddedJobId ? "rounded-xl border border-line bg-surface" : "gap-4")}
+      className={cn("grid min-w-0 scroll-mt-ds-xxl", embeddedJobId ? "rounded-ds-xl border border-line bg-surface" : "gap-ds-base")}
     >
       {!embeddedJobId ? (
-        <header className="flex flex-wrap items-end justify-between gap-4">
+        <header className="flex flex-wrap items-end justify-between gap-ds-base">
           <div>
-            <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-xs text-ds-text-secondary">
+            <nav aria-label="Breadcrumb" className="mb-ds-xs flex items-center gap-ds-xs text-ds-sm text-ds-text-secondary">
               <Link href="/hiring" className="font-semibold text-ds-primary-text-active hover:underline">Hiring</Link>
               <span aria-hidden="true">/</span>
               {job ? <Link href={`/hiring/jobs/${job.id}`} className="font-semibold text-ds-primary-text-active hover:underline">{job.title}</Link> : null}
             </nav>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight text-ds-text">
+            <h1 className="mt-ds-xxs text-ds-h2 font-bold tracking-tight text-ds-text">
               Candidate workflow
             </h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-ds-xs">
             <Select
               aria-label="Select job"
               value={job?.id ?? ""}
@@ -164,43 +164,43 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
       <section
         aria-label="Hiring stages"
         className={cn(
-          "flex min-w-0 items-center gap-3 border-b",
-          embeddedJobId ? "rounded-t-xl border-line bg-background px-3 sm:px-4" : "border-ds-border",
+          "flex min-w-0 items-center gap-ds-sm border-b",
+          embeddedJobId ? "rounded-t-ds-xl border-line bg-background px-ds-sm sm:px-ds-base" : "border-ds-border",
         )}
       >
-        <div className="flex min-w-0 flex-1 gap-6 overflow-x-auto" role="tablist" aria-label="Filter candidates by stage">
-          <button type="button" role="tab" aria-selected={stageFilter === "all"} onClick={() => selectStage("all")} className={`min-w-fit border-b-2 px-1 py-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${stageFilter === "all" ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}><span className="block font-semibold">All candidates</span><span className="mt-0.5 block text-xs tabular-nums text-ds-text-secondary">{formatCount(jobCandidates.length)} total</span></button>
-          {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => selectStage(String(idx))} className={`min-w-fit border-b-2 px-1 py-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${active ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}><span className="block max-w-56 truncate font-semibold" title={stage.name}>{stage.name}</span><span className="mt-0.5 block text-xs tabular-nums text-ds-text-secondary">{formatCount(count)} active</span></button>; })}
+        <div className="flex min-w-0 flex-1 gap-ds-lg overflow-x-auto" role="tablist" aria-label="Filter candidates by stage">
+          <button type="button" role="tab" aria-selected={stageFilter === "all"} onClick={() => selectStage("all")} className={`min-w-fit border-b-2 px-ds-xxs py-ds-sm text-left text-ds-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${stageFilter === "all" ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}><span className="block font-semibold">All candidates</span><span className="mt-ds-xxs block text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(jobCandidates.length)} total</span></button>
+          {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => selectStage(String(idx))} className={`min-w-fit border-b-2 px-ds-xxs py-ds-sm text-left text-ds-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${active ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}><span className="block max-w-56 truncate font-semibold" title={stage.name}>{stage.name}</span><span className="mt-ds-xxs block text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(count)} active</span></button>; })}
         </div>
         {embeddedJobId ? filterButton : null}
       </section>
       {embeddedJobId && filtersOpen ? (
-        <div className="min-w-0 border-b border-line bg-background px-3 py-2 sm:px-4">{filters}</div>
+        <div className="min-w-0 border-b border-line bg-background px-ds-sm py-ds-xs sm:px-ds-base">{filters}</div>
       ) : null}
 
       <div className={cn(
         "grid min-h-[600px] overflow-hidden lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.7fr)]",
-        embeddedJobId ? "rounded-b-xl" : "rounded-xl border border-ds-border bg-white",
+        embeddedJobId ? "rounded-b-ds-xl" : "rounded-ds-xl border border-ds-border bg-white",
       )}>
         <aside className="min-w-0 border-b border-ds-border-secondary lg:border-b-0 lg:border-r">
-          <div className="flex items-center justify-between border-b border-ds-border-secondary px-4 py-3">
-            <h2 className="text-sm font-semibold text-ds-text">Applicants</h2>
-            <span className="text-xs tabular-nums text-ds-text-secondary">{formatCount(candidates.length)} shown</span>
+          <div className="flex items-center justify-between border-b border-ds-border-secondary px-ds-base py-ds-sm">
+            <h2 className="text-ds-base font-semibold text-ds-text">Applicants</h2>
+            <span className="text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(candidates.length)} shown</span>
           </div>
           <div className="max-h-[720px] overflow-y-auto">
-            {candidates.length ? candidates.map((item) => { const active = selected?.id === item.id; const outcomeClass = item.outcome === "hired" ? "text-ds-success-text-active" : item.outcome === "rejected" ? "text-ds-error-text" : "text-ds-primary-text-active"; return <button key={item.id} type="button" onClick={() => { setCandidateSection("profile"); router.push(pipelineUrl(stageFilter, item.id), { scroll: false }); }} aria-current={active ? "true" : undefined} className={`flex w-full items-start gap-3 border-b border-ds-border-secondary px-4 py-3.5 text-left transition-colors ${active ? "bg-ds-primary-bg shadow-[inset_3px_0_0_var(--color-ds-primary)]" : "hover:bg-ds-fill-alter"}`}>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ds-primary-bg text-sm font-bold text-ds-primary-text-active">{initials(item.name)}</span>
-              <span className="min-w-0 flex-1"><span className="flex items-start justify-between gap-2"><span className="truncate text-sm font-semibold text-ds-text" title={item.name}>{item.name}</span><span className={`shrink-0 text-xs font-medium ${outcomeClass}`}>{OUTCOME_LABELS[item.outcome]}</span></span><span className="mt-1 block truncate text-xs text-ds-text-secondary" title={item.email}>{item.email}</span><span className="mt-2 flex items-center justify-between gap-2 text-xs text-ds-text-secondary"><span className="truncate" title={item.stages[item.stage]?.name}>{item.stages[item.stage]?.name}</span><span className="shrink-0 tabular-nums">{formatDateTime(item.created)}</span></span></span>
-            </button>; }) : <div className="px-5 py-12 text-center"><p className="text-sm text-ds-text-secondary">No candidates match these filters.</p><Button variant="secondary" size="sm" className="mt-3" onClick={() => { setCandidateFilters([]); selectStage("all"); }}>Clear filters</Button></div>}
+            {candidates.length ? candidates.map((item) => { const active = selected?.id === item.id; const outcomeClass = item.outcome === "hired" ? "text-ds-success-text-active" : item.outcome === "rejected" ? "text-ds-error-text" : "text-ds-primary-text-active"; return <button key={item.id} type="button" onClick={() => { setCandidateSection("profile"); router.push(pipelineUrl(stageFilter, item.id), { scroll: false }); }} aria-current={active ? "true" : undefined} className={`flex w-full items-start gap-ds-sm border-b border-ds-border-secondary px-ds-base py-ds-base text-left transition-colors ${active ? "bg-ds-primary-bg shadow-[inset_3px_0_0_var(--color-ds-primary)]" : "hover:bg-ds-fill-alter"}`}>
+              <span className="grid h-ds-control-lg w-ds-control-lg shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-base font-bold text-ds-primary-text-active">{initials(item.name)}</span>
+              <span className="min-w-0 flex-1"><span className="flex items-start justify-between gap-ds-xs"><span className="truncate text-ds-base font-semibold text-ds-text" title={item.name}>{item.name}</span><span className={`shrink-0 text-ds-sm font-medium ${outcomeClass}`}>{OUTCOME_LABELS[item.outcome]}</span></span><span className="mt-ds-xxs block truncate text-ds-sm text-ds-text-secondary" title={item.email}>{item.email}</span><span className="mt-ds-xs flex items-center justify-between gap-ds-xs text-ds-sm text-ds-text-secondary"><span className="truncate" title={item.stages[item.stage]?.name}>{item.stages[item.stage]?.name}</span><span className="shrink-0 tabular-nums">{formatDateTime(item.created)}</span></span></span>
+            </button>; }) : <div className="px-ds-md py-ds-xxl text-center"><p className="text-ds-base text-ds-text-secondary">No candidates match these filters.</p><Button variant="secondary" size="sm" className="mt-ds-sm" onClick={() => { setCandidateFilters([]); selectStage("all"); }}>Clear filters</Button></div>}
           </div>
         </aside>
 
         {selected ? <section aria-label={`Candidate profile: ${selected.name}`} className="min-w-0">
-          <div className="border-b border-ds-border-secondary p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-3">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ds-primary-bg text-base font-bold text-ds-primary-text-active">{initials(selected.name)}</span>
-                <div className="min-w-0"><h2 className="text-base font-semibold text-ds-text">{selected.name}</h2><p className="mt-1 break-all text-xs text-ds-text-secondary">{selected.email}</p><p className="mt-2 text-xs text-ds-text-secondary">{selected.stages[selected.stage]?.name ?? "Application"}<span aria-hidden="true"> · </span><span className={selected.outcome === "hired" ? "font-medium text-ds-success-text-active" : selected.outcome === "rejected" ? "font-medium text-ds-error-text" : "font-medium text-ds-primary-text-active"}>{OUTCOME_LABELS[selected.outcome]}</span></p></div>
+          <div className="border-b border-ds-border-secondary p-ds-base sm:p-ds-md">
+            <div className="flex flex-wrap items-start justify-between gap-ds-sm">
+              <div className="flex min-w-0 items-start gap-ds-sm">
+                <span className="grid h-ds-xxl w-ds-xxl shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-lg font-bold text-ds-primary-text-active">{initials(selected.name)}</span>
+                <div className="min-w-0"><h2 className="text-ds-lg font-semibold text-ds-text">{selected.name}</h2><p className="mt-ds-xxs break-all text-ds-sm text-ds-text-secondary">{selected.email}</p><p className="mt-ds-xs text-ds-sm text-ds-text-secondary">{selected.stages[selected.stage]?.name ?? "Application"}<span aria-hidden="true"> · </span><span className={selected.outcome === "hired" ? "font-medium text-ds-success-text-active" : selected.outcome === "rejected" ? "font-medium text-ds-error-text" : "font-medium text-ds-primary-text-active"}>{OUTCOME_LABELS[selected.outcome]}</span></p></div>
               </div>
               {selected.outcome === "active" ? (
                 <RowActionsMenu label={`More actions for ${selected.name}`}>
@@ -213,20 +213,20 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
               ) : null}
             </div>
           </div>
-          <nav aria-label="Candidate details" className="flex gap-5 border-b border-ds-border-secondary px-4 sm:px-5" role="tablist">
-            {([ ["profile", "Profile"], ["activity", "Activity"], ["inbox", `Inbox (${selected.messages.length})`] ] as const).map(([tab, label]) => <button key={tab} id={`candidate-tab-${tab}`} type="button" role="tab" aria-controls="candidate-panel" aria-selected={candidateSection === tab} onClick={() => setCandidateSection(tab)} className={`min-h-11 border-b-2 px-1 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${candidateSection === tab ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}>{label}</button>)}
+          <nav aria-label="Candidate details" className="flex gap-ds-md border-b border-ds-border-secondary px-ds-base sm:px-ds-md" role="tablist">
+            {([ ["profile", "Profile"], ["activity", "Activity"], ["inbox", `Inbox (${selected.messages.length})`] ] as const).map(([tab, label]) => <button key={tab} id={`candidate-tab-${tab}`} type="button" role="tab" aria-controls="candidate-panel" aria-selected={candidateSection === tab} onClick={() => setCandidateSection(tab)} className={`min-h-11 border-b-2 px-ds-xxs text-ds-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${candidateSection === tab ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}>{label}</button>)}
           </nav>
-          <div id="candidate-panel" aria-labelledby={`candidate-tab-${candidateSection}`} className="grid gap-4 p-4 text-sm sm:p-5" role="tabpanel">
+          <div id="candidate-panel" aria-labelledby={`candidate-tab-${candidateSection}`} className="grid gap-ds-base p-ds-base text-ds-base sm:p-ds-md" role="tabpanel">
             {candidateSection === "profile" ? <>
-              <section className="border-b border-ds-border-secondary pb-4"><h3 className="text-sm font-semibold text-ds-text">Application</h3><p className="mt-2 text-ds-text-secondary">{selected.cv}</p><h4 className="mt-4 text-xs font-semibold text-ds-text-secondary">Application answer</h4><p className="mt-1 text-ds-text-secondary">{selected.answer}</p>{selected.cvFileData && selected.cvFileName ? <a href={selected.cvFileData} download={selected.cvFileName} className="mt-3 inline-block text-xs font-semibold text-ds-primary underline">Download uploaded resume</a> : null}{selected.coverLetter || selected.coverLetterFileData ? <><h4 className="mt-4 text-xs font-semibold text-ds-text-secondary">Cover letter</h4>{selected.coverLetter ? <p className="mt-1 whitespace-pre-line text-ds-text-secondary">{selected.coverLetter}</p> : null}<a href={selected.coverLetterFileData ?? `data:text/plain;charset=utf-8,${encodeURIComponent(selected.coverLetter ?? "")}`} download={selected.coverLetterFileName ?? `${selected.id}-cover-letter.txt`} className="mt-2 block text-xs font-semibold text-ds-primary underline">Download cover letter</a></> : null}<div className="mt-3"><Link href={`/candidate-portal?token=${encodeURIComponent(selected.token)}`} className="text-xs font-semibold text-ds-primary underline">Open Candidate Portal as {selected.name} →</Link></div></section>
-              {selected.reviews[selected.stage] ? <section className="border-b border-ds-border-secondary pb-4"><p className="font-semibold">Evaluation: {RATING_LABELS[selected.reviews[selected.stage].rating]}</p><p className="text-xs text-ds-text-secondary">{selected.reviews[selected.stage].notes}</p></section> : null}
-              {selected.tests[selected.stage] ? <section className="border-b border-ds-border-secondary pb-4"><p className="font-semibold">Assessment: {selected.tests[selected.stage].title}</p><p className="text-xs text-ds-text-secondary">Result: {selected.tests[selected.stage].result ?? "Assigned"}</p>{selected.tests[selected.stage].answers?.length ? <div className="mt-2 grid gap-1 text-xs text-ds-text-secondary">{selected.tests[selected.stage].answers?.map((ans, idx) => <p key={idx}><strong>A{idx + 1}:</strong> {ans || "(No answer)"}</p>)}</div> : null}{selected.tests[selected.stage].submitted ? <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => handleGrade("Passed")}>Mark Passed</Button><Button size="sm" variant="danger" onClick={() => handleGrade("Failed")}>Mark Failed</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div> : null}</section> : null}
-              {selected.interviews[selected.stage] ? <section className="pb-1"><p className="font-semibold">Interview · {selected.interviews[selected.stage].status}</p><p className="text-xs text-ds-text-secondary">Interviewer: {selected.interviews[selected.stage].interviewer ?? "Hiring team"}</p>{selected.interviews[selected.stage].notes ? <p className="mt-1 text-xs text-ds-text-secondary">Note: {selected.interviews[selected.stage].notes}</p> : null}<div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => handleInterviewStatus("Completed")}>Mark Completed</Button><Button size="sm" variant="danger" onClick={() => handleInterviewStatus("Cancelled")}>Cancel Interview</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div></section> : null}
+              <section className="border-b border-ds-border-secondary pb-ds-base"><h3 className="text-ds-base font-semibold text-ds-text">Application</h3><p className="mt-ds-xs text-ds-text-secondary">{selected.cv}</p><h4 className="mt-ds-base text-ds-sm font-semibold text-ds-text-secondary">Application answer</h4><p className="mt-ds-xxs text-ds-text-secondary">{selected.answer}</p>{selected.cvFileData && selected.cvFileName ? <a href={selected.cvFileData} download={selected.cvFileName} className="mt-ds-sm inline-block text-ds-sm font-semibold text-ds-primary underline">Download uploaded resume</a> : null}{selected.coverLetter || selected.coverLetterFileData ? <><h4 className="mt-ds-base text-ds-sm font-semibold text-ds-text-secondary">Cover letter</h4>{selected.coverLetter ? <p className="mt-ds-xxs whitespace-pre-line text-ds-text-secondary">{selected.coverLetter}</p> : null}<a href={selected.coverLetterFileData ?? `data:text/plain;charset=utf-8,${encodeURIComponent(selected.coverLetter ?? "")}`} download={selected.coverLetterFileName ?? `${selected.id}-cover-letter.txt`} className="mt-ds-xs block text-ds-sm font-semibold text-ds-primary underline">Download cover letter</a></> : null}<div className="mt-ds-sm"><Link href={`/candidate-portal?token=${encodeURIComponent(selected.token)}`} className="text-ds-sm font-semibold text-ds-primary underline">Open Candidate Portal as {selected.name} →</Link></div></section>
+              {selected.reviews[selected.stage] ? <section className="border-b border-ds-border-secondary pb-ds-base"><p className="font-semibold">Evaluation: {RATING_LABELS[selected.reviews[selected.stage].rating]}</p><p className="text-ds-sm text-ds-text-secondary">{selected.reviews[selected.stage].notes}</p></section> : null}
+              {selected.tests[selected.stage] ? <section className="border-b border-ds-border-secondary pb-ds-base"><p className="font-semibold">Assessment: {selected.tests[selected.stage].title}</p><p className="text-ds-sm text-ds-text-secondary">Result: {selected.tests[selected.stage].result ?? "Assigned"}</p>{selected.tests[selected.stage].answers?.length ? <div className="mt-ds-xs grid gap-ds-xxs text-ds-sm text-ds-text-secondary">{selected.tests[selected.stage].answers?.map((ans, idx) => <p key={idx}><strong>A{idx + 1}:</strong> {ans || "(No answer)"}</p>)}</div> : null}{selected.tests[selected.stage].submitted ? <div className="mt-ds-xs flex flex-wrap gap-ds-xs"><Button size="sm" variant="secondary" onClick={() => handleGrade("Passed")}>Mark Passed</Button><Button size="sm" variant="danger" onClick={() => handleGrade("Failed")}>Mark Failed</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div> : null}</section> : null}
+              {selected.interviews[selected.stage] ? <section className="pb-ds-xxs"><p className="font-semibold">Interview · {selected.interviews[selected.stage].status}</p><p className="text-ds-sm text-ds-text-secondary">Interviewer: {selected.interviews[selected.stage].interviewer ?? "Hiring team"}</p>{selected.interviews[selected.stage].notes ? <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">Note: {selected.interviews[selected.stage].notes}</p> : null}<div className="mt-ds-xs flex flex-wrap gap-ds-xs"><Button size="sm" variant="secondary" onClick={() => handleInterviewStatus("Completed")}>Mark Completed</Button><Button size="sm" variant="danger" onClick={() => handleInterviewStatus("Cancelled")}>Cancel Interview</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div></section> : null}
             </> : null}
-            {candidateSection === "activity" ? <section><h3 className="mb-3 text-sm font-semibold text-ds-text">Timeline</h3>{selected.events.length ? <ol className="grid border-t border-ds-border-secondary">{selected.events.map((ev, i) => <li key={i} className="flex gap-3 border-b border-ds-border-secondary py-3"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-ds-primary-hover"/><div><p className="font-medium">{ev.message}</p><p className="mt-1 text-xs text-ds-text-secondary">{formatDateTime(ev.date)}</p></div></li>)}</ol> : <p className="text-xs text-ds-text-secondary">No activity yet.</p>}</section> : null}
-            {candidateSection === "inbox" ? <section><h3 className="mb-3 text-sm font-semibold text-ds-text">Demo Inbox</h3>{selected.messages.length ? <ul className="grid divide-y divide-ds-border-secondary border-y border-ds-border-secondary">{selected.messages.map((m, i) => <li key={i} className="py-3"><p className="font-semibold">{m.subject}</p><p className="mt-1 text-xs text-ds-text-secondary">{m.body}</p></li>)}</ul> : <p className="text-xs text-ds-text-secondary">No messages queued yet.</p>}</section> : null}
+            {candidateSection === "activity" ? <section><h3 className="mb-ds-sm text-ds-base font-semibold text-ds-text">Timeline</h3>{selected.events.length ? <ol className="grid border-t border-ds-border-secondary">{selected.events.map((ev, i) => <li key={i} className="flex gap-ds-sm border-b border-ds-border-secondary py-ds-sm"><span className="mt-ds-xs h-ds-xs w-ds-xs shrink-0 rounded-ds-full bg-ds-primary-hover"/><div><p className="font-medium">{ev.message}</p><p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">{formatDateTime(ev.date)}</p></div></li>)}</ol> : <p className="text-ds-sm text-ds-text-secondary">No activity yet.</p>}</section> : null}
+            {candidateSection === "inbox" ? <section><h3 className="mb-ds-sm text-ds-base font-semibold text-ds-text">Demo Inbox</h3>{selected.messages.length ? <ul className="grid divide-y divide-ds-border-secondary border-y border-ds-border-secondary">{selected.messages.map((m, i) => <li key={i} className="py-ds-sm"><p className="font-semibold">{m.subject}</p><p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">{m.body}</p></li>)}</ul> : <p className="text-ds-sm text-ds-text-secondary">No messages queued yet.</p>}</section> : null}
           </div>
-        </section> : <div className="grid min-h-64 place-items-center lg:col-span-1"><div className="p-8 text-center"><p className="font-semibold text-ds-text">No applicants in this stage</p><p className="mt-1 text-sm text-ds-text-secondary">Choose another stage or clear the candidate filters.</p></div></div>}
+        </section> : <div className="grid min-h-64 place-items-center lg:col-span-1"><div className="p-ds-xl text-center"><p className="font-semibold text-ds-text">No applicants in this stage</p><p className="mt-ds-xxs text-ds-base text-ds-text-secondary">Choose another stage or clear the candidate filters.</p></div></div>}
       </div>
 
       <AcceptNextStageDialog

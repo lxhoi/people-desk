@@ -15,6 +15,48 @@
 }
 
 @theme {
+  /* peopleDesk Design System spacing, size, radius, type and shadow tokens. */
+  --spacing: 4px; /* sizeUnit (only used by Tailwind's built-ins; components use the ds-* names below) */
+  --spacing-ds-xxs: 4px; /* sizeXXS / paddingXXS / marginXXS */
+  --spacing-ds-xs: 8px; /* sizeXS / paddingXS / marginXS */
+  --spacing-ds-sm: 12px; /* sizeSM / paddingSM / marginSM */
+  --spacing-ds-base: 16px; /* size / padding / margin */
+  --spacing-ds-md: 20px; /* sizeMD / paddingMD / marginMD */
+  --spacing-ds-lg: 24px; /* sizeLG / paddingLG / marginLG */
+  --spacing-ds-xl: 32px; /* sizeXL / paddingXL / marginXL */
+  --spacing-ds-xxl: 48px; /* sizeXXL / marginXXL */
+  --spacing-ds-control-xs: 16px; /* controlHeightXS */
+  --spacing-ds-control-sm: 24px; /* controlHeightSM */
+  --spacing-ds-control: 32px; /* controlHeight */
+  --spacing-ds-control-lg: 40px; /* controlHeightLG */
+  --radius-ds-xs: 2px; /* borderRadiusXS */
+  --radius-ds-sm: 4px; /* borderRadiusSM */
+  --radius-ds-base: 6px; /* borderRadius */
+  --radius-ds-lg: 8px; /* borderRadiusLG */
+  --radius-ds-xl: 12px; /* borderRadiusXL */
+  --radius-ds-xxl: 16px; /* borderRadiusXXL */
+  --radius-ds-full: 9999px; /* borderRadiusFull */
+  --text-ds-xxs: 10px; /* fontSizeXXS */
+  --text-ds-xxs--line-height: 1.67;
+  --text-ds-xs: 11px; /* fontSizeXS */
+  --text-ds-xs--line-height: 1.67;
+  --text-ds-sm: 12px; /* fontSizeSM / lineHeightSM */
+  --text-ds-sm--line-height: 1.67;
+  --text-ds-base: 14px; /* fontSize / lineHeight */
+  --text-ds-base--line-height: 1.57;
+  --text-ds-lg: 16px; /* fontSizeLG / lineHeightLG */
+  --text-ds-lg--line-height: 1.5;
+  --text-ds-xl: 20px; /* fontSizeXL / lineHeightHeading4 */
+  --text-ds-xl--line-height: 1.4;
+  --text-ds-h3: 24px; /* fontSizeHeading3 */
+  --text-ds-h3--line-height: 1.33;
+  --text-ds-h2: 30px; /* fontSizeHeading2 */
+  --text-ds-h2--line-height: 1.27;
+  --text-ds-h1: 38px; /* fontSizeHeading1 */
+  --text-ds-h1--line-height: 1.21;
+  --shadow-ds-tertiary: 0 2px 4px 0 rgb(0 0 0 / 0.03), 0 1px 6px -1px rgb(0 0 0 / 0.03), 0 1px 2px 0 rgb(0 0 0 / 0.05); /* boxShadowTertiary */
+  --shadow-ds-secondary: 0 9px 28px 8px rgb(0 0 0 / 0.05), 0 3px 6px -4px rgb(0 0 0 / 0.12), 0 6px 16px 0 rgb(0 0 0 / 0.08); /* boxShadowSecondary */
+  --shadow-ds-card: 0 5px 12px 4px rgb(0 0 0 / 0.09), 0 3px 6px 0 rgb(0 0 0 / 0.12), 0 1px 2px -2px rgb(0 0 0 / 0.16); /* boxShadowCard */
   /* peopleDesk Design System colour tokens (Figma: peopleDesk - Design System). */
   --color-ds-primary: #6d4aff; /* colorPrimary */
   --color-ds-primary-hover: #9685ff; /* colorPrimaryHover */

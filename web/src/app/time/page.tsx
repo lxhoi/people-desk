@@ -1162,26 +1162,26 @@ function TimeTrackingContent() {
 
   return (
     <>
-      <div className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg:flex-1">
+      <div className="flex min-w-0 flex-col gap-ds-base lg:min-h-0 lg:flex-1">
         <header className="shrink-0">
-          <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-foreground sm:text-[32px]">Time tracking</h1>
+          <h1 className="text-ds-h2 leading-tight font-semibold tracking-tight text-foreground sm:text-ds-h2">Time tracking</h1>
         </header>
 
         {!assignedProjects.length ? (
-          <Card className="rounded-xl border-line bg-surface shadow-none">
-            <CardContent className="grid justify-items-center gap-3 p-8 text-center">
-              <h2 className="text-lg font-semibold text-foreground">No assigned projects</h2>
-              <p className="max-w-sm text-sm text-muted">You need access to a project before you can log time.</p>
-              <Button asChild className="mt-1">
+          <Card className="rounded-ds-xl border-line bg-surface shadow-none">
+            <CardContent className="grid justify-items-center gap-ds-sm p-ds-xl text-center">
+              <h2 className="text-ds-lg font-semibold text-foreground">No assigned projects</h2>
+              <p className="max-w-sm text-ds-base text-muted">You need access to a project before you can log time.</p>
+              <Button asChild className="mt-ds-xxs">
                 <Link href="/projects">Go to Projects & tasks</Link>
               </Button>
             </CardContent>
           </Card>
         ) : (
           <>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2 sm:gap-3 sm:px-3 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl border border-line bg-surface p-ds-xs sm:gap-ds-sm sm:px-ds-sm md:grid md:grid-cols-[auto_minmax(0,1fr)_auto]">
               <div
-                className="inline-flex w-fit items-center rounded-lg bg-surface-muted p-0.5"
+                className="inline-flex w-fit items-center rounded-ds-lg bg-surface-muted p-ds-xxs"
                 role="group"
                 aria-label="Time entry view"
               >
@@ -1192,27 +1192,27 @@ function TimeTrackingContent() {
                     variant="ghost"
                     aria-pressed={period === mode}
                     onClick={() => setPeriod(mode)}
-                    className="h-10 rounded-md px-1.5 text-muted hover:bg-surface hover:text-foreground aria-pressed:bg-surface aria-pressed:text-accent-hover aria-pressed:shadow-xs min-[360px]:px-2.5 md:h-8"
+                    className="h-ds-control-lg rounded-ds-base px-ds-xs text-muted hover:bg-surface hover:text-foreground aria-pressed:bg-surface aria-pressed:text-accent-hover aria-pressed:shadow-ds-tertiary min-[360px]:px-ds-sm md:h-ds-xl"
                   >
                     {mode === "day" ? "Day" : mode === "week" ? "Week" : "Calendar"}
                   </Button>
                 ))}
               </div>
 
-              <div className="order-last flex w-full flex-wrap items-center gap-x-2 gap-y-1 md:order-none md:w-auto md:justify-center">
-                <div role="group" aria-label="Navigate time period" className="flex items-center rounded-lg border border-line">
+              <div className="order-last flex w-full flex-wrap items-center gap-x-ds-xs gap-y-ds-xxs md:order-none md:w-auto md:justify-center">
+                <div role="group" aria-label="Navigate time period" className="flex items-center rounded-ds-lg border border-line">
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
                     aria-label="Previous period"
-                    className="size-10 rounded-r-none text-muted hover:bg-surface-muted md:size-8"
+                    className="size-ds-control-lg rounded-r-none text-muted hover:bg-surface-muted md:size-ds-xl"
                     onClick={() => movePeriod(-1)}
                   >
-                    <ChevronLeft className="size-4" aria-hidden="true" />
+                    <ChevronLeft className="size-ds-base" aria-hidden="true" />
                   </Button>
-                  <span className="px-2 text-center text-xs font-medium tabular-nums text-foreground sm:px-3 sm:text-sm" aria-live="polite">
-                    {isCurrentPeriod && period === "day" && <span className="mr-1.5 text-accent-hover">Today</span>}
+                  <span className="px-ds-xs text-center text-ds-sm font-medium tabular-nums text-foreground sm:px-ds-sm sm:text-ds-base" aria-live="polite">
+                    {isCurrentPeriod && period === "day" && <span className="mr-ds-xs text-accent-hover">Today</span>}
                     {periodLabel}
                   </span>
                   <Button
@@ -1220,10 +1220,10 @@ function TimeTrackingContent() {
                     size="icon"
                     variant="ghost"
                     aria-label="Next period"
-                    className="size-10 rounded-l-none text-muted hover:bg-surface-muted md:size-8"
+                    className="size-ds-control-lg rounded-l-none text-muted hover:bg-surface-muted md:size-ds-xl"
                     onClick={() => movePeriod(1)}
                   >
-                    <ChevronRight className="size-4" aria-hidden="true" />
+                    <ChevronRight className="size-ds-base" aria-hidden="true" />
                   </Button>
                 </div>
                 {!isCurrentPeriod && (
@@ -1232,7 +1232,7 @@ function TimeTrackingContent() {
                     size="sm"
                     variant="ghost"
                     onClick={() => setSelectedDay(today)}
-                    className="h-10 text-accent-hover hover:bg-accent-soft hover:text-accent-hover md:h-8"
+                    className="h-ds-control-lg text-accent-hover hover:bg-accent-soft hover:text-accent-hover md:h-ds-xl"
                   >
                     Back to today
                   </Button>
@@ -1242,10 +1242,10 @@ function TimeTrackingContent() {
               <Button
                 type="button"
                 size="sm"
-                className="h-11 justify-self-end gap-1.5 bg-accent px-2 hover:bg-accent-hover sm:gap-2 sm:px-3 md:h-9"
+                className="h-11 justify-self-end gap-ds-xs bg-accent px-ds-xs hover:bg-accent-hover sm:gap-ds-xs sm:px-ds-sm md:h-9"
                 onClick={() => openManualFor("", "", selectedDay)}
               >
-                <Plus className="size-4" aria-hidden="true" />
+                <Plus className="size-ds-base" aria-hidden="true" />
                 Track time
               </Button>
             </div>
@@ -1297,7 +1297,7 @@ function TimeTrackingContent() {
               are only recorded when you track them.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3.5">
+          <div className="grid gap-ds-base">
             <Field label="Project">
               <Select
                 value={recurringProject}
@@ -1326,17 +1326,17 @@ function TimeTrackingContent() {
               </Select>
             </Field>
             <Field label="Repeat on weekdays">
-              <div className="flex flex-wrap gap-x-4 gap-y-2">
+              <div className="flex flex-wrap gap-x-ds-base gap-y-ds-xs">
                 {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, day) => {
                   const checked = recurringWeekdays.includes(day);
                   return (
                     <label
                       key={label}
-                      className="flex cursor-pointer items-center gap-2 text-sm text-ds-text"
+                      className="flex cursor-pointer items-center gap-ds-xs text-ds-base text-ds-text"
                     >
                       <input
                         type="checkbox"
-                        className="h-4 w-4 accent-ds-primary"
+                        className="h-ds-base w-ds-base accent-ds-primary"
                         checked={checked}
                         onChange={(event) =>
                           setRecurringWeekdays((current) =>
@@ -1361,7 +1361,7 @@ function TimeTrackingContent() {
                 onChange={(event) => setRecurringUntil(event.target.value)}
               />
             </Field>
-            <p className="text-xs font-medium text-ds-text-secondary">
+            <p className="text-ds-sm font-medium text-ds-text-secondary">
               Calendar (.ics) Export: {monthEntriesForIcs.length} time entries for{" "}
               {selectedDay.slice(5, 7)}/{selectedDay.slice(0, 4)} available via Connect to Calendar.
             </p>
@@ -1387,7 +1387,7 @@ function TimeTrackingContent() {
               Calendar, Apple Calendar, or Outlook.
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-xl border border-ds-border bg-ds-fill-alter p-4 text-sm text-ds-text-secondary">
+          <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base text-ds-base text-ds-text-secondary">
             {monthEntriesForIcs.length} time entries for {selectedDay.slice(5, 7)}/
             {selectedDay.slice(0, 4)} will be exported as{" "}
             <span className="font-mono font-semibold text-ds-text">
@@ -1412,7 +1412,7 @@ function TimeTrackingContent() {
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <form
             onSubmit={manualForm.handleSubmit((vals) => validateAndSubmitEntry(vals))}
-            className="grid gap-3.5"
+            className="grid gap-ds-base"
             noValidate
           >
             <DialogHeader>
@@ -1465,7 +1465,7 @@ function TimeTrackingContent() {
               </Select>
             </Field>
             {watchedManualProject && !manualTasks.length && !previousTask && (
-              <p className="text-xs text-ds-text-secondary">
+              <p className="text-ds-sm text-ds-text-secondary">
                 Choose a different project or <Link className="font-semibold text-ds-primary underline" href="/projects">create a task in Projects &amp; tasks</Link>.
               </p>
             )}
@@ -1484,7 +1484,7 @@ function TimeTrackingContent() {
                 {...manualForm.register("day")}
               />
             </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-ds-sm sm:grid-cols-2">
               <Field label="Time spent (hours)">
                 <Input
                   type="number"
@@ -1525,12 +1525,12 @@ function TimeTrackingContent() {
                 />
               </Field>
               {manualForm.formState.errors.endTime?.message ? (
-                <p className="text-xs font-semibold text-ds-error-text sm:col-span-2">
+                <p className="text-ds-sm font-semibold text-ds-error-text sm:col-span-2">
                   {manualForm.formState.errors.endTime.message}
                 </p>
               ) : null}
             </div>
-            <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-ds-text">
+            <label className="flex w-fit cursor-pointer items-center gap-ds-xs text-ds-base text-ds-text">
               <input
                 type="checkbox"
                 checked={watchedManualRecurrence !== "none"}
@@ -1544,13 +1544,13 @@ function TimeTrackingContent() {
                     manualForm.clearErrors("recurrenceUntil");
                   }
                 }}
-                className="h-4 w-4 accent-ds-primary"
+                className="h-ds-base w-ds-base accent-ds-primary"
               />
               Repeat this entry
             </label>
             {watchedManualRecurrence !== "none" ? (
-              <section className="grid gap-3 rounded-xl border border-ds-border bg-ds-fill-alter p-3.5">
-                <div className="flex flex-wrap items-center gap-2 text-sm text-ds-text">
+              <section className="grid gap-ds-sm rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base">
+                <div className="flex flex-wrap items-center gap-ds-xs text-ds-base text-ds-text">
                   <span>Every</span>
                   <Input
                     type="number"
@@ -1588,7 +1588,7 @@ function TimeTrackingContent() {
                   </Select>
                 </div>
                 {(watchedManualRecurrence === "weekly" || watchedManualRecurrence === "custom") ? (
-                  <div className="grid gap-2">
+                  <div className="grid gap-ds-xs">
                     <Button
                       type="button"
                       size="sm"
@@ -1609,17 +1609,17 @@ function TimeTrackingContent() {
                       {watchedManualRecurrence === "custom" ? "Use start weekday" : "Choose weekdays"}
                     </Button>
                     {watchedManualRecurrence === "custom" ? (
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-ds-xs">
                         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, day) => {
                           const checked = manualRecurrenceDays.includes(day);
                           return (
                             <label
                               key={label}
-                              className="flex cursor-pointer items-center gap-2 text-sm text-ds-text"
+                              className="flex cursor-pointer items-center gap-ds-xs text-ds-base text-ds-text"
                             >
                               <input
                                 type="checkbox"
-                                className="h-4 w-4 accent-ds-primary"
+                                className="h-ds-base w-ds-base accent-ds-primary"
                                 checked={checked}
                                 onChange={(event) =>
                                   setManualRecurrenceDays((current) =>
@@ -1637,7 +1637,7 @@ function TimeTrackingContent() {
                     ) : null}
                   </div>
                 ) : null}
-                <div className="grid gap-3 sm:grid-cols-[minmax(180px,1fr)_auto] sm:items-end">
+                <div className="grid gap-ds-sm sm:grid-cols-[minmax(180px,1fr)_auto] sm:items-end">
                   <Field
                     label="End date (optional; blank defaults to 4 weeks)"
                     error={manualForm.formState.errors.recurrenceUntil?.message}
@@ -1655,20 +1655,20 @@ function TimeTrackingContent() {
                       }
                     />
                   </Field>
-                  <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm text-ds-text">
+                  <label className="flex cursor-pointer items-center gap-ds-xs pb-ds-xs text-ds-base text-ds-text">
                     <input
                       type="checkbox"
                       checked={watchedSkipNonWorkingDays}
                       onChange={(event) =>
                         manualForm.setValue("skipNonWorkingDays", event.target.checked)
                       }
-                      className="h-4 w-4 accent-ds-primary"
+                      className="h-ds-base w-ds-base accent-ds-primary"
                     />
                     Skip non-working days
                   </label>
                 </div>
-                <div role="note" className="flex gap-2 rounded-lg border border-ds-info-border bg-ds-info-bg px-3 py-2 text-sm text-ds-text">
-                  <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 fill-ds-info text-white" />
+                <div role="note" className="flex gap-ds-xs rounded-ds-lg border border-ds-info-border bg-ds-info-bg px-ds-sm py-ds-xs text-ds-base text-ds-text">
+                  <Info aria-hidden="true" className="mt-ds-xxs size-ds-base shrink-0 fill-ds-info text-white" />
                   <p>
                     Repeats every {watchedRecurrenceInterval} {watchedManualRecurrence === "daily" ? "day(s)" : "week(s)"}, starting {formatDateDMY(watchedManualDay || selectedDay)} — through {watchedRecurrenceUntil ? formatDateDMY(watchedRecurrenceUntil) : `${formatDateDMY(addLocalDays(watchedManualDay || selectedDay, DEFAULT_RECURRENCE_DAYS))} (4-week default)`}
                     {watchedSkipNonWorkingDays ? ", skipping non-working days" : ""}. Planned rows are created for matching days through the end date, or for 4 weeks if left blank.
@@ -1791,11 +1791,11 @@ function TimeTrackingContent() {
               : null
           }
           footer={
-            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <div className="flex w-full flex-wrap items-center justify-between gap-ds-xs">
               <Button type="button" variant="secondary" onClick={() => void startPastDateTimer(pastTimerPrompt, true)}>
                 Start on today
               </Button>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-ds-xs">
                 <Button type="button" variant="ghost" onClick={() => setPastTimerPrompt(null)}>
                   Cancel
                 </Button>

@@ -37,9 +37,9 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
         role="region"
         aria-label={`${name} stage order`}
         tabIndex={0}
-        className="overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="overflow-x-auto rounded-ds-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <ol role="list" className="flex w-max gap-7">
+        <ol role="list" className="flex w-max gap-ds-xl">
           {groups.map((group) => {
             const { first, stages } = group;
             const expanded = openStageId === first.id;
@@ -55,17 +55,17 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
                   aria-controls={panelId}
                   onClick={() => setOpenStageId(expanded ? null : first.id)}
                   className={cn(
-                    "flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border px-3 py-4 text-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+                    "flex w-full cursor-pointer flex-col items-center justify-center gap-ds-xs rounded-ds-lg border px-ds-sm py-ds-base text-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
                     expanded ? "border-accent/50 bg-accent-soft" : "border-line bg-background hover:border-accent/40",
                   )}
                 >
-                  <span className="grid size-8 place-items-center rounded-md bg-accent-soft text-accent-hover">
-                    <Icon className="size-4" aria-hidden="true" />
+                  <span className="grid size-ds-xl place-items-center rounded-ds-base bg-accent-soft text-accent-hover">
+                    <Icon className="size-ds-base" aria-hidden="true" />
                   </span>
-                  <span className="text-sm font-semibold text-foreground wrap-anywhere">{groupLabel(group)}</span>
-                  <span className="flex items-center gap-1 text-xs text-muted">
+                  <span className="text-ds-base font-semibold text-foreground wrap-anywhere">{groupLabel(group)}</span>
+                  <span className="flex items-center gap-ds-xxs text-ds-sm text-muted">
                     {stages.length > 1 ? `${stages.length} stages` : first.phase ? PIPELINE_PHASES[first.phase].label : STAGE_KIND_LABELS[first.kind]}
-                    <ChevronDown aria-hidden="true" className={cn("size-3", expanded && "rotate-180")} />
+                    <ChevronDown aria-hidden="true" className={cn("size-ds-sm", expanded && "rotate-180")} />
                   </span>
                 </button>
               </li>
@@ -75,15 +75,15 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
       </div>
       <div id={panelId} hidden={!selected}>
         {selected ? (
-          <section aria-label={`${groupLabel(selected)} child stages`} className="mt-4 rounded-xl border border-accent/20 bg-accent-soft/40 p-4">
-            <h3 className="text-sm font-semibold text-foreground">Child stages · {groupLabel(selected)}</h3>
-            <ol role="list" className="relative mt-3 grid gap-2 border-l border-accent/30 pl-4">
+          <section aria-label={`${groupLabel(selected)} child stages`} className="mt-ds-base rounded-ds-xl border border-accent/20 bg-accent-soft/40 p-ds-base">
+            <h3 className="text-ds-base font-semibold text-foreground">Child stages · {groupLabel(selected)}</h3>
+            <ol role="list" className="relative mt-ds-sm grid gap-ds-xs border-l border-accent/30 pl-ds-base">
               {selected.stages.map((stage, index) => (
-                <li key={stage.id} className="relative flex items-start gap-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm before:pointer-events-none before:absolute before:top-[1.35rem] before:-left-[17px] before:w-4 before:border-t before:border-accent/30">
-                  <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent-hover">{index + 1}</span>
+                <li key={stage.id} className="relative flex items-start gap-ds-sm rounded-ds-lg border border-line bg-surface px-ds-sm py-ds-sm text-ds-base before:pointer-events-none before:absolute before:top-[1.35rem] before:-left-[17px] before:w-ds-base before:border-t before:border-accent/30">
+                  <span aria-hidden="true" className="grid size-ds-lg shrink-0 place-items-center rounded-ds-full bg-accent-soft text-ds-sm font-semibold text-accent-hover">{index + 1}</span>
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground wrap-anywhere">{stage.name}</p>
-                    {stage.criteria ? <p className="mt-0.5 text-muted wrap-anywhere">{stage.criteria}</p> : null}
+                    {stage.criteria ? <p className="mt-ds-xxs text-muted wrap-anywhere">{stage.criteria}</p> : null}
                   </div>
                 </li>
               ))}

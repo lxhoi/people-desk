@@ -97,8 +97,8 @@ function AccountStep({
   };
 
   return (
-    <div className="grid gap-4">
-      <div role="tablist" aria-label="Candidate account" className="grid grid-cols-2 gap-1 rounded-xl border border-ds-border bg-white p-1">
+    <div className="grid gap-ds-base">
+      <div role="tablist" aria-label="Candidate account" className="grid grid-cols-2 gap-ds-xxs rounded-ds-xl border border-ds-border bg-white p-ds-xxs">
         {([["signin", "Sign in"], ["register", "Register"]] as const).map(([key, label]) => (
           <button
             key={key}
@@ -107,7 +107,7 @@ function AccountStep({
             aria-selected={mode === key}
             onClick={() => setMode(key)}
             className={cn(
-              "min-h-9 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
+              "min-h-9 rounded-ds-lg text-ds-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
               mode === key ? "bg-ds-primary text-white" : "text-ds-text-secondary hover:bg-ds-primary-bg"
             )}
           >
@@ -117,7 +117,7 @@ function AccountStep({
       </div>
 
       {mode === "signin" ? (
-        <form onSubmit={signIn.handleSubmit(handleSignIn)} className="grid gap-3" noValidate>
+        <form onSubmit={signIn.handleSubmit(handleSignIn)} className="grid gap-ds-sm" noValidate>
           <Field label="Email address" error={signIn.formState.errors.email?.message}>
             <Input type="email" autoComplete="email" {...signIn.register("email")} />
           </Field>
@@ -127,7 +127,7 @@ function AccountStep({
           <Button type="submit" disabled={signIn.formState.isSubmitting}>Sign in and continue</Button>
         </form>
       ) : (
-        <form onSubmit={registerForm.handleSubmit(handleRegister)} className="grid gap-3" noValidate>
+        <form onSubmit={registerForm.handleSubmit(handleRegister)} className="grid gap-ds-sm" noValidate>
           <Field label="Full name" error={registerForm.formState.errors.name?.message}>
             <Input autoComplete="name" {...registerForm.register("name")} />
           </Field>
@@ -141,11 +141,11 @@ function AccountStep({
         </form>
       )}
 
-      <div className="flex items-center gap-3 text-xs text-ds-text-secondary">
+      <div className="flex items-center gap-ds-sm text-ds-sm text-ds-text-secondary">
         <span className="h-px flex-1 bg-ds-primary-bg-hover" />or<span className="h-px flex-1 bg-ds-primary-bg-hover" />
       </div>
       <Button type="button" variant="secondary" onClick={onGuest}>Continue as guest</Button>
-      <p className="text-xs text-ds-text-secondary">
+      <p className="text-ds-sm text-ds-text-secondary">
         With an account you can see all your applications in one place. Guests get a private link to follow one application.
       </p>
     </div>
@@ -276,19 +276,19 @@ export function ApplyDialog({ job }: { job: Job }) {
                 Thank you for applying to {job.title}. Your candidate portal link is ready below.
               </DialogDescription>
             </DialogHeader>
-            <div className="rounded-xl border border-ds-border bg-ds-fill-alter p-4 text-sm">
+            <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base text-ds-base">
               <p className="font-semibold text-ds-text">Candidate Portal link</p>
-              <p className="mt-1 text-ds-text-secondary">
+              <p className="mt-ds-xxs text-ds-text-secondary">
                 Track your application status, complete assessments, and book interviews here:
               </p>
               <Link
                 href={`/candidate-portal?token=${encodeURIComponent(portalToken)}`}
-                className="mt-2 inline-block font-semibold text-ds-primary underline"
+                className="mt-ds-xs inline-block font-semibold text-ds-primary underline"
               >
                 Open Candidate Portal →
               </Link>
               {account ? (
-                <p className="mt-2 text-xs text-ds-text-secondary">
+                <p className="mt-ds-xs text-ds-sm text-ds-text-secondary">
                   You can also find it under{" "}
                   <Link href="/candidate-portal" className="font-semibold text-ds-primary underline">My applications</Link>.
                 </p>
@@ -315,7 +315,7 @@ export function ApplyDialog({ job }: { job: Job }) {
             />
           </>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
+          <form onSubmit={handleSubmit(onSubmit)} className="grid gap-ds-base" noValidate>
             <DialogHeader>
               <DialogTitle>Apply for {job.title}</DialogTitle>
               <DialogDescription>
@@ -347,7 +347,7 @@ export function ApplyDialog({ job }: { job: Job }) {
                   setResumeError(file ? "" : "Upload your resume to apply.");
                 }}
               />
-              {resumeFile ? <span className="text-xs font-normal text-ds-text-secondary">{resumeFile.name}</span> : null}
+              {resumeFile ? <span className="text-ds-sm font-normal text-ds-text-secondary">{resumeFile.name}</span> : null}
             </Field>
             <Field label="Experience summary / CV highlights (optional)" error={errors.cv?.message}>
               <Textarea
@@ -369,7 +369,7 @@ export function ApplyDialog({ job }: { job: Job }) {
                 type="file"
                 accept={DOC_ACCEPT}
                 aria-label="Upload cover letter"
-                className="mt-2"
+                className="mt-ds-xs"
                 onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
                   const error = file ? validateDocument(file) : "";
@@ -383,7 +383,7 @@ export function ApplyDialog({ job }: { job: Job }) {
                   setCoverError("");
                 }}
               />
-              {coverFile ? <span className="text-xs font-normal text-ds-text-secondary">{coverFile.name}</span> : null}
+              {coverFile ? <span className="text-ds-sm font-normal text-ds-text-secondary">{coverFile.name}</span> : null}
             </Field>
             <DialogFooter>
               {account ? (

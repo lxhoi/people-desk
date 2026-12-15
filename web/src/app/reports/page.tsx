@@ -183,7 +183,7 @@ function HoursBar({ percent, accent = false }: { percent: number; accent?: boole
     <span aria-hidden="true" className="block h-1.5 w-24 shrink-0">
       {percent > 0 && (
         <span
-          className={`block h-full rounded-full ${accent ? "bg-accent" : "bg-muted/45"}`}
+          className={`block h-full rounded-ds-full ${accent ? "bg-accent" : "bg-muted/45"}`}
           style={{ width: `${percent}%` }}
         />
       )}
@@ -864,10 +864,10 @@ function ReportsContent() {
   const billableStrokeDash = (summary.billablePercent / 100) * donutCircumference;
 
   const renderDetailedEntriesTable = () => (
-    <Card className="shadow-[0_2px_10px_var(--color-ds-fill-quaternary)]">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-ds-border-secondary py-4">
-        <div className="flex items-center gap-3">
-          <CardTitle className="text-base">
+    <Card className="shadow-ds-tertiary">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-ds-sm border-b border-ds-border-secondary py-ds-base">
+        <div className="flex items-center gap-ds-sm">
+          <CardTitle className="text-ds-lg">
             Time entries · {formatDecimalHours(summary.totalSeconds)}
           </CardTitle>
           {reportKind === "time" && topSection === "Time" ? (
@@ -880,7 +880,7 @@ function ReportsContent() {
             </Button>
           ) : null}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-ds-xs">
           <Button
             asChild
             size="sm"
@@ -899,17 +899,17 @@ function ReportsContent() {
             aria-label="Print detailed report"
             onClick={() => window.print()}
           >
-            <Printer className="h-4 w-4" />
+            <Printer className="h-ds-base w-ds-base" />
           </Button>
         </div>
       </CardHeader>
       {filteredEntries.length === 0 ? (
-        <CardContent className="grid justify-items-center gap-2 py-12 text-center">
+        <CardContent className="grid justify-items-center gap-ds-xs py-ds-xxl text-center">
           <Badge variant="muted">0 MATCHING ENTRIES</Badge>
-          <p className="text-sm font-semibold text-ds-text">
+          <p className="text-ds-base font-semibold text-ds-text">
             No logged hours in this period.
           </p>
-          <p className="text-xs text-ds-text-secondary">
+          <p className="text-ds-sm text-ds-text-secondary">
             Choose another period to view time entries.
           </p>
         </CardContent>
@@ -941,11 +941,11 @@ function ReportsContent() {
                     <p className="font-medium text-ds-text">
                       {task?.name ?? entry.task}
                     </p>
-                    <p className="text-xs text-ds-text-secondary">
+                    <p className="text-ds-sm text-ds-text-secondary">
                       {project?.name ?? entry.project}
                     </p>
                   </TableCell>
-                  <TableCell className="font-mono text-xs">
+                  <TableCell className="font-mono text-ds-sm">
                     {entry.startTime}–{entry.endTime}
                   </TableCell>
                   <TableCell>
@@ -968,14 +968,14 @@ function ReportsContent() {
   if (!isMounted) return <PageLoadingSkeleton label="Loading reports..." />;
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-ds-md">
       {/* Top Page Title & + New report dropdown */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Reports</h1>
+      <header className="flex flex-wrap items-center justify-between gap-ds-base">
+        <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Reports</h1>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button>
-              <Plus className="h-4 w-4" />
+              <Plus className="h-ds-base w-ds-base" />
               New report
               <ChevronDown className="h-3.5 w-3.5 opacity-85" />
             </Button>
@@ -1006,7 +1006,7 @@ function ReportsContent() {
       {/* Top Navigation Tabs */}
       <nav
         aria-label="Report sections"
-        className="flex flex-wrap items-center gap-6 border-b border-line"
+        className="flex flex-wrap items-center gap-ds-lg border-b border-line"
       >
         {visibleSections.map((section) => {
           const active = topSection === section;
@@ -1020,7 +1020,7 @@ function ReportsContent() {
                   setSavedReports(readSavedReports());
                 }
               }}
-              className={`cursor-pointer border-b-2 pb-2.5 text-sm transition-colors ${
+              className={`cursor-pointer border-b-2 pb-ds-sm text-ds-base transition-colors ${
                 active
                   ? "border-ds-primary font-semibold text-ds-text"
                   : "border-transparent font-medium text-ds-text-secondary hover:text-ds-text"
@@ -1035,7 +1035,7 @@ function ReportsContent() {
       {exportNotice ? (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-ds-success-border bg-ds-success-bg px-4 py-2.5 text-sm text-ds-success-text-active"
+          className="flex items-center justify-between gap-ds-sm rounded-ds-xl border border-ds-success-border bg-ds-success-bg px-ds-base py-ds-sm text-ds-base text-ds-success-text-active"
         >
           <span className="font-semibold">{exportNotice}</span>
           <Button size="sm" variant="ghost" onClick={() => setExportNotice(null)}>
@@ -1046,9 +1046,9 @@ function ReportsContent() {
 
       {/* Period Picker & Save Report Row */}
       {topSection !== "Saved reports" ? (
-        <div className="grid gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="grid gap-ds-xs">
+          <div className="flex flex-wrap items-center justify-between gap-ds-sm">
+            <div className="flex flex-wrap items-center gap-ds-xs">
               <label className="sr-only" htmlFor="report-period">
                 Report period
               </label>
@@ -1057,7 +1057,7 @@ function ReportsContent() {
                 aria-label="Report period"
                 value={period}
                 onChange={(event) => setPeriodRange(event.target.value as ReportPeriod)}
-                className="h-9 rounded-lg border border-ds-border bg-white px-3 text-sm font-medium text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+                className="h-9 rounded-ds-lg border border-ds-border bg-white px-ds-sm text-ds-base font-medium text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
               >
                 {Object.entries(PERIOD_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -1066,17 +1066,17 @@ function ReportsContent() {
                 ))}
               </select>
 
-              <div className="inline-flex h-9 items-center overflow-hidden rounded-lg border border-ds-border bg-white">
+              <div className="inline-flex h-9 items-center overflow-hidden rounded-ds-lg border border-ds-border bg-white">
                 <button
                   type="button"
                   aria-label="Previous period"
                   disabled={period === "all" || period === "custom"}
                   onClick={() => shiftPeriod(-1)}
-                  className="inline-flex h-full w-8 cursor-pointer items-center justify-center text-ds-text-secondary transition-colors hover:bg-ds-primary-bg disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-full w-ds-xl cursor-pointer items-center justify-center text-ds-text-secondary transition-colors hover:bg-ds-primary-bg disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-ds-base w-ds-base" />
                 </button>
-                <span className="inline-flex items-center gap-1.5 border-x border-line px-3 text-xs font-medium text-ds-text">
+                <span className="inline-flex items-center gap-ds-xs border-x border-line px-ds-sm text-ds-sm font-medium text-ds-text">
                   <Calendar className="h-3.5 w-3.5 text-ds-text-secondary" />
                   {periodHeading}
                 </span>
@@ -1085,9 +1085,9 @@ function ReportsContent() {
                   aria-label="Next period"
                   disabled={period === "all" || period === "custom"}
                   onClick={() => shiftPeriod(1)}
-                  className="inline-flex h-full w-8 cursor-pointer items-center justify-center text-ds-text-secondary transition-colors hover:bg-ds-primary-bg disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-full w-ds-xl cursor-pointer items-center justify-center text-ds-text-secondary transition-colors hover:bg-ds-primary-bg disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-ds-base w-ds-base" />
                 </button>
               </div>
             </div>
@@ -1095,7 +1095,7 @@ function ReportsContent() {
             <Button
               variant="secondary"
               size="sm"
-              className="h-9 rounded-lg px-3.5 font-medium"
+              className="h-9 rounded-ds-lg px-ds-base font-medium"
               onClick={() => setSaveOpen(true)}
             >
               Save report
@@ -1103,7 +1103,7 @@ function ReportsContent() {
           </div>
 
           {period === "custom" ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-ds-xs">
               <Input
                 type="date"
                 aria-label="From date"
@@ -1111,7 +1111,7 @@ function ReportsContent() {
                 onChange={(event) => setRange([event.target.value, toDate])}
                 className="w-40"
               />
-              <span className="text-sm text-ds-text-secondary">to</span>
+              <span className="text-ds-base text-ds-text-secondary">to</span>
               <Input
                 type="date"
                 aria-label="To date"
@@ -1128,16 +1128,16 @@ function ReportsContent() {
       {topSection === "Time" ? (
         reportKind === "expense" ? (
           <Card>
-            <CardContent className="grid justify-items-center gap-2.5 px-8 py-14 text-center">
+            <CardContent className="grid justify-items-center gap-ds-sm px-ds-xl py-ds-xxl text-center">
               <Badge variant="muted">DETAILED EXPENSE</Badge>
-              <h2 className="text-lg font-bold text-ds-text">No expense data available</h2>
-              <p className="max-w-md text-sm text-ds-text-secondary">
+              <h2 className="text-ds-lg font-bold text-ds-text">No expense data available</h2>
+              <p className="max-w-md text-ds-base text-ds-text-secondary">
                 Expense reports will appear here when expense tracking is available in PeopleDesk.
               </p>
               <Button
                 size="sm"
                 variant="secondary"
-                className="mt-1"
+                className="mt-ds-xxs"
                 onClick={() => setReportKind("custom")}
               >
                 ← Back to time summary
@@ -1149,9 +1149,9 @@ function ReportsContent() {
         ) : selectedProject ? (
           <>
             {/* Project Detail Breadcrumb & Heading */}
-            <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-end justify-between gap-ds-sm pt-ds-xxs">
               <div>
-                <div className="flex items-center gap-1.5 text-xs font-medium text-ds-text-secondary">
+                <div className="flex items-center gap-ds-xs text-ds-sm font-medium text-ds-text-secondary">
                   <button
                     type="button"
                     onClick={() => selectProjectReport(null)}
@@ -1162,14 +1162,14 @@ function ReportsContent() {
                   <span>/</span>
                   <span className="text-ds-primary-text-active">{selectedProjectClient}</span>
                 </div>
-                <h2 className="mt-1 text-2xl font-bold tracking-tight text-ds-text">
+                <h2 className="mt-ds-xxs text-ds-h3 font-bold tracking-tight text-ds-text">
                   {selectedProject.name}
                 </h2>
               </div>
               <Button
                 variant="secondary"
                 size="sm"
-                className="h-8 rounded-lg text-xs font-medium"
+                className="h-ds-xl rounded-ds-lg text-ds-sm font-medium"
                 onClick={() => setNotesOpen(true)}
               >
                 View project notes
@@ -1177,23 +1177,23 @@ function ReportsContent() {
             </div>
 
             {/* Project Detail 4-column KPI Summary Card */}
-            <Card className="px-7 py-6">
-              <div className="grid gap-6 md:grid-cols-[1fr_1.55fr_1fr_1fr] md:items-start">
+            <Card className="px-ds-xl py-ds-lg">
+              <div className="grid gap-ds-lg md:grid-cols-[1fr_1.55fr_1fr_1fr] md:items-start">
                 <div>
-                  <p className="text-xs font-medium text-ds-text-secondary">Total hours</p>
-                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-ds-text tabular-nums">
+                  <p className="text-ds-sm font-medium text-ds-text-secondary">Total hours</p>
+                  <p className="mt-ds-xxs text-ds-h2 font-bold leading-tight tracking-tight text-ds-text tabular-nums">
                     {formatHoursPlain(summary.totalSeconds)}
                   </p>
                   <button
                     type="button"
                     onClick={() => setPeriodRange("all")}
-                    className="mt-1 cursor-pointer text-xs font-medium text-ds-primary-text-active hover:text-ds-primary-text-active hover:underline"
+                    className="mt-ds-xxs cursor-pointer text-ds-sm font-medium text-ds-primary-text-active hover:text-ds-primary-text-active hover:underline"
                   >
                     See full project report
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-5">
+                <div className="flex flex-wrap items-center gap-ds-md">
                   <div className="relative grid h-16 w-16 shrink-0 place-items-center">
                     <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
                       <circle
@@ -1216,24 +1216,24 @@ function ReportsContent() {
                         />
                       ) : null}
                     </svg>
-                    <span className="absolute text-xs font-bold text-ds-text tabular-nums">
+                    <span className="absolute text-ds-sm font-bold text-ds-text tabular-nums">
                       {summary.billablePercent}%
                     </span>
                   </div>
 
-                  <div className="grid min-w-[165px] gap-1.5 text-xs">
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="flex items-center gap-2 font-medium text-ds-text">
-                        <span className="h-3 w-3 rounded-[3px] bg-ds-primary" />
+                  <div className="grid min-w-[165px] gap-ds-xs text-ds-sm">
+                    <div className="flex items-center justify-between gap-ds-base">
+                      <span className="flex items-center gap-ds-xs font-medium text-ds-text">
+                        <span className="h-ds-sm w-ds-sm rounded-ds-sm bg-ds-primary" />
                         Billable
                       </span>
                       <span className="font-semibold tabular-nums text-ds-text">
                         {formatHoursPlain(summary.billableSeconds)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="flex items-center gap-2 font-medium text-ds-text">
-                        <span className="h-3 w-3 rounded-[3px] bg-ds-primary-bg-hover" />
+                    <div className="flex items-center justify-between gap-ds-base">
+                      <span className="flex items-center gap-ds-xs font-medium text-ds-text">
+                        <span className="h-ds-sm w-ds-sm rounded-ds-sm bg-ds-primary-bg-hover" />
                         Non-billable
                       </span>
                       <span className="font-semibold tabular-nums text-ds-text">
@@ -1244,22 +1244,22 @@ function ReportsContent() {
                 </div>
 
                 <div hidden={!showMoney}>
-                  <p className="text-xs font-medium text-ds-text-secondary">Billable amount</p>
-                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-ds-text tabular-nums">
+                  <p className="text-ds-sm font-medium text-ds-text-secondary">Billable amount</p>
+                  <p className="mt-ds-xxs text-ds-h2 font-bold leading-tight tracking-tight text-ds-text tabular-nums">
                     {formatUSD(summary.billableAmount)}
                   </p>
                 </div>
 
                 <div hidden={!showMoney}>
-                  <p className="text-xs font-medium text-ds-text-secondary">Uninvoiced amount</p>
-                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-ds-text tabular-nums">
+                  <p className="text-ds-sm font-medium text-ds-text-secondary">Uninvoiced amount</p>
+                  <p className="mt-ds-xxs text-ds-h2 font-bold leading-tight tracking-tight text-ds-text tabular-nums">
                     {formatUSD(summary.uninvoicedAmount)}
                   </p>
                   <Link
                     href={`/invoices?project=${encodeURIComponent(
                       selectedProject.id
                     )}&from=${fromDate}&to=${toDate}`}
-                    className="mt-1 inline-block text-xs font-medium text-ds-primary-text-active hover:text-ds-primary-text-active hover:underline"
+                    className="mt-ds-xxs inline-block text-ds-sm font-medium text-ds-primary-text-active hover:text-ds-primary-text-active hover:underline"
                   >
                     New invoice
                   </Link>
@@ -1268,8 +1268,8 @@ function ReportsContent() {
             </Card>
 
             {/* Project Detail Breakdown Card (Tasks / Teammates) */}
-            <Card className="px-6 pt-3 pb-1">
-              <div className="flex flex-wrap items-center gap-6 border-b border-line">
+            <Card className="px-ds-lg pt-ds-sm pb-ds-xxs">
+              <div className="flex flex-wrap items-center gap-ds-lg border-b border-line">
                 {(["Tasks", "Teammates"] as const).map((tab) => {
                   const active = projectDetailTab === tab;
                   return (
@@ -1280,7 +1280,7 @@ function ReportsContent() {
                         setProjectDetailTab(tab);
                         setExpandedDetailIds(new Set());
                       }}
-                      className={`cursor-pointer border-b-2 pb-2.5 text-sm transition-colors ${
+                      className={`cursor-pointer border-b-2 pb-ds-sm text-ds-base transition-colors ${
                         active
                           ? "border-ds-primary font-semibold text-ds-text"
                           : "border-transparent font-medium text-ds-text-secondary hover:text-ds-text"
@@ -1293,9 +1293,9 @@ function ReportsContent() {
               </div>
 
               {/* Segmented Stacked Bar + Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-4 py-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex h-6 w-64 overflow-hidden rounded-md bg-ds-primary-bg">
+              <div className="flex flex-wrap items-center justify-between gap-ds-base py-ds-base">
+                <div className="flex flex-wrap items-center gap-ds-sm">
+                  <div className="flex h-ds-lg w-64 overflow-hidden rounded-ds-base bg-ds-primary-bg">
                     {summary.totalSeconds > 0
                       ? projectDetailRows
                           .filter((row) => row.seconds > 0)
@@ -1313,16 +1313,16 @@ function ReportsContent() {
                           ))
                       : null}
                   </div>
-                  <span className="text-xs text-ds-text-secondary">
+                  <span className="text-ds-sm text-ds-text-secondary">
                     Breakdown of {projectDetailTab.toLowerCase()} sorted by hours.
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-ds-xs">
                   <Button
                     size="sm"
                     variant="secondary"
-                    className="h-8 rounded-lg text-xs font-medium"
+                    className="h-ds-xl rounded-ds-lg text-ds-sm font-medium"
                     onClick={() => setReportKind("time")}
                   >
                     Detailed report
@@ -1333,7 +1333,7 @@ function ReportsContent() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        className="h-8 rounded-lg text-xs font-medium"
+                        className="h-ds-xl rounded-ds-lg text-ds-sm font-medium"
                       >
                         Export
                         <ChevronDown className="h-3.5 w-3.5 text-ds-text-secondary" />
@@ -1363,7 +1363,7 @@ function ReportsContent() {
                     size="icon"
                     variant="secondary"
                     aria-label="Print project report"
-                    className="h-8 w-8 rounded-lg"
+                    className="h-ds-xl w-ds-xl rounded-ds-lg"
                     onClick={() => window.print()}
                   >
                     <Printer className="h-3.5 w-3.5 text-ds-text-secondary" />
@@ -1373,15 +1373,15 @@ function ReportsContent() {
 
               {/* Project Detail Breakdown Table */}
               <div className="overflow-x-auto bg-white">
-                <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+                <table className="w-full min-w-[680px] border-collapse text-left text-ds-base">
                   <thead>
-                    <tr className="border-y border-line text-xs font-medium text-ds-text-secondary">
-                      <th className="py-3 pr-4 font-medium">Name</th>
-                      <th className="px-4 py-3 text-right font-medium">
+                    <tr className="border-y border-line text-ds-sm font-medium text-ds-text-secondary">
+                      <th className="py-ds-sm pr-ds-base font-medium">Name</th>
+                      <th className="px-ds-base py-ds-sm text-right font-medium">
                         <button
                           type="button"
                           onClick={() => setProjectSortAsc((prev) => !prev)}
-                          className="inline-flex cursor-pointer items-center gap-1 hover:text-ds-text"
+                          className="inline-flex cursor-pointer items-center gap-ds-xxs hover:text-ds-text"
                         >
                           Hours
                           {projectSortAsc ? (
@@ -1391,16 +1391,16 @@ function ReportsContent() {
                           )}
                         </button>
                       </th>
-                      <th className="px-4 py-3 text-right font-medium">Billable hours</th>
-                      <th hidden={!showMoney} className="px-4 py-3 text-right font-medium">Rate</th>
-                      <th hidden={!showMoney} className="py-3 pl-4 text-right font-medium">Billable amount</th>
+                      <th className="px-ds-base py-ds-sm text-right font-medium">Billable hours</th>
+                      <th hidden={!showMoney} className="px-ds-base py-ds-sm text-right font-medium">Rate</th>
+                      <th hidden={!showMoney} className="py-ds-sm pl-ds-base text-right font-medium">Billable amount</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {projectDetailRows.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-12 text-center">
-                          <p className="text-sm font-semibold text-ds-text">
+                        <td colSpan={5} className="py-ds-xxl text-center">
+                          <p className="text-ds-base font-semibold text-ds-text">
                             No {projectDetailTab.toLowerCase()} in this project yet.
                           </p>
                         </td>
@@ -1416,7 +1416,7 @@ function ReportsContent() {
                         return (
                           <React.Fragment key={row.id}>
                             <tr className="hover:bg-background">
-                              <td className="py-3.5 pr-4">
+                              <td className="py-ds-base pr-ds-base">
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1427,7 +1427,7 @@ function ReportsContent() {
                                       return next;
                                     });
                                   }}
-                                  className="inline-flex cursor-pointer items-center gap-2 font-medium text-ds-text hover:text-ds-primary-text-active"
+                                  className="inline-flex cursor-pointer items-center gap-ds-xs font-medium text-ds-text hover:text-ds-primary-text-active"
                                 >
                                   {isExpanded ? (
                                     <ChevronDown className="h-3.5 w-3.5 text-ds-text-secondary" />
@@ -1435,34 +1435,34 @@ function ReportsContent() {
                                     <ChevronRight className="h-3.5 w-3.5 text-ds-text-secondary" />
                                   )}
                                   <span
-                                    className="h-3 w-3 shrink-0 rounded-[3px]"
+                                    className="h-ds-sm w-ds-sm shrink-0 rounded-ds-sm"
                                     style={{ backgroundColor: color }}
                                   />
                                   <span>{row.name}</span>
                                 </button>
                               </td>
-                              <td className="px-4 py-3.5">
-                                <div className="flex items-center justify-end gap-3">
+                              <td className="px-ds-base py-ds-base">
+                                <div className="flex items-center justify-end gap-ds-sm">
                                   <HoursBar percent={barWidthPct} accent={barWidthPct === 100} />
-                                  <span className="min-w-12 text-right font-medium tabular-nums text-foreground">
+                                  <span className="min-w-ds-xxl text-right font-medium tabular-nums text-foreground">
                                     {formatHoursPlain(row.seconds)}
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-4 py-3.5 text-right tabular-nums text-ds-text">
+                              <td className="px-ds-base py-ds-base text-right tabular-nums text-ds-text">
                                 <span className="font-medium">
                                   {formatHoursPlain(row.billableSeconds)}
                                 </span>
-                                <span className="ml-1.5 text-xs text-ds-text-secondary">
+                                <span className="ml-ds-xs text-ds-sm text-ds-text-secondary">
                                   ({row.billablePct}%)
                                 </span>
                               </td>
-                              <td hidden={!showMoney} className="px-4 py-3.5 text-right tabular-nums text-ds-text-secondary">
+                              <td hidden={!showMoney} className="px-ds-base py-ds-base text-right tabular-nums text-ds-text-secondary">
                                 {selectedProject.billable === false
                                   ? "—"
                                   : formatUSD(selectedProjectRate)}
                               </td>
-                              <td hidden={!showMoney} className="py-3.5 pl-4 text-right font-medium tabular-nums text-ds-text">
+                              <td hidden={!showMoney} className="py-ds-base pl-ds-base text-right font-medium tabular-nums text-ds-text">
                                 {formatUSD(row.billableAmount)}
                               </td>
                             </tr>
@@ -1470,8 +1470,8 @@ function ReportsContent() {
                               projectDetailTab === "Tasks" ? (
                                 row.subTasks.length === 0 ? (
                                   <tr className="bg-ds-fill-alter">
-                                    <td colSpan={5} className="px-10 py-3">
-                                      <p className="text-xs text-ds-text-secondary">
+                                    <td colSpan={5} className="px-ds-xxl py-ds-sm">
+                                      <p className="text-ds-sm text-ds-text-secondary">
                                         No sub-tasks in this task.
                                       </p>
                                     </td>
@@ -1492,37 +1492,37 @@ function ReportsContent() {
                                         key={subTask.id}
                                         className="bg-ds-fill-alter hover:bg-ds-primary-bg"
                                       >
-                                        <td className="py-2.5 pr-4 pl-10">
-                                          <div className="inline-flex items-center gap-2 text-xs font-medium text-ds-text">
+                                        <td className="py-ds-sm pr-ds-base pl-ds-xxl">
+                                          <div className="inline-flex items-center gap-ds-xs text-ds-sm font-medium text-ds-text">
                                             <span
-                                              className="h-2 w-2 shrink-0 rounded-full opacity-75"
+                                              className="h-ds-xs w-ds-xs shrink-0 rounded-ds-full opacity-75"
                                               style={{ backgroundColor: color }}
                                             />
                                             <span>{subTask.name}</span>
                                           </div>
                                         </td>
-                                        <td className="px-4 py-2.5">
-                                          <div className="flex items-center justify-end gap-3">
+                                        <td className="px-ds-base py-ds-sm">
+                                          <div className="flex items-center justify-end gap-ds-sm">
                                             <HoursBar percent={subBarWidthPct} />
-                                            <span className="min-w-12 text-right text-xs font-medium tabular-nums text-muted">
+                                            <span className="min-w-ds-xxl text-right text-ds-sm font-medium tabular-nums text-muted">
                                               {formatHoursPlain(subTask.seconds)}
                                             </span>
                                           </div>
                                         </td>
-                                        <td className="px-4 py-2.5 text-right text-xs tabular-nums text-ds-text">
+                                        <td className="px-ds-base py-ds-sm text-right text-ds-sm tabular-nums text-ds-text">
                                           <span className="font-medium">
                                             {formatHoursPlain(subTask.billableSeconds)}
                                           </span>
-                                          <span className="ml-1.5 text-ds-text-secondary">
+                                          <span className="ml-ds-xs text-ds-text-secondary">
                                             ({subTask.billablePct}%)
                                           </span>
                                         </td>
-                                        <td hidden={!showMoney} className="px-4 py-2.5 text-right text-xs tabular-nums text-ds-text-secondary">
+                                        <td hidden={!showMoney} className="px-ds-base py-ds-sm text-right text-ds-sm tabular-nums text-ds-text-secondary">
                                           {selectedProject.billable === false
                                             ? "—"
                                             : formatUSD(selectedProjectRate)}
                                         </td>
-                                        <td hidden={!showMoney} className="py-2.5 pl-4 text-right text-xs font-medium tabular-nums text-ds-text">
+                                        <td hidden={!showMoney} className="py-ds-sm pl-ds-base text-right text-ds-sm font-medium tabular-nums text-ds-text">
                                           {formatUSD(subTask.billableAmount)}
                                         </td>
                                       </tr>
@@ -1531,19 +1531,19 @@ function ReportsContent() {
                                 )
                               ) : (
                                 <tr className="bg-ds-fill-alter">
-                                  <td colSpan={5} className="px-8 py-3">
+                                  <td colSpan={5} className="px-ds-xl py-ds-sm">
                                     {row.entries.length === 0 ? (
-                                      <p className="text-xs text-ds-text-secondary">
+                                      <p className="text-ds-sm text-ds-text-secondary">
                                         No time entries logged in this period.
                                       </p>
                                     ) : (
-                                      <div className="grid gap-1.5 text-xs">
+                                      <div className="grid gap-ds-xs text-ds-sm">
                                         {row.entries.map((entry) => (
                                           <div
                                             key={entry.id}
-                                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-white px-3 py-2"
+                                            className="flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-lg border border-line bg-white px-ds-sm py-ds-xs"
                                           >
-                                            <div className="flex flex-wrap items-center gap-3">
+                                            <div className="flex flex-wrap items-center gap-ds-sm">
                                               <span className="font-medium text-ds-text">
                                                 {formatDateDMY(entry.day)}
                                               </span>
@@ -1572,16 +1572,16 @@ function ReportsContent() {
                   </tbody>
                   {projectDetailRows.length > 0 ? (
                     <tfoot>
-                      <tr className="border-t border-line text-sm font-bold text-ds-text">
-                        <th scope="row" className="py-3.5 pr-4">Total</th>
-                        <td className="px-4 py-3.5 text-right tabular-nums">
+                      <tr className="border-t border-line text-ds-base font-bold text-ds-text">
+                        <th scope="row" className="py-ds-base pr-ds-base">Total</th>
+                        <td className="px-ds-base py-ds-base text-right tabular-nums">
                           {formatHoursPlain(summary.totalSeconds)}
                         </td>
-                        <td className="px-4 py-3.5 text-right tabular-nums">
+                        <td className="px-ds-base py-ds-base text-right tabular-nums">
                           {formatHoursPlain(summary.billableSeconds)}
                         </td>
-                        <td hidden={!showMoney} className="px-4 py-3.5" />
-                        <td hidden={!showMoney} className="py-3.5 pl-4 text-right tabular-nums">
+                        <td hidden={!showMoney} className="px-ds-base py-ds-base" />
+                        <td hidden={!showMoney} className="py-ds-base pl-ds-base text-right tabular-nums">
                           {formatUSD(summary.billableAmount)}
                         </td>
                       </tr>
@@ -1594,16 +1594,16 @@ function ReportsContent() {
         ) : (
           <>
             {/* 4-column KPI Summary Card */}
-            <Card className="px-7 py-6">
-              <div className="grid gap-6 md:grid-cols-[1fr_1.55fr_1fr_1fr] md:items-center">
+            <Card className="px-ds-xl py-ds-lg">
+              <div className="grid gap-ds-lg md:grid-cols-[1fr_1.55fr_1fr_1fr] md:items-center">
                 <div>
-                  <p className="text-xs font-medium text-ds-text-secondary">Total hours</p>
-                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-ds-text tabular-nums">
+                  <p className="text-ds-sm font-medium text-ds-text-secondary">Total hours</p>
+                  <p className="mt-ds-xxs text-ds-h2 font-bold leading-tight tracking-tight text-ds-text tabular-nums">
                     {formatHoursPlain(summary.totalSeconds)}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-5">
+                <div className="flex flex-wrap items-center gap-ds-md">
                   <div className="relative grid h-16 w-16 shrink-0 place-items-center">
                     <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
                       <circle
@@ -1626,24 +1626,24 @@ function ReportsContent() {
                         />
                       ) : null}
                     </svg>
-                    <span className="absolute text-xs font-bold text-ds-text tabular-nums">
+                    <span className="absolute text-ds-sm font-bold text-ds-text tabular-nums">
                       {summary.billablePercent}%
                     </span>
                   </div>
 
-                  <div className="grid min-w-[165px] gap-1.5 text-xs">
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="flex items-center gap-2 font-medium text-ds-text">
-                        <span className="h-3 w-3 rounded-[3px] bg-ds-primary" />
+                  <div className="grid min-w-[165px] gap-ds-xs text-ds-sm">
+                    <div className="flex items-center justify-between gap-ds-base">
+                      <span className="flex items-center gap-ds-xs font-medium text-ds-text">
+                        <span className="h-ds-sm w-ds-sm rounded-ds-sm bg-ds-primary" />
                         Billable
                       </span>
                       <span className="font-semibold tabular-nums text-ds-text">
                         {formatHoursPlain(summary.billableSeconds)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="flex items-center gap-2 font-medium text-ds-text">
-                        <span className="h-3 w-3 rounded-[3px] bg-ds-primary-bg-hover" />
+                    <div className="flex items-center justify-between gap-ds-base">
+                      <span className="flex items-center gap-ds-xs font-medium text-ds-text">
+                        <span className="h-ds-sm w-ds-sm rounded-ds-sm bg-ds-primary-bg-hover" />
                         Non-billable
                       </span>
                       <span className="font-semibold tabular-nums text-ds-text">
@@ -1654,15 +1654,15 @@ function ReportsContent() {
                 </div>
 
                 <div hidden={!showMoney}>
-                  <p className="text-xs font-medium text-ds-text-secondary">Billable amount</p>
-                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-ds-text tabular-nums">
+                  <p className="text-ds-sm font-medium text-ds-text-secondary">Billable amount</p>
+                  <p className="mt-ds-xxs text-ds-h2 font-bold leading-tight tracking-tight text-ds-text tabular-nums">
                     {formatUSD(summary.billableAmount)}
                   </p>
                 </div>
 
                 <div hidden={!showMoney}>
-                  <p className="text-xs font-medium text-ds-text-secondary">Uninvoiced amount</p>
-                  <p className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-ds-text tabular-nums">
+                  <p className="text-ds-sm font-medium text-ds-text-secondary">Uninvoiced amount</p>
+                  <p className="mt-ds-xxs text-ds-h2 font-bold leading-tight tracking-tight text-ds-text tabular-nums">
                     {formatUSD(summary.uninvoicedAmount)}
                   </p>
                 </div>
@@ -1670,10 +1670,10 @@ function ReportsContent() {
             </Card>
 
             {/* Breakdown Sub-tabs + Table Actions + Breakdown Table */}
-            <Card className="px-6 pt-3 pb-1">
-              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line">
+            <Card className="px-ds-lg pt-ds-sm pb-ds-xxs">
+              <div className="flex flex-wrap items-end justify-between gap-ds-sm border-b border-line">
                 <div
-                  className="flex flex-wrap items-center gap-6"
+                  className="flex flex-wrap items-center gap-ds-lg"
                   role="tablist"
                   aria-label="Report breakdown"
                 >
@@ -1686,7 +1686,7 @@ function ReportsContent() {
                         role="tab"
                         aria-selected={active}
                         onClick={() => setReportTab(tab)}
-                        className={`cursor-pointer border-b-2 pb-2.5 text-sm transition-colors ${
+                        className={`cursor-pointer border-b-2 pb-ds-sm text-ds-base transition-colors ${
                           active
                             ? "border-ds-primary font-semibold text-ds-text"
                             : "border-transparent font-medium text-ds-text-secondary hover:text-ds-text"
@@ -1698,18 +1698,18 @@ function ReportsContent() {
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 pb-2">
+                <div className="flex flex-wrap items-center gap-ds-sm pb-ds-xs">
                   {reportTab === "Tasks" && selectedReportTaskIds.size > 0 ? (
                     <Button size="sm" variant="danger" onClick={() => setDeleteTaskIds([...selectedReportTaskIds])}>
                       Delete selected ({selectedReportTaskIds.size})
                     </Button>
                   ) : null}
-                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ds-text">
+                  <label className="flex cursor-pointer items-center gap-ds-xs text-ds-sm font-medium text-ds-text">
                     <input
                       type="checkbox"
                       checked={activeProjectsOnly}
                       onChange={(event) => setActiveProjectsOnly(event.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-ds-border accent-ds-primary"
+                      className="h-3.5 w-3.5 rounded-ds-sm border-ds-border accent-ds-primary"
                     />
                     Active projects only
                   </label>
@@ -1717,7 +1717,7 @@ function ReportsContent() {
                   <Button
                     size="sm"
                     variant="secondary"
-                    className="h-8 rounded-lg text-xs font-medium"
+                    className="h-ds-xl rounded-ds-lg text-ds-sm font-medium"
                     onClick={() => setReportKind("time")}
                   >
                     Detailed report
@@ -1728,7 +1728,7 @@ function ReportsContent() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        className="h-8 rounded-lg text-xs font-medium"
+                        className="h-ds-xl rounded-ds-lg text-ds-sm font-medium"
                       >
                         Export
                         <ChevronDown className="h-3.5 w-3.5 text-ds-text-secondary" />
@@ -1758,7 +1758,7 @@ function ReportsContent() {
                     size="icon"
                     variant="secondary"
                     aria-label="Print report"
-                    className="h-8 w-8 rounded-lg"
+                    className="h-ds-xl w-ds-xl rounded-ds-lg"
                     onClick={() => window.print()}
                   >
                     <Printer className="h-3.5 w-3.5 text-ds-text-secondary" />
@@ -1768,22 +1768,22 @@ function ReportsContent() {
 
               {/* Breakdown Table */}
               <div className="overflow-x-auto bg-white">
-                <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+                <table className="w-full min-w-[680px] border-collapse text-left text-ds-base">
                   <thead>
-                    <tr className="border-b border-line text-xs font-medium text-ds-text-secondary">
+                    <tr className="border-b border-line text-ds-sm font-medium text-ds-text-secondary">
                       {reportTab === "Tasks" ? (
-                        <th className="w-10 py-3 pr-2 font-medium">
+                        <th className="w-ds-control-lg py-ds-sm pr-ds-xs font-medium">
                           <input type="checkbox" aria-label="Select all tasks created by you"
                             checked={breakdown.some((item) => taskMap.get(item.id)?.owner === CURRENT_USER) && breakdown.filter((item) => taskMap.get(item.id)?.owner === CURRENT_USER).every((item) => selectedReportTaskIds.has(item.id))}
                             onChange={(event) => setSelectedReportTaskIds(event.target.checked ? new Set(breakdown.filter((item) => taskMap.get(item.id)?.owner === CURRENT_USER).map((item) => item.id)) : new Set())}
-                            className="h-4 w-4 accent-ds-primary" />
+                            className="h-ds-base w-ds-base accent-ds-primary" />
                         </th>
                       ) : null}
-                      <th className="py-3 pr-4 font-medium">
+                      <th className="py-ds-sm pr-ds-base font-medium">
                         <button
                           type="button"
                           onClick={() => setSortAsc((prev) => !prev)}
-                          className="inline-flex cursor-pointer items-center gap-1 hover:text-ds-text"
+                          className="inline-flex cursor-pointer items-center gap-ds-xxs hover:text-ds-text"
                         >
                           Name
                           {sortAsc ? (
@@ -1793,21 +1793,21 @@ function ReportsContent() {
                           )}
                         </button>
                       </th>
-                      <th className="px-4 py-3 font-medium">{secondaryColumnLabel}</th>
-                      <th className="px-4 py-3 text-right font-medium">Hours</th>
-                      <th className="px-4 py-3 text-right font-medium">Billable hours</th>
-                      <th hidden={!showMoney} className="py-3 pl-4 text-right font-medium">Billable amount</th>
+                      <th className="px-ds-base py-ds-sm font-medium">{secondaryColumnLabel}</th>
+                      <th className="px-ds-base py-ds-sm text-right font-medium">Hours</th>
+                      <th className="px-ds-base py-ds-sm text-right font-medium">Billable hours</th>
+                      <th hidden={!showMoney} className="py-ds-sm pl-ds-base text-right font-medium">Billable amount</th>
                       {reportTab === "Projects" || reportTab === "Tasks" ? <TableActionsHead /> : null}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {breakdown.length === 0 ? (
                       <tr>
-                        <td colSpan={5 + (reportTab === "Tasks" ? 1 : 0) + (reportTab === "Projects" || reportTab === "Tasks" ? 1 : 0)} className="py-12 text-center">
-                          <p className="text-sm font-semibold text-ds-text">
+                        <td colSpan={5 + (reportTab === "Tasks" ? 1 : 0) + (reportTab === "Projects" || reportTab === "Tasks" ? 1 : 0)} className="py-ds-xxl text-center">
+                          <p className="text-ds-base font-semibold text-ds-text">
                             No logged hours in this period.
                           </p>
-                          <p className="mt-1 text-xs text-ds-text-secondary">
+                          <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">
                             Choose another period or log time to view breakdown data.
                           </p>
                         </td>
@@ -1841,16 +1841,16 @@ function ReportsContent() {
                             }`}
                           >
                             {reportTab === "Tasks" ? (
-                              <td className="py-3.5 pr-2" onClick={(event) => event.stopPropagation()}>
+                              <td className="py-ds-base pr-ds-xs" onClick={(event) => event.stopPropagation()}>
                                 <input type="checkbox" aria-label={`Select ${item.name}`}
                                   disabled={taskMap.get(item.id)?.owner !== CURRENT_USER}
                                   title={taskMap.get(item.id)?.owner === CURRENT_USER ? `Select ${item.name}` : "You can only delete tasks created by you"}
                                   checked={selectedReportTaskIds.has(item.id)}
                                   onChange={() => setSelectedReportTaskIds((previous) => { const next = new Set(previous); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next; })}
-                                  className="h-4 w-4 accent-ds-primary disabled:cursor-not-allowed disabled:opacity-40" />
+                                  className="h-ds-base w-ds-base accent-ds-primary disabled:cursor-not-allowed disabled:opacity-40" />
                               </td>
                             ) : null}
-                            <td className="py-3.5 pr-4">
+                            <td className="py-ds-base pr-ds-base">
                               <button
                                 type="button"
                                 onClick={(event) => {
@@ -1862,7 +1862,7 @@ function ReportsContent() {
                                 {item.name}
                               </button>
                             </td>
-                            <td className="px-4 py-3.5 text-sm">
+                            <td className="px-ds-base py-ds-base text-ds-base">
                               <button
                                 type="button"
                                 onClick={(event) => {
@@ -1878,8 +1878,8 @@ function ReportsContent() {
                                 {item.secondary}
                               </button>
                             </td>
-                            <td className="px-4 py-3.5">
-                              <div className="flex items-center justify-end gap-3">
+                            <td className="px-ds-base py-ds-base">
+                              <div className="flex items-center justify-end gap-ds-sm">
                                 <HoursBar percent={barWidthPct} accent={barWidthPct === 100} />
                                 <button
                                   type="button"
@@ -1887,25 +1887,25 @@ function ReportsContent() {
                                     event.stopPropagation();
                                     handleOpenBreakdown();
                                   }}
-                                  className={`min-w-12 cursor-pointer text-right font-medium tabular-nums hover:text-accent-hover hover:underline ${item.seconds ? "text-foreground" : "text-muted"}`}
+                                  className={`min-w-ds-xxl cursor-pointer text-right font-medium tabular-nums hover:text-accent-hover hover:underline ${item.seconds ? "text-foreground" : "text-muted"}`}
                                 >
                                   {formatHoursPlain(item.seconds)}
                                 </button>
                               </div>
                             </td>
-                            <td className="px-4 py-3.5 text-right tabular-nums text-ds-text">
+                            <td className="px-ds-base py-ds-base text-right tabular-nums text-ds-text">
                               <span className="font-medium">
                                 {formatHoursPlain(item.billableSeconds)}
                               </span>
-                              <span className="ml-1.5 text-xs text-ds-text-secondary">
+                              <span className="ml-ds-xs text-ds-sm text-ds-text-secondary">
                                 ({item.billablePct}%)
                               </span>
                             </td>
-                            <td hidden={!showMoney} className="py-3.5 pl-4 text-right font-medium tabular-nums text-ds-text">
+                            <td hidden={!showMoney} className="py-ds-base pl-ds-base text-right font-medium tabular-nums text-ds-text">
                               {formatUSD(item.billableAmount)}
                             </td>
                             {reportTab === "Projects" || reportTab === "Tasks" ? (
-                              <td className="px-4 py-2 text-right" onClick={(event) => event.stopPropagation()}>
+                              <td className="px-ds-base py-ds-xs text-right" onClick={(event) => event.stopPropagation()}>
                                 {canManageProjects || canDeleteRow ? (
                                   <RowActionsMenu label={`More actions for ${item.name}`}>
                                     <DropdownMenuItem onSelect={() => setEditItem({ kind: editKind, id: item.id, name: item.name })}>
@@ -1930,17 +1930,17 @@ function ReportsContent() {
                   </tbody>
                   {breakdown.length > 0 ? (
                     <tfoot>
-                      <tr className="border-t border-line text-sm font-bold text-ds-text">
+                      <tr className="border-t border-line text-ds-base font-bold text-ds-text">
                         {reportTab === "Tasks" && <td />}
-                        <th scope="row" className="py-3.5 pr-4">Total</th>
-                        <td hidden={!showMoney} className="px-4 py-3.5" />
-                        <td className="px-4 py-3.5 text-right tabular-nums">
+                        <th scope="row" className="py-ds-base pr-ds-base">Total</th>
+                        <td hidden={!showMoney} className="px-ds-base py-ds-base" />
+                        <td className="px-ds-base py-ds-base text-right tabular-nums">
                           {formatHoursPlain(summary.totalSeconds)}
                         </td>
-                        <td className="px-4 py-3.5 text-right tabular-nums">
+                        <td className="px-ds-base py-ds-base text-right tabular-nums">
                           {formatHoursPlain(summary.billableSeconds)}
                         </td>
-                        <td hidden={!showMoney} className="py-3.5 pl-4 text-right tabular-nums">
+                        <td hidden={!showMoney} className="py-ds-base pl-ds-base text-right tabular-nums">
                           {formatUSD(summary.billableAmount)}
                         </td>
                         {(reportTab === "Projects" || reportTab === "Tasks") && <td />}
@@ -1956,8 +1956,8 @@ function ReportsContent() {
 
       {topSection === "Profitability" ? (
         <Card>
-          <CardHeader className="border-b border-ds-border-secondary py-4">
-            <CardTitle className="text-base">Project profitability</CardTitle>
+          <CardHeader className="border-b border-ds-border-secondary py-ds-base">
+            <CardTitle className="text-ds-lg">Project profitability</CardTitle>
           </CardHeader>
           <Table>
             <TableHeader>
@@ -2033,8 +2033,8 @@ function ReportsContent() {
 
       {topSection === "Contractor" ? (
         <Card>
-          <CardHeader className="border-b border-ds-border-secondary py-4">
-            <CardTitle className="text-base">Teammates & contractors</CardTitle>
+          <CardHeader className="border-b border-ds-border-secondary py-ds-base">
+            <CardTitle className="text-ds-lg">Teammates & contractors</CardTitle>
           </CardHeader>
           <Table>
             <TableHeader>
@@ -2077,8 +2077,8 @@ function ReportsContent() {
 
       {topSection === "Invoicing" ? (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between border-b border-ds-border-secondary py-4">
-            <CardTitle className="text-base">Invoicing overview</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between border-b border-ds-border-secondary py-ds-base">
+            <CardTitle className="text-ds-lg">Invoicing overview</CardTitle>
             <Button asChild size="sm">
               <Link href="/invoices">Manage invoices</Link>
             </Button>
@@ -2096,7 +2096,7 @@ function ReportsContent() {
             <TableBody>
               {state.invoices.map((inv) => (
                 <TableRow key={inv.id}>
-                  <TableCell className="font-mono text-xs font-semibold">
+                  <TableCell className="font-mono text-ds-sm font-semibold">
                     {inv.number}
                   </TableCell>
                   <TableCell>{inv.recipient}</TableCell>
@@ -2128,16 +2128,16 @@ function ReportsContent() {
 
       {topSection === "Saved reports" ? (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between border-b border-ds-border-secondary py-4">
-            <CardTitle className="text-base">Saved reports</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between border-b border-ds-border-secondary py-ds-base">
+            <CardTitle className="text-ds-lg">Saved reports</CardTitle>
             <Button size="sm" onClick={() => setSaveOpen(true)}>
               Save current report
             </Button>
           </CardHeader>
           {savedReports.length === 0 ? (
-            <CardContent className="grid justify-items-center gap-2 py-12 text-center">
+            <CardContent className="grid justify-items-center gap-ds-xs py-ds-xxl text-center">
               <Badge variant="muted">NO SAVED REPORTS</Badge>
-              <p className="text-sm font-semibold text-ds-text">
+              <p className="text-ds-base font-semibold text-ds-text">
                 Save a report configuration for quick access later.
               </p>
             </CardContent>
@@ -2155,7 +2155,7 @@ function ReportsContent() {
                 {savedReports.map((saved) => (
                   <TableRow key={saved.id}>
                     <TableCell className="font-semibold">{saved.name}</TableCell>
-                    <TableCell className="text-xs text-ds-text-secondary">
+                    <TableCell className="text-ds-sm text-ds-text-secondary">
                       {saved.from && saved.to
                         ? `${formatDateDMY(saved.from)} – ${formatDateDMY(saved.to)}`
                         : PERIOD_LABELS[saved.period]}
@@ -2237,25 +2237,25 @@ function ReportsContent() {
               {selectedProject?.department} · Manager: {selectedProject?.lead}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3 text-sm">
-            <div className="rounded-xl border border-line bg-ds-fill-alter p-3.5 text-ds-text">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-ds-text-secondary">
+          <div className="grid gap-ds-sm text-ds-base">
+            <div className="rounded-ds-xl border border-line bg-ds-fill-alter p-ds-base text-ds-text">
+              <p className="text-ds-xs font-bold uppercase tracking-wide text-ds-text-secondary">
                 Project notes & description
               </p>
-              <p className="mt-1 whitespace-pre-wrap">
+              <p className="mt-ds-xxs whitespace-pre-wrap">
                 {selectedProject?.note ||
                   selectedProject?.description ||
                   "No project notes added yet."}
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg border border-line px-3 py-2">
+            <div className="grid grid-cols-2 gap-ds-sm text-ds-sm">
+              <div className="rounded-ds-lg border border-line px-ds-sm py-ds-xs">
                 <span className="text-ds-text-secondary">Health</span>
-                <p className="mt-0.5 font-semibold text-ds-text">{selectedProject?.health}</p>
+                <p className="mt-ds-xxs font-semibold text-ds-text">{selectedProject?.health}</p>
               </div>
-              <div className="rounded-lg border border-line px-3 py-2">
+              <div className="rounded-ds-lg border border-line px-ds-sm py-ds-xs">
                 <span className="text-ds-text-secondary">Phase</span>
-                <p className="mt-0.5 font-semibold text-ds-text">{selectedProject?.phase}</p>
+                <p className="mt-ds-xxs font-semibold text-ds-text">{selectedProject?.phase}</p>
               </div>
             </div>
           </div>

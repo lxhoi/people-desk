@@ -111,10 +111,10 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
   const pendingCount = filteredRequests.filter((request) => request.status === "Pending").length;
 
   return (
-    <div className="grid gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="grid gap-ds-base">
+      <header className="flex flex-wrap items-end justify-between gap-ds-base">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Leave requests</h1>
+          <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Leave requests</h1>
         </div>
         <Button onClick={() => setOpen(true)}>Request time off</Button>
       </header>
@@ -123,7 +123,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
       <Card>
         <CardHeader>
           <CardTitle>{canApprove ? "Team requests" : "My requests"}</CardTitle>
-          {pendingCount > 0 && <span className="text-sm font-medium tabular-nums text-amber-800">{pendingCount} pending</span>}
+          {pendingCount > 0 && <span className="text-ds-base font-medium tabular-nums text-amber-800">{pendingCount} pending</span>}
         </CardHeader>
         <Table>
           <TableHeader>
@@ -148,7 +148,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
                     : `${formatDateDMY(item.from)} – ${formatDateDMY(item.to)}`}
                 </TableCell>
                 <TableCell>{item.type}</TableCell>
-                <TableCell className="text-xs text-ds-text-secondary">{item.notes}</TableCell>
+                <TableCell className="text-ds-sm text-ds-text-secondary">{item.notes}</TableCell>
                 <TableCell>
                   <Badge
                     variant={
@@ -175,12 +175,12 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
               </TableRow>
             )) : (
               <TableRow>
-                <TableCell colSpan={canApprove ? 6 : 5} className="py-10 text-center">
-                  <p className="text-sm text-muted">
+                <TableCell colSpan={canApprove ? 6 : 5} className="py-ds-xxl text-center">
+                  <p className="text-ds-base text-muted">
                     {leaveFilters.length ? "No leave requests match these filters." : "No leave requests yet."}
                   </p>
                   {leaveFilters.length > 0 && (
-                    <Button variant="secondary" size="sm" className="mt-3" onClick={() => setLeaveFilters([])}>Clear filters</Button>
+                    <Button variant="secondary" size="sm" className="mt-ds-sm" onClick={() => setLeaveFilters([])}>Clear filters</Button>
                   )}
                 </TableCell>
               </TableRow>
@@ -191,14 +191,14 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-3.5" noValidate>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-ds-base" noValidate>
             <DialogHeader>
               <DialogTitle>Request time off</DialogTitle>
               <DialogDescription>
                 {dayParam ? "The dates are prefilled from Time tracking." : "Choose the dates and leave type for your request."}
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-ds-sm sm:grid-cols-2">
               <Field label="From date" error={form.formState.errors.from?.message}>
                 <Input
                   type="date"

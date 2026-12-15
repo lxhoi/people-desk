@@ -65,16 +65,16 @@ function MultiSelectFilter({ label, options, value, onChange, className = "" }: 
   const summary = value.length === 0 ? `All ${label.toLowerCase()}` : value.length === 1 ? value[0] : `${value.length} selected`;
   return (
     <details className={`group relative ${className}`}>
-      <summary aria-label={`Filter by ${label.toLowerCase()}`} className="flex h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-ds-border bg-white px-3 text-xs text-ds-text hover:bg-ds-fill-alter">
+      <summary aria-label={`Filter by ${label.toLowerCase()}`} className="flex h-9 cursor-pointer list-none items-center justify-between gap-ds-xs rounded-ds-lg border border-ds-border bg-white px-ds-sm text-ds-sm text-ds-text hover:bg-ds-fill-alter">
         <span className="truncate">{summary}</span><span aria-hidden="true">⌄</span>
       </summary>
-      <div className="absolute left-0 top-10 z-30 grid max-h-64 min-w-full gap-1 overflow-y-auto rounded-lg border border-ds-border bg-white p-2 shadow-lg">
-        <div className="flex justify-between gap-4 border-b border-ds-border-secondary pb-1 text-[11px]">
+      <div className="absolute left-0 top-10 z-30 grid max-h-64 min-w-full gap-ds-xxs overflow-y-auto rounded-ds-lg border border-ds-border bg-white p-ds-xs shadow-ds-secondary">
+        <div className="flex justify-between gap-ds-base border-b border-ds-border-secondary pb-ds-xxs text-ds-xs">
           <button type="button" className="text-ds-primary-text-active" onClick={() => onChange(options)}>Select all</button>
           <button type="button" className="text-ds-text-secondary" onClick={() => onChange([])}>Clear</button>
         </div>
         {options.map((option) => (
-          <label key={option} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-ds-primary-bg">
+          <label key={option} className="flex cursor-pointer items-center gap-ds-xs rounded-ds-sm px-ds-xs py-ds-xxs text-ds-sm hover:bg-ds-primary-bg">
             <input type="checkbox" checked={value.includes(option)} onChange={() => onChange(value.includes(option) ? value.filter((item) => item !== option) : [...value, option])} className="h-3.5 w-3.5 accent-ds-primary" />
             <span className="whitespace-nowrap">{option}</span>
           </label>
@@ -497,10 +497,10 @@ function ProjectsContent() {
 
   return (
     <>
-      <div className="grid gap-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="grid gap-ds-lg">
+        <header className="flex flex-wrap items-end justify-between gap-ds-base">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+            <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">
               Projects
             </h1>
           </div>
@@ -510,12 +510,12 @@ function ProjectsContent() {
         </header>
 
         <Card className="overflow-visible">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-            <p className="text-sm text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-ds-sm border-b border-line px-ds-base py-ds-sm">
+            <p className="text-ds-base text-muted">
               {filteredProjects.length} project{filteredProjects.length === 1 ? "" : "s"}
             </p>
-            <div className="flex items-center gap-2">
-              {selectedProjectRows.size > 0 ? <span className="text-xs text-muted">{selectedProjectRows.size} selected</span> : null}
+            <div className="flex items-center gap-ds-xs">
+              {selectedProjectRows.size > 0 ? <span className="text-ds-sm text-muted">{selectedProjectRows.size} selected</span> : null}
               <Button
                 type="button"
                 size="sm"
@@ -531,7 +531,7 @@ function ProjectsContent() {
             </div>
           </div>
           <div id="project-filters" hidden={!projectFiltersOpen}>
-            <div className="flex flex-wrap items-center gap-2 border-b border-line bg-background p-3">
+            <div className="flex flex-wrap items-center gap-ds-xs border-b border-line bg-background p-ds-sm">
               <MultiSelectFilter label="departments" options={[...new Set(activeProjects.map((project) => project.department))].sort()} value={departmentFilter} onChange={setDepartmentFilter} className="w-44" />
               <MultiSelectFilter label="health" options={["On track", "At risk", "Needs review"]} value={healthFilter} onChange={setHealthFilter} className="w-36" />
               {showMoney ? <MultiSelectFilter label="billing" options={["Invoiced", "Not invoiced"]} value={billingFilter} onChange={setBillingFilter} className="w-36" /> : null}
@@ -544,21 +544,21 @@ function ProjectsContent() {
             </div>
           </div>
           {appliedFilterLabels.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2" aria-label="Applied filters">
+            <div className="flex flex-wrap items-center gap-ds-xs border-b border-line px-ds-base py-ds-xs" aria-label="Applied filters">
               {appliedFilterLabels.map(({ key, value }) => <Badge key={key} variant="muted">{value}</Badge>)}
             </div>
           )}
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-10">
-                  <input type="checkbox" aria-label="Select all projects" checked={filteredProjects.length > 0 && filteredProjects.every((project) => selectedProjectRows.has(project.id))} onChange={(event) => setSelectedProjectRows(event.target.checked ? new Set(filteredProjects.map((project) => project.id)) : new Set())} className="h-4 w-4 accent-ds-primary" />
+                <TableHead className="w-ds-control-lg">
+                  <input type="checkbox" aria-label="Select all projects" checked={filteredProjects.length > 0 && filteredProjects.every((project) => selectedProjectRows.has(project.id))} onChange={(event) => setSelectedProjectRows(event.target.checked ? new Set(filteredProjects.map((project) => project.id)) : new Set())} className="h-ds-base w-ds-base accent-ds-primary" />
                 </TableHead>
-                <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("name")}>Project <span aria-hidden="true">↕</span></button></TableHead>
+                <TableHead><button className="inline-flex items-center gap-ds-xxs" onClick={() => toggleSort("name")}>Project <span aria-hidden="true">↕</span></button></TableHead>
                 <TableHead>Department / lead</TableHead>
-                <TableHead className="text-right"><button className="inline-flex items-center gap-1" onClick={() => toggleSort("tracked")}>Tracked <span aria-hidden="true">↕</span></button></TableHead>
-                <TableHead hidden={!showMoney} className="text-right"><button className="inline-flex items-center gap-1" onClick={() => toggleSort("amount")}>Invoiced <span aria-hidden="true">↕</span></button></TableHead>
-                <TableHead><button className="inline-flex items-center gap-1" onClick={() => toggleSort("progress")}>Hours vs. estimate <span aria-hidden="true">↕</span></button></TableHead>
+                <TableHead className="text-right"><button className="inline-flex items-center gap-ds-xxs" onClick={() => toggleSort("tracked")}>Tracked <span aria-hidden="true">↕</span></button></TableHead>
+                <TableHead hidden={!showMoney} className="text-right"><button className="inline-flex items-center gap-ds-xxs" onClick={() => toggleSort("amount")}>Invoiced <span aria-hidden="true">↕</span></button></TableHead>
+                <TableHead><button className="inline-flex items-center gap-ds-xxs" onClick={() => toggleSort("progress")}>Hours vs. estimate <span aria-hidden="true">↕</span></button></TableHead>
                 <TableHead>Team</TableHead>
                 <TableActionsHead />
               </TableRow>
@@ -571,19 +571,19 @@ function ProjectsContent() {
                 return (
                   <TableRow key={project.id} className={isSelected ? "bg-ds-primary-bg" : ""}>
                     <TableCell>
-                      <input type="checkbox" aria-label={`Select ${project.name}`} checked={selectedProjectRows.has(project.id)} onChange={() => setSelectedProjectRows((previous) => { const next = new Set(previous); if (next.has(project.id)) next.delete(project.id); else next.add(project.id); return next; })} className="h-4 w-4 accent-ds-primary" />
+                      <input type="checkbox" aria-label={`Select ${project.name}`} checked={selectedProjectRows.has(project.id)} onChange={() => setSelectedProjectRows((previous) => { const next = new Set(previous); if (next.has(project.id)) next.delete(project.id); else next.add(project.id); return next; })} className="h-ds-base w-ds-base accent-ds-primary" />
                     </TableCell>
                     <TableCell>
                       <button className="text-left" onClick={() => openProjectDetail(project)}>
                         <span className="font-semibold text-foreground hover:text-accent-hover hover:underline">{project.name}</span>
-                        <span className="mt-1 block max-w-64 truncate text-xs text-ds-text-secondary">{project.description}</span>
+                        <span className="mt-ds-xxs block max-w-64 truncate text-ds-sm text-ds-text-secondary">{project.description}</span>
                       </button>
                     </TableCell>
-                    <TableCell><span className="block">{project.department}</span><span className="text-xs text-ds-text-secondary">Lead: {project.lead}</span></TableCell>
+                    <TableCell><span className="block">{project.department}</span><span className="text-ds-sm text-ds-text-secondary">Lead: {project.lead}</span></TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">{formatDecimalHours(metrics.tracked)}</TableCell>
-                    <TableCell hidden={!showMoney} className="text-right tabular-nums whitespace-nowrap"><span className={metrics.invoices.some((invoice) => invoice.status === "Overdue") ? "font-semibold text-ds-error-text" : ""}>{metrics.amount ? new Intl.NumberFormat("en-US", { style: "currency", currency: metrics.currency, maximumFractionDigits: 0 }).format(metrics.amount) : "—"}</span>{metrics.invoices.length ? <span className="block text-xs text-ds-text-secondary">{metrics.invoices.length} invoice{metrics.invoices.length === 1 ? "" : "s"}</span> : null}</TableCell>
+                    <TableCell hidden={!showMoney} className="text-right tabular-nums whitespace-nowrap"><span className={metrics.invoices.some((invoice) => invoice.status === "Overdue") ? "font-semibold text-ds-error-text" : ""}>{metrics.amount ? new Intl.NumberFormat("en-US", { style: "currency", currency: metrics.currency, maximumFractionDigits: 0 }).format(metrics.amount) : "—"}</span>{metrics.invoices.length ? <span className="block text-ds-sm text-ds-text-secondary">{metrics.invoices.length} invoice{metrics.invoices.length === 1 ? "" : "s"}</span> : null}</TableCell>
                     <TableCell className="min-w-36">
-                      {metrics.progress === null ? <span className="text-ds-text-tertiary">No estimates</span> : <><span>{metrics.progress}%</span><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted"><div className={`h-full rounded-full ${metrics.progress > 100 ? "bg-ds-error" : "bg-muted/45"}`} style={{ width: `${progressWidth}%` }} /></div><span className="text-xs text-ds-text-tertiary">{formatDecimalHours(metrics.tracked)} / {metrics.estimates}h estimated</span></>}
+                      {metrics.progress === null ? <span className="text-ds-text-tertiary">No estimates</span> : <><span>{metrics.progress}%</span><div className="mt-ds-xxs h-1.5 overflow-hidden rounded-ds-full bg-surface-muted"><div className={`h-full rounded-ds-full ${metrics.progress > 100 ? "bg-ds-error" : "bg-muted/45"}`} style={{ width: `${progressWidth}%` }} /></div><span className="text-ds-sm text-ds-text-tertiary">{formatDecimalHours(metrics.tracked)} / {metrics.estimates}h estimated</span></>}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{project.members.length} members</TableCell>
                     <TableCell className="text-right">
@@ -600,7 +600,7 @@ function ProjectsContent() {
                   </TableRow>
                 );
               })}
-              {filteredProjects.length === 0 ? <TableRow><TableCell colSpan={8} className="py-10 text-center text-sm text-ds-text-secondary">No projects match these filters.</TableCell></TableRow> : null}
+              {filteredProjects.length === 0 ? <TableRow><TableCell colSpan={8} className="py-ds-xxl text-center text-ds-base text-ds-text-secondary">No projects match these filters.</TableCell></TableRow> : null}
             </TableBody>
           </Table>
         </Card>
@@ -613,7 +613,7 @@ function ProjectsContent() {
       >
         <DialogContent
           aria-describedby={undefined}
-          className="flex h-[min(720px,calc(100dvh-48px))] max-h-none w-[min(1080px,calc(100vw-32px))] flex-col overflow-hidden p-6"
+          className="flex h-[min(720px,calc(100dvh-48px))] max-h-none w-[min(1080px,calc(100vw-32px))] flex-col overflow-hidden p-ds-lg"
         >
           {selectedProject ? (() => {
             const selectedMetrics = projectMetrics.get(selectedProject.id);
@@ -640,9 +640,9 @@ function ProjectsContent() {
 
             return (
               <>
-                <DialogHeader className="shrink-0 gap-2">
+                <DialogHeader className="shrink-0 gap-ds-xs">
                   <DialogTitle>{selectedProject.name}</DialogTitle>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-ds-xs">
                     <Badge variant="default">{selectedProject.department}</Badge>
                     <Badge
                       variant={
@@ -660,7 +660,7 @@ function ProjectsContent() {
                 </DialogHeader>
 
                 {/* Clockify-style 6 Tabs */}
-                <div className="flex shrink-0 flex-wrap gap-1.5" role="tablist" aria-label="Project detail sections">
+                <div className="flex shrink-0 flex-wrap gap-ds-xs" role="tablist" aria-label="Project detail sections">
                   {PROJECT_TABS.map((tab) => {
                     const active = projectDetailTab === tab;
                     return (
@@ -675,7 +675,7 @@ function ProjectsContent() {
                           setProjectDetailTab(tab);
                           setTaskPermissionError(null);
                         }}
-                        className={`rounded-lg border px-4 py-2 text-xs font-bold tracking-wide transition ${
+                        className={`rounded-ds-lg border px-ds-base py-ds-xs text-ds-sm font-bold tracking-wide transition ${
                           active
                             ? "border-ds-primary bg-ds-primary-bg text-ds-primary"
                             : "border-ds-border bg-ds-fill-alter text-ds-text-secondary hover:bg-ds-primary-bg hover:text-ds-text"
@@ -697,18 +697,18 @@ function ProjectsContent() {
                 >
                 {/* TAB 1: TASKS */}
                 {projectDetailTab === "TASKS" ? (
-                  <div className="grid gap-3">
+                  <div className="grid gap-ds-sm">
                     {taskPermissionError ? (
                       <div
                         role="alert"
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ds-error-border bg-ds-error-bg px-4 py-2.5 text-sm text-ds-error-text"
+                        className="flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-sm text-ds-base text-ds-error-text"
                       >
                         <span className="font-semibold">Error: {taskPermissionError}</span>
                       </div>
                     ) : null}
-                  <div className="overflow-hidden rounded-xl border border-ds-border">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ds-border-secondary px-4 py-3">
-                      <div className="flex flex-wrap items-center gap-2">
+                  <div className="overflow-hidden rounded-ds-xl border border-ds-border">
+                    <div className="flex flex-wrap items-center justify-between gap-ds-sm border-b border-ds-border-secondary px-ds-base py-ds-sm">
+                      <div className="flex flex-wrap items-center gap-ds-xs">
                         <Select
                           aria-label="Filter tasks by status"
                           value={taskStatusFilter}
@@ -726,11 +726,11 @@ function ProjectsContent() {
                             placeholder="Search by name"
                             value={taskSearch}
                             onChange={(e) => setTaskSearch(e.target.value)}
-                            className="pl-8"
+                            className="pl-ds-xl"
                           />
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-ds-xs">
                         {selectedTaskIds.size > 0 ? (
                           <Button size="sm" variant="danger" onClick={handleBulkDeleteTasks}>
                             Delete selected ({selectedTaskIds.size})
@@ -745,7 +745,7 @@ function ProjectsContent() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="w-10">
+                          <TableHead className="w-ds-control-lg">
                             {(() => {
                               const ownVisibleTasks = visibleTasks.filter(
                                 ({ task }) => task.owner === CURRENT_USER
@@ -771,7 +771,7 @@ function ProjectsContent() {
                                         : new Set()
                                     )
                                   }
-                                  className="h-4 w-4 accent-ds-primary disabled:cursor-not-allowed disabled:opacity-40"
+                                  className="h-ds-base w-ds-base accent-ds-primary disabled:cursor-not-allowed disabled:opacity-40"
                                 />
                               );
                             })()}
@@ -820,13 +820,13 @@ function ProjectsContent() {
                                     return next;
                                   });
                                 }}
-                                className="h-4 w-4 accent-ds-primary disabled:cursor-not-allowed disabled:opacity-40"
+                                className="h-ds-base w-ds-base accent-ds-primary disabled:cursor-not-allowed disabled:opacity-40"
                               />
                             </TableCell>
                             <TableCell>
                               {canDeleteTask ? (
-                                <Badge variant="default" className="gap-1">
-                                  <Check className="h-3 w-3" />
+                                <Badge variant="default" className="gap-ds-xxs">
+                                  <Check className="h-ds-sm w-ds-sm" />
                                   Own
                                 </Badge>
                               ) : (
@@ -840,8 +840,8 @@ function ProjectsContent() {
                                   className="cursor-pointer"
                                   title="Cannot delete tasks or sub-tasks created by others"
                                 >
-                                  <Badge variant="muted" className="gap-1">
-                                    <Lock className="h-3 w-3" />
+                                  <Badge variant="muted" className="gap-ds-xxs">
+                                    <Lock className="h-ds-sm w-ds-sm" />
                                     Locked
                                   </Badge>
                                 </button>
@@ -851,19 +851,19 @@ function ProjectsContent() {
                               <div
                                 className={
                                   isSubtask
-                                    ? "flex items-start gap-2 border-l-2 border-ds-primary-border pl-4"
+                                    ? "flex items-start gap-ds-xs border-l-2 border-ds-primary-border pl-ds-base"
                                     : ""
                                 }
                               >
                                 {isSubtask ? (
-                                  <CornerDownRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ds-text-tertiary" />
+                                  <CornerDownRight className="mt-ds-xxs h-3.5 w-3.5 shrink-0 text-ds-text-tertiary" />
                                 ) : null}
                                 <div>
-                                  <div className="flex flex-wrap items-center gap-1.5">
+                                  <div className="flex flex-wrap items-center gap-ds-xs">
                                     <p
                                       ref={isLinkedTask ? focusLinkedTask : undefined}
                                       tabIndex={isLinkedTask ? -1 : undefined}
-                                      className={isSubtask ? "text-sm font-medium text-ds-text" : "font-semibold text-ds-text"}
+                                      className={isSubtask ? "text-ds-base font-medium text-ds-text" : "font-semibold text-ds-text"}
                                     >
                                       {task.name}
                                     </p>
@@ -871,11 +871,11 @@ function ProjectsContent() {
                                       <Badge variant="default">Sub-task</Badge>
                                     ) : null}
                                   </div>
-                                  <p className="text-xs text-ds-text-secondary">
+                                  <p className="text-ds-sm text-ds-text-secondary">
                                     {task.type} · {task.label}
                                   </p>
                                   {isLinkedTask && (
-                                    <p className="mt-1 whitespace-pre-wrap text-xs text-ds-text-secondary">
+                                    <p className="mt-ds-xxs whitespace-pre-wrap text-ds-sm text-ds-text-secondary">
                                       {task.description?.trim() || "No task description yet."}
                                     </p>
                                   )}
@@ -915,7 +915,7 @@ function ProjectsContent() {
                         })}
                         {visibleTasks.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={8} className="py-8 text-center text-sm text-ds-text-secondary">
+                            <TableCell colSpan={8} className="py-ds-xl text-center text-ds-base text-ds-text-secondary">
                               No tasks match this filter.
                             </TableCell>
                           </TableRow>
@@ -928,13 +928,13 @@ function ProjectsContent() {
 
                 {/* TAB 2: ACCESS */}
                 {projectDetailTab === "ACCESS" ? (
-                  <div className="grid gap-4">
-                    <div className="rounded-xl border border-ds-border p-4">
-                      <p className="text-sm font-semibold text-ds-text">Visibility</p>
-                      <p className="mt-0.5 text-xs text-ds-text-secondary">
+                  <div className="grid gap-ds-base">
+                    <div className="rounded-ds-xl border border-ds-border p-ds-base">
+                      <p className="text-ds-base font-semibold text-ds-text">Visibility</p>
+                      <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">
                         Control who can view this project and log hours against it.
                       </p>
-                      <div className="mt-3 flex flex-wrap gap-3">
+                      <div className="mt-ds-sm flex flex-wrap gap-ds-sm">
                         {(["public", "private"] as const).map((mode) => (
                           <button
                             key={mode}
@@ -946,14 +946,14 @@ function ProjectsContent() {
                               });
                               notify(`Project visibility set to ${mode}.`);
                             }}
-                            className={`flex-1 min-w-52 rounded-xl border p-3 text-left transition ${
+                            className={`flex-1 min-w-52 rounded-ds-xl border p-ds-sm text-left transition ${
                               visibility === mode
                                 ? "border-ds-primary bg-ds-primary-bg"
                                 : "border-ds-border bg-white hover:bg-ds-fill-alter"
                             }`}
                           >
-                            <p className="text-sm font-semibold capitalize text-ds-text">{mode}</p>
-                            <p className="mt-0.5 text-xs text-ds-text-secondary">
+                            <p className="text-ds-base font-semibold capitalize text-ds-text">{mode}</p>
+                            <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">
                               {mode === "public"
                                 ? "Everyone in the workspace can view and track time."
                                 : "Only selected project members can view and track time."}
@@ -963,11 +963,11 @@ function ProjectsContent() {
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-ds-border">
-                      <div className="flex items-center justify-between border-b border-ds-border-secondary px-4 py-3">
+                    <div className="overflow-hidden rounded-ds-xl border border-ds-border">
+                      <div className="flex items-center justify-between border-b border-ds-border-secondary px-ds-base py-ds-sm">
                         <div>
-                          <p className="text-sm font-semibold text-ds-text">Project members</p>
-                          <p className="text-xs text-ds-text-secondary">
+                          <p className="text-ds-base font-semibold text-ds-text">Project members</p>
+                          <p className="text-ds-sm text-ds-text-secondary">
                             {selectedProject.members.length} member(s) assigned
                           </p>
                         </div>
@@ -987,7 +987,7 @@ function ProjectsContent() {
                             return (
                               <TableRow key={memberId}>
                                 <TableCell className="font-medium text-ds-text">{memberName}</TableCell>
-                                <TableCell className="text-xs text-ds-text-secondary">
+                                <TableCell className="text-ds-sm text-ds-text-secondary">
                                   {memberName === selectedProject.lead ? "Project Lead" : "Team Member"}
                                 </TableCell>
                                 <TableCell>
@@ -1029,27 +1029,27 @@ function ProjectsContent() {
 
                 {/* TAB 3: STATUS */}
                 {projectDetailTab === "STATUS" ? (
-                  <div className="grid gap-4">
-                    <div className="grid gap-3 sm:grid-cols-4">
-                      <div className="rounded-xl border border-ds-border bg-ds-fill-alter p-4">
-                        <p className="text-xs font-medium text-ds-text-secondary">Tracked</p>
-                        <p className="mt-1 text-2xl font-bold text-ds-text">
+                  <div className="grid gap-ds-base">
+                    <div className="grid gap-ds-sm sm:grid-cols-4">
+                      <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base">
+                        <p className="text-ds-sm font-medium text-ds-text-secondary">Tracked</p>
+                        <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">
                           {formatDecimalHours(trackedSeconds)}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-ds-border bg-ds-fill-alter p-4">
-                        <p className="text-xs font-medium text-ds-text-secondary">Estimated</p>
-                        <p className="mt-1 text-2xl font-bold text-ds-text">{totalEstimates}h</p>
+                      <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base">
+                        <p className="text-ds-sm font-medium text-ds-text-secondary">Estimated</p>
+                        <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">{totalEstimates}h</p>
                       </div>
-                      <div className="rounded-xl border border-ds-border bg-ds-fill-alter p-4">
-                        <p className="text-xs font-medium text-ds-text-secondary">Progress</p>
-                        <p className="mt-1 text-2xl font-bold text-ds-text">
+                      <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base">
+                        <p className="text-ds-sm font-medium text-ds-text-secondary">Progress</p>
+                        <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">
                           {totalEstimates > 0 ? `${progressPct}%` : "—"}
                         </p>
                       </div>
-                      <div hidden={!showMoney} className="rounded-xl border border-ds-border bg-ds-fill-alter p-4">
-                        <p className="text-xs font-medium text-ds-text-secondary">Invoiced</p>
-                        <p className="mt-1 text-2xl font-bold text-ds-text">
+                      <div hidden={!showMoney} className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base">
+                        <p className="text-ds-sm font-medium text-ds-text-secondary">Invoiced</p>
+                        <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">
                           {invoicedAmount
                             ? new Intl.NumberFormat("en-US", {
                                 style: "currency",
@@ -1061,9 +1061,9 @@ function ProjectsContent() {
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-ds-border">
-                      <div className="border-b border-ds-border-secondary px-4 py-3">
-                        <p className="text-sm font-semibold text-ds-text">Task progress breakdown</p>
+                    <div className="overflow-hidden rounded-ds-xl border border-ds-border">
+                      <div className="border-b border-ds-border-secondary px-ds-base py-ds-sm">
+                        <p className="text-ds-base font-semibold text-ds-text">Task progress breakdown</p>
                       </div>
                       <Table>
                         <TableHeader>
@@ -1084,14 +1084,14 @@ function ProjectsContent() {
                                 <TableCell className="font-mono">{formatDecimalHours(secs)}</TableCell>
                                 <TableCell>{task.estimate}h</TableCell>
                                 <TableCell className="min-w-40">
-                                  <div className="flex items-center gap-2">
-                                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
+                                  <div className="flex items-center gap-ds-xs">
+                                    <div className="h-1.5 flex-1 overflow-hidden rounded-ds-full bg-surface-muted">
                                       <div
-                                        className={`h-full rounded-full ${pct > 100 ? "bg-ds-error" : "bg-ds-primary"}`}
+                                        className={`h-full rounded-ds-full ${pct > 100 ? "bg-ds-error" : "bg-ds-primary"}`}
                                         style={{ width: `${Math.min(pct, 100)}%` }}
                                       />
                                     </div>
-                                    <span className="w-10 text-right text-xs text-ds-text-secondary">{pct}%</span>
+                                    <span className="w-ds-control-lg text-right text-ds-sm text-ds-text-secondary">{pct}%</span>
                                   </div>
                                 </TableCell>
                               </TableRow>
@@ -1099,7 +1099,7 @@ function ProjectsContent() {
                           })}
                           {projectTasks.length === 0 ? (
                             <TableRow>
-                              <TableCell colSpan={4} className="py-6 text-center text-sm text-ds-text-secondary">
+                              <TableCell colSpan={4} className="py-ds-lg text-center text-ds-base text-ds-text-secondary">
                                 No tasks to track yet.
                               </TableCell>
                             </TableRow>
@@ -1112,21 +1112,21 @@ function ProjectsContent() {
 
                 {/* TAB 4: FORECAST */}
                 {projectDetailTab === "FORECAST" ? (
-                  <div className="grid gap-4">
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <div className="rounded-xl border border-ds-border p-4">
-                        <p className="text-xs font-medium text-ds-text-secondary">Total estimate</p>
-                        <p className="mt-1 text-xl font-bold text-ds-text">{totalEstimates}h 00m</p>
+                  <div className="grid gap-ds-base">
+                    <div className="grid gap-ds-sm sm:grid-cols-3">
+                      <div className="rounded-ds-xl border border-ds-border p-ds-base">
+                        <p className="text-ds-sm font-medium text-ds-text-secondary">Total estimate</p>
+                        <p className="mt-ds-xxs text-ds-xl font-bold text-ds-text">{totalEstimates}h 00m</p>
                       </div>
-                      <div className="rounded-xl border border-ds-border p-4">
-                        <p className="text-xs font-medium text-ds-text-secondary">Remaining budget</p>
-                        <p className="mt-1 text-xl font-bold text-ds-text">
+                      <div className="rounded-ds-xl border border-ds-border p-ds-base">
+                        <p className="text-ds-sm font-medium text-ds-text-secondary">Remaining budget</p>
+                        <p className="mt-ds-xxs text-ds-xl font-bold text-ds-text">
                           {remainingHours.toFixed(1)}h
                         </p>
                       </div>
-                      <div className="rounded-xl border border-ds-border p-4">
-                        <p className="text-xs font-medium text-ds-text-secondary">Alert threshold ({alertThreshold}%)</p>
-                        <p className={`mt-1 text-xl font-bold ${progressPct >= alertThreshold ? "text-ds-error-text" : "text-ds-success-text-active"}`}>
+                      <div className="rounded-ds-xl border border-ds-border p-ds-base">
+                        <p className="text-ds-sm font-medium text-ds-text-secondary">Alert threshold ({alertThreshold}%)</p>
+                        <p className={`mt-ds-xxs text-ds-xl font-bold ${progressPct >= alertThreshold ? "text-ds-error-text" : "text-ds-success-text-active"}`}>
                           {progressPct >= 100
                             ? "Over estimate"
                             : progressPct >= alertThreshold
@@ -1136,9 +1136,9 @@ function ProjectsContent() {
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-ds-border">
-                      <div className="border-b border-ds-border-secondary px-4 py-3">
-                        <p className="text-sm font-semibold text-ds-text">Open tasks forecast</p>
+                    <div className="overflow-hidden rounded-ds-xl border border-ds-border">
+                      <div className="border-b border-ds-border-secondary px-ds-base py-ds-sm">
+                        <p className="text-ds-base font-semibold text-ds-text">Open tasks forecast</p>
                       </div>
                       <Table>
                         <TableHeader>
@@ -1168,7 +1168,7 @@ function ProjectsContent() {
                             })}
                           {projectTasks.filter(({ task }) => task.status === "open").length === 0 ? (
                             <TableRow>
-                              <TableCell colSpan={5} className="py-6 text-center text-sm text-ds-text-secondary">
+                              <TableCell colSpan={5} className="py-ds-lg text-center text-ds-base text-ds-text-secondary">
                                 All tasks are completed.
                               </TableCell>
                             </TableRow>
@@ -1181,10 +1181,10 @@ function ProjectsContent() {
 
                 {/* TAB 5: NOTE */}
                 {projectDetailTab === "NOTE" ? (
-                  <div className="grid gap-3 rounded-xl border border-ds-border p-4">
+                  <div className="grid gap-ds-sm rounded-ds-xl border border-ds-border p-ds-base">
                     <div>
-                      <p className="text-sm font-semibold text-ds-text">Project note</p>
-                      <p className="text-xs text-ds-text-secondary">
+                      <p className="text-ds-base font-semibold text-ds-text">Project note</p>
+                      <p className="text-ds-sm text-ds-text-secondary">
                         Keep project brief, important links, or instructions in one place for the team.
                       </p>
                     </div>
@@ -1230,9 +1230,9 @@ function ProjectsContent() {
                       });
                       notify("Project settings saved.");
                     }}
-                    className="grid gap-4 rounded-xl border border-ds-border p-4"
+                    className="grid gap-ds-base rounded-ds-xl border border-ds-border p-ds-base"
                   >
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-ds-sm sm:grid-cols-2">
                       <Field label="Project name">
                         <Input
                           value={settingsDraft.name}
@@ -1248,7 +1248,7 @@ function ProjectsContent() {
                         />
                       </Field>
                     </div>
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid gap-ds-sm sm:grid-cols-3">
                       <Field label="Lead">
                         <Input
                           value={settingsDraft.lead}
@@ -1286,13 +1286,13 @@ function ProjectsContent() {
                         onChange={(e) => setSettingsChanges((s) => ({ ...s, description: e.target.value }))}
                       />
                     </Field>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="flex items-center gap-2 rounded-lg border border-ds-border px-3 py-2 text-sm text-ds-text">
+                    <div className="grid gap-ds-sm sm:grid-cols-2">
+                      <label className="flex items-center gap-ds-xs rounded-ds-lg border border-ds-border px-ds-sm py-ds-xs text-ds-base text-ds-text">
                         <input
                           type="checkbox"
                           checked={settingsDraft.billable}
                           onChange={(e) => setSettingsChanges((s) => ({ ...s, billable: e.target.checked }))}
-                          className="h-4 w-4 accent-ds-primary"
+                          className="h-ds-base w-ds-base accent-ds-primary"
                         />
                         Billable by default
                       </label>
@@ -1308,7 +1308,7 @@ function ProjectsContent() {
                         />
                       </Field>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <div className="flex flex-wrap items-center justify-between gap-ds-xs pt-ds-xs">
                       {canManageProjects ? (
                         <Button
                           type="button"
@@ -1339,7 +1339,7 @@ function ProjectsContent() {
         <DialogContent>
           <form
             onSubmit={projectForm.handleSubmit(handleSaveProject)}
-            className="grid gap-3.5"
+            className="grid gap-ds-base"
             noValidate
           >
             <DialogHeader>
@@ -1350,7 +1350,7 @@ function ProjectsContent() {
             <Field label="Project name" error={projectForm.formState.errors.name?.message}>
               <Input invalid={Boolean(projectForm.formState.errors.name)} {...projectForm.register("name")} />
             </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-ds-sm sm:grid-cols-2">
               <Field label="Department" error={projectForm.formState.errors.department?.message}>
                 <Input invalid={Boolean(projectForm.formState.errors.department)} {...projectForm.register("department")} />
               </Field>
@@ -1358,7 +1358,7 @@ function ProjectsContent() {
                 <Input invalid={Boolean(projectForm.formState.errors.lead)} {...projectForm.register("lead")} />
               </Field>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-ds-sm sm:grid-cols-2">
               <Field label="Health">
                 <Select {...projectForm.register("health")}>
                   <option value="On track">On track</option>
@@ -1402,12 +1402,12 @@ function ProjectsContent() {
             </DialogDescription>
           </DialogHeader>
           {deleteProjectTaskCount > 0 ? (
-            <div className="rounded-xl border border-ds-error-border bg-ds-error-bg px-4 py-3 text-xs font-semibold text-ds-error-text">
+            <div className="rounded-ds-xl border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-sm text-ds-sm font-semibold text-ds-error-text">
               Cascade impact: {deleteProjectTaskCount} active task(s)/sub-task(s) under “
               {confirmDeleteProject?.name}” will be soft-deleted together.
             </div>
           ) : (
-            <div className="rounded-xl border border-ds-border bg-ds-fill-alter px-4 py-3 text-xs font-medium text-ds-text-secondary">
+            <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter px-ds-base py-ds-sm text-ds-sm font-medium text-ds-text-secondary">
               0 task(s)/sub-task(s) under this project · Single-project delete only (no bulk project delete).
             </div>
           )}
@@ -1442,7 +1442,7 @@ function ProjectsContent() {
       {/* Task Modal */}
       <Dialog open={taskModalOpen || Boolean(linkedTaskProject)} onOpenChange={(open) => !open && closeTaskModal()}>
         <DialogContent>
-          <form onSubmit={taskForm.handleSubmit(handleSaveTask)} className="grid gap-3.5" noValidate>
+          <form onSubmit={taskForm.handleSubmit(handleSaveTask)} className="grid gap-ds-base" noValidate>
             <DialogHeader>
               <DialogTitle>{editingTask ? "Edit task" : "New task / sub-task"}</DialogTitle>
               {selectedProject && <DialogDescription>Project: {selectedProject.name}</DialogDescription>}
@@ -1453,7 +1453,7 @@ function ProjectsContent() {
             <Field label="Description" error={taskForm.formState.errors.description?.message as string}>
               <Textarea rows={3} {...taskForm.register("description")} />
             </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-ds-sm sm:grid-cols-2">
               <Field label="Type">
                 <Select {...taskForm.register("type")}>
                   <option value="task">Task</option>
@@ -1474,7 +1474,7 @@ function ProjectsContent() {
                 </Select>
               </Field>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-ds-sm sm:grid-cols-2">
               <Field label="Owner">
                 <Select {...taskForm.register("owner")}>
                   {Object.entries(PEOPLE).map(([k, v]) => (

@@ -6,10 +6,10 @@ import { Card, CardContent } from "@/components/ui/card";
 export function AccessDenied({ message = "Your role does not have access to this page." }: { message?: string }) {
   return (
     <Card>
-      <CardContent className="p-8 text-center">
-        <h1 className="text-xl font-bold text-ds-text">Not available for your role</h1>
-        <p className="mt-2 text-sm text-ds-text-secondary">{message}</p>
-        <Button asChild className="mt-4" variant="secondary">
+      <CardContent className="p-ds-xl text-center">
+        <h1 className="text-ds-xl font-bold text-ds-text">Not available for your role</h1>
+        <p className="mt-ds-xs text-ds-base text-ds-text-secondary">{message}</p>
+        <Button asChild className="mt-ds-base" variant="secondary">
           <Link href="/">Go to Overview</Link>
         </Button>
       </CardContent>

@@ -71,13 +71,13 @@ function WorkspaceNavigation({
   role: Role;
 }) {
   return (
-    <nav className="grid gap-5" aria-label="Main navigation">
+    <nav className="grid gap-ds-md" aria-label="Main navigation">
       {NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => canAccess(role, item.area)) }))
         .filter((group) => group.items.length > 0)
         .map((group) => (
         <div key={group.label}>
-          <p className="mb-1 px-3 text-xs font-medium text-muted">{group.label}</p>
-          <div className="grid gap-1">
+          <p className="mb-ds-xxs px-ds-sm text-ds-sm font-medium text-muted">{group.label}</p>
+          <div className="grid gap-ds-xxs">
             {group.items.map(({ href, label, icon: Icon }) => {
               const active = activeHref === href || (href !== "/" && activeHref.startsWith(`${href}/`));
 
@@ -88,11 +88,11 @@ function WorkspaceNavigation({
                   aria-current={active ? "page" : undefined}
                   onNavigate={onNavigate}
                   className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent lg:min-h-10",
+                    "flex min-h-11 items-center gap-ds-sm rounded-ds-lg px-ds-sm py-ds-xs text-ds-base font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent lg:min-h-ds-control-lg",
                     active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-muted hover:text-foreground",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <Icon className="size-ds-base shrink-0" strokeWidth={1.75} aria-hidden="true" />
                   {label}
                 </Link>
               );
@@ -138,21 +138,21 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
 
   return (
     <div className={cn("flex min-h-screen bg-background text-foreground", isTimesheet && "lg:h-dvh lg:min-h-0")}>
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 lg:block">
-        <Link href="/" className="mb-6 flex items-center gap-3 rounded-lg px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-surface p-ds-sm lg:block">
+        <Link href="/" className="mb-ds-lg flex items-center gap-ds-sm rounded-ds-lg px-ds-xs py-ds-xxs outline-none focus-visible:ring-2 focus-visible:ring-accent">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={DEMO_COMPANY.logo} alt="" width={40} height={40} className="size-10 shrink-0 rounded-lg" />
+          <img src={DEMO_COMPANY.logo} alt="" width={40} height={40} className="size-ds-control-lg shrink-0 rounded-ds-lg" />
           <span>
-            <span className="block text-sm font-semibold">{DEMO_COMPANY.name}</span>
-            <span className="block text-xs text-muted">Workspace</span>
+            <span className="block text-ds-base font-semibold">{DEMO_COMPANY.name}</span>
+            <span className="block text-ds-sm text-muted">Workspace</span>
           </span>
         </Link>
         <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-4 sm:px-6 xl:px-8">
-          <div className="flex min-w-0 items-center gap-2">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-ds-base border-b border-line bg-surface px-ds-base sm:px-ds-lg xl:px-ds-xl">
+          <div className="flex min-w-0 items-center gap-ds-xs">
             <Dialog open={navigationOpen} onOpenChange={setNavigationOpen}>
               <DialogTrigger asChild>
                 <Button
@@ -162,31 +162,31 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
                   aria-label="Open navigation"
                   className="size-11 text-foreground hover:bg-surface-muted lg:hidden"
                 >
-                  <Menu className="size-5" aria-hidden="true" />
+                  <Menu className="size-ds-md" aria-hidden="true" />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="inset-y-0 left-0 flex h-dvh max-h-none w-[min(19rem,calc(100vw-2rem))] translate-x-0 translate-y-0 flex-col gap-5 rounded-none border-0 border-r border-line p-4">
-                <div className="flex min-h-8 flex-col justify-center pr-10">
-                  <DialogTitle className="text-base font-semibold text-foreground">{DEMO_COMPANY.name} workspace</DialogTitle>
+              <DialogContent className="inset-y-0 left-0 flex h-dvh max-h-none w-[min(19rem,calc(100vw-2rem))] translate-x-0 translate-y-0 flex-col gap-ds-md rounded-none border-0 border-r border-line p-ds-base">
+                <div className="flex min-h-ds-xl flex-col justify-center pr-ds-xxl">
+                  <DialogTitle className="text-ds-lg font-semibold text-foreground">{DEMO_COMPANY.name} workspace</DialogTitle>
                   <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
                 </div>
                 <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} onNavigate={() => setNavigationOpen(false)} />
               </DialogContent>
             </Dialog>
-            <Link href="/" aria-label="peopleDesk home" className="flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <Link href="/" aria-label="peopleDesk home" className="flex shrink-0 items-center rounded-ds-base outline-none focus-visible:ring-2 focus-visible:ring-accent">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/peopledesk-logo.svg" alt="peopleDesk" width={100} height={24} className="h-6 w-auto" />
+              <img src="/brand/peopledesk-logo.svg" alt="peopleDesk" width={100} height={24} className="h-ds-lg w-auto" />
             </Link>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-ds-xs sm:gap-ds-sm">
             <form role="search" className="relative hidden md:block" onSubmit={(event) => event.preventDefault()}>
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
               <input
                 type="search"
                 aria-label="Search"
                 placeholder="Search people, projects…"
-                className="h-8 w-72 rounded-lg border border-line bg-surface pl-8 pr-3 text-sm text-foreground outline-none placeholder:text-muted focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="h-ds-xl w-72 rounded-ds-lg border border-line bg-surface pl-ds-xl pr-ds-sm text-ds-base text-foreground outline-none placeholder:text-muted focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </form>
             <HrNotifications />
@@ -195,10 +195,10 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
                 <button
                   type="button"
                   aria-label="Account menu"
-                  className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent sm:size-8"
+                  className="grid size-11 shrink-0 place-items-center rounded-ds-full outline-none focus-visible:ring-2 focus-visible:ring-accent sm:size-ds-xl"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={DEMO_USER.avatar} alt={DEMO_USER.name} width={32} height={32} className="size-8 rounded-full" />
+                  <img src={DEMO_USER.avatar} alt={DEMO_USER.name} width={32} height={32} className="size-ds-xl rounded-ds-full" />
                 </button>
               </Popover.Trigger>
               <Popover.Portal>
@@ -207,7 +207,7 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
                   align="end"
                   sideOffset={8}
                   collisionPadding={12}
-                  className="z-50 grid w-56 gap-3 rounded-xl border border-line bg-surface p-3 shadow-lg"
+                  className="z-50 grid w-56 gap-ds-sm rounded-ds-xl border border-line bg-surface p-ds-sm shadow-ds-secondary"
                 >
                   <Field label="View as role">
                     <Select
@@ -238,7 +238,7 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
         </header>
 
         <main className={cn(
-          "mx-auto w-full flex-1 px-4 py-6 sm:px-6 xl:px-8",
+          "mx-auto w-full flex-1 px-ds-base py-ds-lg sm:px-ds-lg xl:px-ds-xl",
           "max-w-none",
           isTimesheet && "lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto",
         )}>

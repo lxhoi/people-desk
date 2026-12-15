@@ -4,13 +4,13 @@ import { cn } from "@/lib/utils";
 export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
     <div className="w-full min-w-0 overflow-x-auto">
-      <table className={cn("w-full border-collapse text-left text-sm", className)} {...props} />
+      <table className={cn("w-full border-collapse text-left text-ds-base", className)} {...props} />
     </div>
   );
 }
 
 export function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("bg-background text-xs font-medium text-muted", className)} {...props} />;
+  return <thead className={cn("bg-background text-ds-sm font-medium text-muted", className)} {...props} />;
 }
 
 export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
@@ -22,7 +22,7 @@ export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTable
 }
 
 export function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th scope="col" className={cn("px-4 py-3 font-medium", className)} {...props} />;
+  return <th scope="col" className={cn("px-ds-base py-ds-sm font-medium", className)} {...props} />;
 }
 
 export function TableActionsHead() {
@@ -30,5 +30,5 @@ export function TableActionsHead() {
 }
 
 export function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-4 py-3 align-middle text-foreground", className)} {...props} />;
+  return <td className={cn("px-ds-base py-ds-sm align-middle text-foreground", className)} {...props} />;
 }

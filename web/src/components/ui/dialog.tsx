@@ -18,7 +18,7 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 grid max-h-[90vh] w-[min(640px,calc(100vw-28px))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-2xl border border-ds-border bg-white p-6 shadow-2xl focus:outline-none",
+        "fixed left-1/2 top-1/2 z-50 grid max-h-[90vh] w-[min(640px,calc(100vw-28px))] -translate-x-1/2 -translate-y-1/2 gap-ds-base overflow-y-auto rounded-ds-xxl border border-ds-border bg-white p-ds-lg shadow-ds-secondary focus:outline-none",
         className
       )}
       {...props}
@@ -26,9 +26,9 @@ export const DialogContent = React.forwardRef<
       {children}
       {hideClose ? null : <DialogPrimitive.Close
         aria-label="Close dialog"
-        className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ds-border text-ds-text-secondary hover:bg-ds-primary-bg hover:text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+        className="absolute right-4 top-4 inline-flex h-ds-xl w-ds-xl items-center justify-center rounded-ds-lg border border-ds-border text-ds-text-secondary hover:bg-ds-primary-bg hover:text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
       >
-        <X className="h-4 w-4" />
+        <X className="h-ds-base w-ds-base" />
       </DialogPrimitive.Close>}
     </DialogPrimitive.Content>
   </DialogPrimitive.Portal>
@@ -36,14 +36,14 @@ export const DialogContent = React.forwardRef<
 DialogContent.displayName = "DialogContent";
 
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1 pr-9", className)} {...props} />;
+  return <div className={cn("flex flex-col gap-ds-xxs pr-ds-xl", className)} {...props} />;
 }
 
 export const DialogTitle = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn("text-lg font-bold text-ds-text", className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn("text-ds-lg font-bold text-ds-text", className)} {...props} />
 ));
 DialogTitle.displayName = "DialogTitle";
 
@@ -51,12 +51,12 @@ export const DialogDescription = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description ref={ref} className={cn("text-sm text-ds-text-secondary", className)} {...props} />
+  <DialogPrimitive.Description ref={ref} className={cn("text-ds-base text-ds-text-secondary", className)} {...props} />
 ));
 DialogDescription.displayName = "DialogDescription";
 
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("mt-2 flex flex-wrap items-center justify-end gap-2", className)} {...props} />;
+  return <div className={cn("mt-ds-xs flex flex-wrap items-center justify-end gap-ds-xs", className)} {...props} />;
 }
 
 /**
@@ -77,17 +77,17 @@ export function ConfirmDialogContent({
   className?: string;
 }) {
   return (
-    <DialogContent hideClose className={cn("w-[min(416px,calc(100vw-28px))] gap-6 rounded-lg px-8 pb-6 pt-8", className)}>
-      <div className="flex gap-4">
-        <AlertCircle aria-hidden="true" className="mt-0.5 size-[22px] shrink-0 fill-ds-warning text-white" />
-        <div className="grid min-w-0 gap-2">
-          <DialogPrimitive.Title className="text-base font-semibold text-ds-text">{title}</DialogPrimitive.Title>
+    <DialogContent hideClose className={cn("w-[min(416px,calc(100vw-28px))] gap-ds-lg rounded-ds-lg px-ds-xl pb-ds-lg pt-ds-xl", className)}>
+      <div className="flex gap-ds-base">
+        <AlertCircle aria-hidden="true" className="mt-ds-xxs size-[22px] shrink-0 fill-ds-warning text-white" />
+        <div className="grid min-w-0 gap-ds-xs">
+          <DialogPrimitive.Title className="text-ds-lg font-semibold text-ds-text">{title}</DialogPrimitive.Title>
           {description ? (
-            <DialogPrimitive.Description className="text-sm text-ds-text">{description}</DialogPrimitive.Description>
+            <DialogPrimitive.Description className="text-ds-base text-ds-text">{description}</DialogPrimitive.Description>
           ) : null}
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">{footer}</div>
+      <div className="flex flex-wrap items-center justify-end gap-ds-xs">{footer}</div>
     </DialogContent>
   );
 }

@@ -19,7 +19,7 @@ export const DropdownMenuContent = React.forwardRef<
       sideOffset={sideOffset}
       align="end"
       className={cn(
-        "dropdown-menu-content z-50 min-w-[180px] rounded-xl border border-ds-border bg-white p-1.5 shadow-xl",
+        "dropdown-menu-content z-50 min-w-[180px] rounded-ds-xl border border-ds-border bg-white p-ds-xs shadow-ds-secondary",
         className
       )}
       {...props}
@@ -35,7 +35,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "flex cursor-pointer select-none items-center rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors focus:bg-ds-primary-bg",
+      "flex cursor-pointer select-none items-center rounded-ds-lg px-ds-sm py-ds-xs text-ds-base font-medium outline-none transition-colors focus:bg-ds-primary-bg",
       "data-[disabled]:cursor-not-allowed data-[disabled]:text-ds-text-tertiary data-[disabled]:focus:bg-transparent",
       destructive ? "text-ds-error-text focus:bg-ds-error-bg" : "text-ds-text",
       className
@@ -54,10 +54,10 @@ export const RowActionsButton = React.forwardRef<
     type="button"
     variant="secondary"
     size="icon"
-    className={cn("size-8 text-muted hover:text-foreground", className)}
+    className={cn("size-ds-xl text-muted hover:text-foreground", className)}
     {...props}
   >
-    <EllipsisVertical className="size-4" aria-hidden="true" />
+    <EllipsisVertical className="size-ds-base" aria-hidden="true" />
   </Button>
 ));
 RowActionsButton.displayName = "RowActionsButton";

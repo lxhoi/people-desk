@@ -37,20 +37,20 @@ export default async function CareerDetailPage({
   return (
     <div className="min-h-screen bg-ds-fill-alter">
       <header className="border-b border-ds-border bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-          <Link href="/careers" className="text-sm font-semibold text-ds-primary hover:underline">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-ds-lg py-ds-base">
+          <Link href="/careers" className="text-ds-base font-semibold text-ds-primary hover:underline">
             ← All open roles
           </Link>
           <Link
             href="/"
-            className="rounded-lg border border-ds-border px-3 py-1.5 text-sm font-semibold text-ds-text hover:bg-ds-primary-bg"
+            className="rounded-ds-lg border border-ds-border px-ds-sm py-ds-xs text-ds-base font-semibold text-ds-text hover:bg-ds-primary-bg"
           >
             Back to Workspace
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-6 py-10">
+      <main className="mx-auto max-w-4xl px-ds-lg py-ds-xxl">
         <CareerDetailClient jobId={id} initialJob={seedJob} />
       </main>
     </div>

@@ -38,9 +38,9 @@ const weekdayShort = (day: string) =>
 
 const CALENDAR_HOUR_HEIGHT = 48;
 const SCROLL_AREA = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent lg:min-h-0 lg:flex-1 lg:overflow-auto";
-const ROW_LAYOUT = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-4";
-const ROW_TIME = "col-start-1 row-start-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums sm:col-start-2 sm:row-start-1 sm:justify-end sm:gap-x-4";
-const ROW_ACTIONS = "col-start-2 row-span-2 row-start-1 flex items-center gap-1.5 sm:col-start-3 sm:row-span-1";
+const ROW_LAYOUT = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-ds-sm gap-y-ds-xxs px-ds-sm py-ds-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-ds-base";
+const ROW_TIME = "col-start-1 row-start-2 flex min-w-0 flex-wrap items-baseline gap-x-ds-xs gap-y-ds-xxs tabular-nums sm:col-start-2 sm:row-start-1 sm:justify-end sm:gap-x-ds-base";
+const ROW_ACTIONS = "col-start-2 row-span-2 row-start-1 flex items-center gap-ds-xs sm:col-start-3 sm:row-span-1";
 const SECONDARY_ACTION = "border-line bg-surface text-foreground hover:bg-surface-muted";
 const STOP_TIMER_STYLE = "border-ds-error bg-ds-error text-white hover:bg-ds-error-hover";
 
@@ -55,11 +55,11 @@ function TimerActionIcon({ active, paused }: { active: boolean; paused: boolean 
   if (!active) return <Play className="size-3.5" aria-hidden="true" />;
 
   return (
-    <span className="relative grid size-4 shrink-0 place-items-center" aria-hidden="true">
+    <span className="relative grid size-ds-base shrink-0 place-items-center" aria-hidden="true">
       {!paused ? (
-        <span className="pointer-events-none absolute inset-0.5 rounded-full border border-white/75 motion-safe:animate-ping motion-safe:[animation-duration:1.6s] motion-reduce:hidden" />
+        <span className="pointer-events-none absolute inset-0.5 rounded-ds-full border border-white/75 motion-safe:animate-ping motion-safe:[animation-duration:1.6s] motion-reduce:hidden" />
       ) : null}
-      <Square className="relative size-3" />
+      <Square className="relative size-ds-sm" />
     </span>
   );
 }
@@ -139,7 +139,7 @@ function InfoTooltip({
         onFocus={show}
         onBlur={hide}
         onClick={show}
-        className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ds-primary ${className}`}
+        className={`inline-flex size-ds-md shrink-0 items-center justify-center rounded-ds-full focus-visible:outline-2 focus-visible:outline-ds-primary ${className}`}
       >
         <Icon className="size-3.5" aria-hidden="true" />
       </button>
@@ -150,7 +150,7 @@ function InfoTooltip({
           role="tooltip"
           onMouseEnter={show}
           onMouseLeave={scheduleHide}
-          className="fixed z-[100] w-max max-w-[min(18rem,calc(100vw-1rem))] whitespace-pre-wrap rounded-lg border border-line bg-surface px-3 py-2 text-left text-xs font-normal text-foreground shadow-lg"
+          className="fixed z-[100] w-max max-w-[min(18rem,calc(100vw-1rem))] whitespace-pre-wrap rounded-ds-lg border border-line bg-surface px-ds-sm py-ds-xs text-left text-ds-sm font-normal text-foreground shadow-ds-secondary"
         >
           {message}
         </div>,
@@ -179,15 +179,15 @@ function DailyTotal({
   const short = difference < 0;
 
   return (
-    <span className={cn("inline-flex items-center gap-1 tabular-nums", showTarget && "flex-wrap gap-x-2")}>
-      <span className={cn("font-medium text-foreground", showTarget && "text-2xl leading-8")}>
+    <span className={cn("inline-flex items-center gap-ds-xxs tabular-nums", showTarget && "flex-wrap gap-x-ds-xs")}>
+      <span className={cn("font-medium text-foreground", showTarget && "text-ds-h3 leading-8")}>
         {duration(seconds)}
         {showTarget && (
-          <span className="ml-1.5 text-sm font-normal text-muted">/ {duration(DAILY_TIME_TARGET_SECONDS)}</span>
+          <span className="ml-ds-xs text-ds-base font-normal text-muted">/ {duration(DAILY_TIME_TARGET_SECONDS)}</span>
         )}
       </span>
       {showWarning && (
-        <span className="inline-flex items-center gap-0.5 text-amber-800">
+        <span className="inline-flex items-center gap-ds-xxs text-amber-800">
           <InfoTooltip
             icon={TriangleAlert}
             label={short ? "Below the daily 8h target" : "Above the daily 8h target"}
@@ -196,13 +196,13 @@ function DailyTotal({
               : `${amount} over the 8h daily target. Please review your logged time.`}
             className="text-amber-700 hover:bg-amber-50 focus-visible:bg-amber-50"
           />
-          {showTarget && <span className="text-xs font-medium">{amount} {short ? "short" : "over"}</span>}
+          {showTarget && <span className="text-ds-sm font-medium">{amount} {short ? "short" : "over"}</span>}
         </span>
       )}
       {showWarning && short && leaveDay && (
         <Link
           href={{ pathname: "/leave", query: { day: leaveDay } }}
-          className="text-xs font-medium text-accent-hover underline decoration-accent/40 underline-offset-2 hover:decoration-accent-hover"
+          className="text-ds-sm font-medium text-accent-hover underline decoration-accent/40 underline-offset-2 hover:decoration-accent-hover"
         >
           Request time off
         </Link>
@@ -243,7 +243,7 @@ function TaskLabel({ task, project, taskId, projectId }: {
 }) {
   return (
     <>
-      <span className="flex items-center gap-1 font-semibold text-foreground">
+      <span className="flex items-center gap-ds-xxs font-semibold text-foreground">
         <TaskLink task={task} project={project} fallback={taskId} className="font-semibold text-accent-hover" />
         {task && (
           <InfoTooltip
@@ -254,7 +254,7 @@ function TaskLabel({ task, project, taskId, projectId }: {
           />
         )}
       </span>
-      <span className="block text-xs font-normal text-muted">{project?.name ?? projectId}</span>
+      <span className="block text-ds-sm font-normal text-muted">{project?.name ?? projectId}</span>
     </>
   );
 }
@@ -463,18 +463,18 @@ export function TimesheetView({
         </div>
         <div className={ROW_TIME}>
           {entry.recurrence && entry.recurrence !== "none" && (
-            <Badge variant="muted" className="bg-surface-muted text-[10px] text-muted">
+            <Badge variant="muted" className="bg-surface-muted text-ds-xxs text-muted">
               {RECURRENCE_LABELS[entry.recurrence]}
             </Badge>
           )}
-          <span className="text-xs text-muted">{entry.startTime}–{entry.endTime}</span>
-          <strong className="min-w-12 text-right text-sm font-semibold text-foreground">
+          <span className="text-ds-sm text-muted">{entry.startTime}–{entry.endTime}</span>
+          <strong className="min-w-ds-xxl text-right text-ds-base font-semibold text-foreground">
             {isSameDayActive ? (
               activeElapsedLabel
             ) : timerIsActive ? (
               <>
                 <span>{duration(entry.seconds)}</span>
-                <span className="block text-[10px] font-medium text-accent-hover">
+                <span className="block text-ds-xxs font-medium text-accent-hover">
                   +{activeElapsedLabel} today
                 </span>
               </>
@@ -487,7 +487,7 @@ export function TimesheetView({
           <Button
             size="sm"
             variant={timerIsActive ? "danger" : "secondary"}
-            className={cn("h-10 sm:h-8", timerIsActive ? STOP_TIMER_STYLE : SECONDARY_ACTION)}
+            className={cn("h-ds-control-lg sm:h-ds-xl", timerIsActive ? STOP_TIMER_STYLE : SECONDARY_ACTION)}
             disabled={!timerIsActive && (!task || task.deleted || task.status !== "open")}
             aria-label={`${startLabel} ${task?.name ?? "task"}`}
             title={timerTitle}
@@ -511,12 +511,12 @@ export function TimesheetView({
   };
 
   return (
-    <Card className="flex min-w-0 flex-col overflow-hidden rounded-xl border-line bg-surface shadow-none lg:min-h-56 lg:flex-1">
+    <Card className="flex min-w-0 flex-col overflow-hidden rounded-ds-xl border-line bg-surface shadow-none lg:min-h-56 lg:flex-1">
       <CardContent className="flex min-h-0 flex-1 flex-col p-0">
         {period === "day" ? (
           <>
-            <div className="grid shrink-0 gap-2 border-b border-line px-2 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-4">
-              <div className="grid min-w-0 grid-cols-7 gap-0.5" role="group" aria-label="Days of the week">
+            <div className="grid shrink-0 gap-ds-xs border-b border-line px-ds-xs py-ds-xs sm:grid-cols-[minmax(0,1fr)_auto] sm:px-ds-base">
+              <div className="grid min-w-0 grid-cols-7 gap-ds-xxs" role="group" aria-label="Days of the week">
                 {days.map((day) => {
                   const total = dailyTotals.get(day) ?? 0;
                   const active = day === selectedDay;
@@ -527,29 +527,29 @@ export function TimesheetView({
                       aria-pressed={active}
                       aria-current={day === today ? "date" : undefined}
                       onClick={() => onSelectDay(day)}
-                      className="grid min-h-12 min-w-0 cursor-pointer content-center gap-0.5 rounded-lg px-0.5 text-center text-muted transition-colors outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-hover"
+                      className="grid min-h-ds-xxl min-w-0 cursor-pointer content-center gap-ds-xxs rounded-ds-lg px-ds-xxs text-center text-muted transition-colors outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-hover"
                     >
-                      <span className="text-[11px] font-medium sm:text-xs">{weekdayShort(day)} {Number(day.slice(8))}</span>
-                      <span className="text-sm font-medium tabular-nums">{duration(total)}</span>
+                      <span className="text-ds-xs font-medium sm:text-ds-sm">{weekdayShort(day)} {Number(day.slice(8))}</span>
+                      <span className="text-ds-base font-medium tabular-nums">{duration(total)}</span>
                     </button>
                   );
                 })}
               </div>
-              <div className="flex items-center justify-between gap-2 border-t border-line px-2 pt-2 text-xs text-muted sm:min-w-24 sm:flex-col sm:justify-center sm:gap-0.5 sm:border-t-0 sm:border-l sm:px-3 sm:pt-0">
+              <div className="flex items-center justify-between gap-ds-xs border-t border-line px-ds-xs pt-ds-xs text-ds-sm text-muted sm:min-w-24 sm:flex-col sm:justify-center sm:gap-ds-xxs sm:border-t-0 sm:border-l sm:px-ds-sm sm:pt-0">
                 <span>Week total</span>
-                <strong className="text-sm font-semibold tabular-nums text-accent-hover">{duration(weekTotal)}</strong>
+                <strong className="text-ds-base font-semibold tabular-nums text-accent-hover">{duration(weekTotal)}</strong>
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-b border-line px-ds-sm py-ds-sm sm:px-ds-base">
               <div>
-                <p className="text-xs font-medium text-muted">Daily total</p>
+                <p className="text-ds-sm font-medium text-muted">Daily total</p>
                 <DailyTotal seconds={dayTotal} leaveDay={selectedDay} />
               </div>
               <Button
                 size="sm"
                 variant="secondary"
-                className={cn("h-10 sm:h-8", SECONDARY_ACTION)}
+                className={cn("h-ds-control-lg sm:h-ds-xl", SECONDARY_ACTION)}
                 onClick={onOpenRecurring}
                 title="Add a task to repeat on selected weekdays"
               >
@@ -575,7 +575,7 @@ export function TimesheetView({
                           <TaskLabel task={task} project={project} taskId={row.task} projectId={row.project} />
                         </div>
                         <div className={ROW_TIME}>
-                          <strong className="min-w-12 text-right text-sm font-medium text-muted">
+                          <strong className="min-w-ds-xxl text-right text-ds-base font-medium text-muted">
                             {timerIsActive ? activeElapsedLabel : "0:00"}
                           </strong>
                         </div>
@@ -583,7 +583,7 @@ export function TimesheetView({
                           <Button
                             size="sm"
                             variant={timerIsActive ? "danger" : "secondary"}
-                            className={cn("h-10 sm:h-8", timerIsActive ? STOP_TIMER_STYLE : SECONDARY_ACTION)}
+                            className={cn("h-ds-control-lg sm:h-ds-xl", timerIsActive ? STOP_TIMER_STYLE : SECONDARY_ACTION)}
                             disabled={!timerIsActive && (!task || task.deleted || task.status !== "open")}
                             aria-label={`${timerIsActive ? "Stop" : "Start"} ${task?.name ?? row.task}`}
                             title={timerTitle}
@@ -607,26 +607,26 @@ export function TimesheetView({
                   })}
                 </div>
               ) : (
-                <div className="grid justify-items-center gap-3 px-4 py-8 text-center">
-                  <p className="text-sm text-muted">No time entries for this day.</p>
-                  <Button size="sm" variant="secondary" className={cn("h-10 sm:h-8", SECONDARY_ACTION)} onClick={() => onStartTimerForDay(selectedDay)}>
+                <div className="grid justify-items-center gap-ds-sm px-ds-base py-ds-xl text-center">
+                  <p className="text-ds-base text-muted">No time entries for this day.</p>
+                  <Button size="sm" variant="secondary" className={cn("h-ds-control-lg sm:h-ds-xl", SECONDARY_ACTION)} onClick={() => onStartTimerForDay(selectedDay)}>
                     <Play className="size-3.5" aria-hidden="true" />
                     Start timer
                   </Button>
                 </div>
               )}
             </div>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-background px-3 py-2 sm:px-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-t border-line bg-background px-ds-sm py-ds-xs sm:px-ds-base">
               <Button
                 variant="secondary"
                 size="sm"
-                className={cn("h-10 sm:h-8", SECONDARY_ACTION)}
+                className={cn("h-ds-control-lg sm:h-ds-xl", SECONDARY_ACTION)}
                 onClick={() => onCopyPreviousDay(selectedDay, week)}
               >
                 <Copy className="size-3.5" aria-hidden="true" />
                 Copy tasks from previous day
               </Button>
-              {lastSavedLabel ? <p className="text-xs text-muted">Last saved at {lastSavedLabel}</p> : null}
+              {lastSavedLabel ? <p className="text-ds-sm text-muted">Last saved at {lastSavedLabel}</p> : null}
             </div>
           </>
         ) : null}
@@ -634,24 +634,24 @@ export function TimesheetView({
         {period === "week" ? (
           <>
             <div className={cn("overflow-x-auto", SCROLL_AREA)} role="region" aria-label="Weekly timesheet" tabIndex={0}>
-              <table className="w-full min-w-[820px] border-separate border-spacing-0 text-sm lg:h-full">
+              <table className="w-full min-w-[820px] border-separate border-spacing-0 text-ds-base lg:h-full">
                 <thead className="lg:sticky lg:top-0 lg:z-20">
                   <tr className="bg-background [&>th]:border-b [&>th]:border-line lg:h-px">
-                    <th scope="col" className="sticky left-0 z-10 bg-background px-3 py-3 text-left text-xs font-medium text-muted">
+                    <th scope="col" className="sticky left-0 z-10 bg-background px-ds-sm py-ds-sm text-left text-ds-sm font-medium text-muted">
                       Task / project
                     </th>
                     {days.map((day) => {
                       const isSelected = day === selectedDay;
                       const isToday = day === today;
                       return (
-                        <th key={day} scope="col" className={cn("bg-background px-1.5 py-2 text-center text-xs", isToday && "bg-accent-soft")}>
+                        <th key={day} scope="col" className={cn("bg-background px-ds-xs py-ds-xs text-center text-ds-sm", isToday && "bg-accent-soft")}>
                           <button
                             type="button"
                             aria-pressed={isSelected}
                             aria-current={isToday ? "date" : undefined}
                             onClick={() => onSelectDay(day)}
                             className={cn(
-                              "cursor-pointer whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium text-muted outline-none transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent",
+                              "cursor-pointer whitespace-nowrap rounded-ds-base px-ds-xs py-ds-xs text-ds-sm font-medium text-muted outline-none transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent",
                               (isToday || isSelected) && "text-accent-hover",
                               isSelected && "bg-accent-soft hover:bg-accent-soft",
                             )}
@@ -661,7 +661,7 @@ export function TimesheetView({
                         </th>
                       );
                     })}
-                    <th scope="col" className="border-l bg-background px-4 py-3 text-right text-xs font-semibold whitespace-nowrap text-foreground">
+                    <th scope="col" className="border-l bg-background px-ds-base py-ds-sm text-right text-ds-sm font-semibold whitespace-nowrap text-foreground">
                       Week total
                     </th>
                   </tr>
@@ -675,7 +675,7 @@ export function TimesheetView({
                     const total = taskEntries.reduce((sum, entry) => sum + entry.seconds, 0);
                     return (
                       <tr key={`${project}:${task}`} className="[&>*]:border-b [&>*]:border-line lg:h-px">
-                        <th scope="row" className="sticky left-0 z-10 w-36 min-w-36 border-r border-line bg-surface px-3 py-3 text-left sm:w-52 sm:min-w-52">
+                        <th scope="row" className="sticky left-0 z-10 w-36 min-w-36 border-r border-line bg-surface px-ds-sm py-ds-sm text-left sm:w-52 sm:min-w-52">
                           <TaskLabel task={taskInfo} project={projectMap.get(project)} taskId={task} projectId={project} />
                         </th>
                         {days.map((day) => {
@@ -691,7 +691,7 @@ export function TimesheetView({
                             <td
                               key={day}
                               className={cn(
-                                "px-1.5 py-2 text-center",
+                                "px-ds-xs py-ds-xs text-center",
                                 isToday ? "bg-accent-soft/40" : isSelected && "bg-background",
                               )}
                             >
@@ -708,7 +708,7 @@ export function TimesheetView({
                                     : onAddTime(project, task, day)
                                 }
                                 className={cn(
-                                  "h-8 min-w-12 cursor-pointer rounded-md px-2 text-xs font-medium tabular-nums outline-none transition-colors enabled:hover:bg-surface-muted enabled:focus-visible:ring-2 enabled:focus-visible:ring-accent disabled:cursor-default disabled:text-muted",
+                                  "h-ds-xl min-w-ds-xxl cursor-pointer rounded-ds-base px-ds-xs text-ds-sm font-medium tabular-nums outline-none transition-colors enabled:hover:bg-surface-muted enabled:focus-visible:ring-2 enabled:focus-visible:ring-accent disabled:cursor-default disabled:text-muted",
                                   seconds ? "text-foreground" : "text-muted",
                                 )}
                               >
@@ -717,7 +717,7 @@ export function TimesheetView({
                             </td>
                           );
                         })}
-                        <td className="border-l border-line px-4 text-right text-sm font-semibold tabular-nums text-foreground">
+                        <td className="border-l border-line px-ds-base text-right text-ds-base font-semibold tabular-nums text-foreground">
                           {duration(total)}
                         </td>
                       </tr>
@@ -725,7 +725,7 @@ export function TimesheetView({
                   })}
                   {taskRows.size === 0 ? (
                     <tr className="lg:h-px">
-                      <td colSpan={9} className="py-8 text-center text-sm text-muted">
+                      <td colSpan={9} className="py-ds-xl text-center text-ds-base text-muted">
                         No time entries for this week.
                       </td>
                     </tr>
@@ -738,83 +738,83 @@ export function TimesheetView({
                 </tbody>
                 <tfoot className="lg:sticky lg:bottom-0 lg:z-20">
                   <tr className="bg-background font-semibold [&>*]:border-t [&>*]:border-line lg:h-px">
-                    <th scope="row" className="sticky left-0 z-10 bg-background px-3 py-3 text-left text-xs font-medium text-muted">Daily total</th>
+                    <th scope="row" className="sticky left-0 z-10 bg-background px-ds-sm py-ds-sm text-left text-ds-sm font-medium text-muted">Daily total</th>
                     {days.map((day) => (
-                      <td key={day} className={cn("bg-background px-2 py-3 text-center", day === today && "bg-accent-soft")}>
+                      <td key={day} className={cn("bg-background px-ds-xs py-ds-sm text-center", day === today && "bg-accent-soft")}>
                         <DailyTotal seconds={dailyTotals.get(day) ?? 0} />
                       </td>
                     ))}
-                    <td className="border-l border-line bg-accent-soft px-4 py-3 text-right font-semibold tabular-nums text-accent-hover">
+                    <td className="border-l border-line bg-accent-soft px-ds-base py-ds-sm text-right font-semibold tabular-nums text-accent-hover">
                       {duration(weekTotal)}
                     </td>
                   </tr>
                 </tfoot>
               </table>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-background px-3 py-2 sm:px-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-t border-line bg-background px-ds-sm py-ds-xs sm:px-ds-base">
               <Button
                 size="sm"
                 variant="secondary"
-                className={cn("h-10 sm:h-8", SECONDARY_ACTION)}
+                className={cn("h-ds-control-lg sm:h-ds-xl", SECONDARY_ACTION)}
                 onClick={() => onCopyPreviousWeek(week)}
               >
                 <Copy className="size-3.5" aria-hidden="true" />
                 Copy tasks from last week
               </Button>
-              {lastSavedLabel ? <p className="text-xs text-muted">Last saved at {lastSavedLabel}</p> : null}
+              {lastSavedLabel ? <p className="text-ds-sm text-muted">Last saved at {lastSavedLabel}</p> : null}
             </div>
           </>
         ) : null}
 
         {period === "month" ? (
           <>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2 sm:px-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-b border-line px-ds-sm py-ds-xs sm:px-ds-base">
               <Select
                 aria-label="Calendar range"
                 value={calendarView}
                 onChange={(event) =>
                   setCalendarView(event.target.value as "day" | "five-day" | "week")
                 }
-                className="h-10 w-32 border-line bg-surface text-foreground sm:h-9 sm:w-36"
+                className="h-ds-control-lg w-32 border-line bg-surface text-foreground sm:h-9 sm:w-36"
               >
                 <option value="day">Day view</option>
                 <option value="five-day">5-day view</option>
                 <option value="week">Week view</option>
               </Select>
-              <Button size="sm" variant="secondary" className={cn("h-10 sm:h-8", SECONDARY_ACTION)} onClick={onConnectCalendar}>
+              <Button size="sm" variant="secondary" className={cn("h-ds-control-lg sm:h-ds-xl", SECONDARY_ACTION)} onClick={onConnectCalendar}>
                 <CalendarPlus className="size-3.5" aria-hidden="true" />
                 Connect to Calendar
               </Button>
             </div>
             <div ref={calendarViewport} className={cn("overflow-x-auto", SCROLL_AREA)} role="region" aria-label="Calendar timesheet" tabIndex={0}>
               <div
-                className="grid border-b border-line bg-background text-xs lg:sticky lg:top-0 lg:z-30"
+                className="grid border-b border-line bg-background text-ds-sm lg:sticky lg:top-0 lg:z-30"
                 style={calendarGridStyle}
               >
                 <div />
                 {calendarDays.map((day) => (
                   <div
                     key={day}
-                    className={cn("border-l border-line px-2 py-2 text-muted", day === selectedDay && "bg-accent-soft/60 text-accent-hover")}
+                    className={cn("border-l border-line px-ds-xs py-ds-xs text-muted", day === selectedDay && "bg-accent-soft/60 text-accent-hover")}
                   >
                     <button
                       type="button"
                       aria-pressed={day === selectedDay}
                       onClick={() => onSelectDay(day)}
-                      className="-mx-1 block cursor-pointer rounded-md px-1 text-left font-semibold transition-colors hover:bg-surface-muted"
+                      className="-mx-ds-xxs block cursor-pointer rounded-ds-base px-ds-xxs text-left font-semibold transition-colors hover:bg-surface-muted"
                     >
                       {weekdayShort(day)} {formatShortDateDM(day)}
                     </button>
-                    <div className="mt-0.5 text-[11px]">
+                    <div className="mt-ds-xxs text-ds-xs">
                       <DailyTotal seconds={dailyTotals.get(day) ?? 0} />
                     </div>
                   </div>
                 ))}
               </div>
               <div className="grid" style={calendarGridStyle}>
-                <div className="text-right text-[10px] text-muted">
+                <div className="text-right text-ds-xxs text-muted">
                   {Array.from({ length: 24 }, (_, hour) => (
-                    <div key={hour} className="h-12 border-b border-line pr-2 pt-0.5">
+                    <div key={hour} className="h-ds-xxl border-b border-line pr-ds-xs pt-ds-xxs">
                       {String(hour).padStart(2, "0")}:00
                     </div>
                   ))}
@@ -855,7 +855,7 @@ export function TimesheetView({
                       {Array.from({ length: 24 }, (_, hour) => (
                         <div
                           key={`${day}-${hour}`}
-                          className="group/hour absolute left-0 right-0 z-[1] h-12"
+                          className="group/hour absolute left-0 right-0 z-[1] h-ds-xxl"
                           style={{ top: hour * CALENDAR_HOUR_HEIGHT }}
                         >
                           <button
@@ -869,7 +869,7 @@ export function TimesheetView({
                                 `${String(Math.min(23, hour + 1)).padStart(2, "0")}:${hour === 23 ? "59" : "00"}`
                               )
                             }
-                            className="absolute right-1 top-1 rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] font-medium text-accent-hover opacity-0 transition-opacity outline-none group-hover/hour:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent"
+                            className="absolute right-1 top-1 rounded-ds-sm border border-line bg-surface px-ds-xs py-ds-xxs text-ds-xxs font-medium text-accent-hover opacity-0 transition-opacity outline-none group-hover/hour:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent"
                           >
                             + Add time
                           </button>
@@ -877,7 +877,7 @@ export function TimesheetView({
                       ))}
                       {calendarSelection?.day === day && calendarSelection.end > calendarSelection.start ? (
                         <div
-                          className="pointer-events-none absolute left-1 right-1 z-20 rounded-md border border-accent bg-accent-soft/90 px-2 py-1 text-xs font-semibold text-accent-hover"
+                          className="pointer-events-none absolute left-1 right-1 z-20 rounded-ds-base border border-accent bg-accent-soft/90 px-ds-xs py-ds-xxs text-ds-sm font-semibold text-accent-hover"
                           style={{
                             top: (calendarSelection.start / 60) * CALENDAR_HOUR_HEIGHT,
                             height: Math.max(24, ((calendarSelection.end - calendarSelection.start) / 60) * CALENDAR_HOUR_HEIGHT),
@@ -901,8 +901,8 @@ export function TimesheetView({
                               event.dataTransfer.effectAllowed = "move";
                               event.dataTransfer.setData("text/plain", entry.id);
                             }}
-                            className={`absolute z-10 overflow-hidden rounded-md border border-line border-l-2 border-l-accent bg-accent-soft text-left leading-tight text-foreground transition-colors hover:border-accent hover:bg-ds-primary-bg-hover ${
-                              laneCount > 1 ? "px-1 py-0.5 text-[9px]" : "px-2 py-0.5 text-[11px]"
+                            className={`absolute z-10 overflow-hidden rounded-ds-base border border-line border-l-2 border-l-accent bg-accent-soft text-left leading-tight text-foreground transition-colors hover:border-accent hover:bg-ds-primary-bg-hover ${
+                              laneCount > 1 ? "px-ds-xxs py-ds-xxs text-ds-xxs" : "px-ds-xs py-ds-xxs text-ds-xs"
                             }`}
                             style={{
                               top,
@@ -919,7 +919,7 @@ export function TimesheetView({
                               onClick={() => onEditEntry(entry)}
                               className="absolute inset-0 cursor-pointer disabled:cursor-default focus-visible:-outline-offset-2 focus-visible:outline-accent"
                             />
-                            <span className="pointer-events-none relative flex items-center justify-between gap-1 font-semibold">
+                            <span className="pointer-events-none relative flex items-center justify-between gap-ds-xxs font-semibold">
                               <TaskLink
                                 task={task}
                                 project={project}
@@ -939,11 +939,11 @@ export function TimesheetView({
                 })}
               </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-background px-3 py-3 text-sm sm:px-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-t border-line bg-background px-ds-sm py-ds-sm text-ds-base sm:px-ds-base">
               <span className="font-medium text-muted">
-                {calendarView === "day" ? "Day total" : calendarView === "five-day" ? "5-day total" : "Week total"} <strong className="ml-1 font-semibold tabular-nums text-accent-hover">{duration(calendarTotal)}</strong>
+                {calendarView === "day" ? "Day total" : calendarView === "five-day" ? "5-day total" : "Week total"} <strong className="ml-ds-xxs font-semibold tabular-nums text-accent-hover">{duration(calendarTotal)}</strong>
               </span>
-              <span className="flex flex-wrap items-center gap-4 text-xs text-muted">
+              <span className="flex flex-wrap items-center gap-ds-base text-ds-sm text-muted">
                 <span className="hidden sm:inline">Drag to log a time range or move an entry.</span>
                 {lastSavedLabel ? <span>Last saved at {lastSavedLabel}</span> : null}
               </span>

@@ -21,14 +21,14 @@ export function CareerDetailClient({
   if (!job || job.status !== "published") {
     return (
       <Card>
-        <CardContent className="p-8 text-center">
-          <h1 className="text-xl font-bold text-ds-text">Role unavailable</h1>
-          <p className="mt-2 text-sm text-ds-text-secondary">
+        <CardContent className="p-ds-xl text-center">
+          <h1 className="text-ds-xl font-bold text-ds-text">Role unavailable</h1>
+          <p className="mt-ds-xs text-ds-base text-ds-text-secondary">
             This job description is not currently published.
           </p>
           <Link
             href="/careers"
-            className="mt-4 inline-block text-sm font-semibold text-ds-primary hover:underline"
+            className="mt-ds-base inline-block text-ds-base font-semibold text-ds-primary hover:underline"
           >
             ← Back to all open roles
           </Link>
@@ -41,30 +41,30 @@ export function CareerDetailClient({
 
   return (
     <Card>
-      <CardContent className="p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-ds-border-secondary pb-6">
+      <CardContent className="p-ds-xl">
+        <div className="flex flex-wrap items-start justify-between gap-ds-base border-b border-ds-border-secondary pb-ds-lg">
           <div>
-            <div className="mb-2 flex items-center gap-2">
+            <div className="mb-ds-xs flex items-center gap-ds-xs">
               <Badge>{job.department}</Badge>
-              <span className="text-sm text-ds-text-secondary">{job.location} · Full-time</span>
+              <span className="text-ds-base text-ds-text-secondary">{job.location} · Full-time</span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-ds-text">{job.title}</h1>
-            <p className="mt-2 text-sm font-semibold text-ds-primary-text-active">
+            <h1 className="text-ds-h2 font-bold tracking-tight text-ds-text">{job.title}</h1>
+            <p className="mt-ds-xs text-ds-base font-semibold text-ds-primary-text-active">
               Compensation: {details.salary}
             </p>
           </div>
           <ApplyDialog job={job} />
         </div>
 
-        <div className="mt-6 grid gap-6 text-sm leading-relaxed text-ds-text">
+        <div className="mt-ds-lg grid gap-ds-lg text-ds-base leading-relaxed text-ds-text">
           <section>
-            <h2 className="mb-2 text-base font-bold">About the role</h2>
+            <h2 className="mb-ds-xs text-ds-lg font-bold">About the role</h2>
             <p className="text-ds-text-secondary">{job.description}</p>
           </section>
 
           <section>
-            <h2 className="mb-2 text-base font-bold">What you’ll do</h2>
-            <ul className="list-disc space-y-1.5 pl-5 text-ds-text-secondary">
+            <h2 className="mb-ds-xs text-ds-lg font-bold">What you’ll do</h2>
+            <ul className="list-disc space-y-ds-xs pl-ds-md text-ds-text-secondary">
               {details.duties.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -72,8 +72,8 @@ export function CareerDetailClient({
           </section>
 
           <section>
-            <h2 className="mb-2 text-base font-bold">What you bring</h2>
-            <ul className="list-disc space-y-1.5 pl-5 text-ds-text-secondary">
+            <h2 className="mb-ds-xs text-ds-lg font-bold">What you bring</h2>
+            <ul className="list-disc space-y-ds-xs pl-ds-md text-ds-text-secondary">
               {details.requirements.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -81,8 +81,8 @@ export function CareerDetailClient({
           </section>
 
           <section>
-            <h2 className="mb-2 text-base font-bold">Nice to have</h2>
-            <ul className="list-disc space-y-1.5 pl-5 text-ds-text-secondary">
+            <h2 className="mb-ds-xs text-ds-lg font-bold">Nice to have</h2>
+            <ul className="list-disc space-y-ds-xs pl-ds-md text-ds-text-secondary">
               {details.nice.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -90,8 +90,8 @@ export function CareerDetailClient({
           </section>
 
           <section>
-            <h2 className="mb-2 text-base font-bold">Hiring process</h2>
-            <ol className="list-decimal space-y-1.5 pl-5 text-ds-text-secondary">
+            <h2 className="mb-ds-xs text-ds-lg font-bold">Hiring process</h2>
+            <ol className="list-decimal space-y-ds-xs pl-ds-md text-ds-text-secondary">
               {job.stages.map((stage) => (
                 <li key={stage.id}>
                   <span className="font-semibold text-ds-text">{stage.name}</span> —{" "}
