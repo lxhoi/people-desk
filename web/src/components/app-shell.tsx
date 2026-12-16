@@ -5,17 +5,16 @@ import {
   BarChart3,
   Briefcase,
   CalendarDays,
+  ChevronDown,
   Clock,
-  FolderKanban,
   LayoutDashboard,
   Menu,
-  Receipt,
   RotateCcw,
   Search,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { HrNotifications } from "@/components/hiring/hr-notifications";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
@@ -33,71 +32,189 @@ import { canAccess, type AppArea } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 
-const NAV_GROUPS = [
+type NavLeaf = { href: string; label: string; area: AppArea; hide?: (role: Role) => boolean };
+type NavModule = {
+  key: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  href?: string;
+  area?: AppArea;
+  items?: NavLeaf[];
+};
+
+/** Left navigation, following the peopleDesk IA (CS-05): one entry per module, pages nested under it. */
+const NAV_MODULES: NavModule[] = [
+  { key: "overview", label: "Overview", icon: LayoutDashboard, href: "/", area: "overview" },
   {
-    label: "Workspace",
+    key: "time",
+    label: "Projects & time",
+    icon: Clock,
     items: [
-      { href: "/", label: "Overview", icon: LayoutDashboard, area: "overview" as AppArea },
-      { href: "/time", label: "Time tracking", icon: Clock, area: "time" as AppArea },
-      { href: "/projects", label: "Projects", icon: FolderKanban, area: "projects" as AppArea },
-      { href: "/leave", label: "Leave", icon: CalendarDays, area: "leave" as AppArea },
+      { href: "/projects", label: "Projects", area: "projects" },
+      { href: "/time", label: "Time tracking", area: "time" },
     ],
   },
   {
-    label: "Insights",
+    key: "reports",
+    label: "Reports & invoices",
+    icon: BarChart3,
     items: [
-      { href: "/reports", label: "Reports", icon: BarChart3, area: "reports" as AppArea },
-      { href: "/invoices", label: "Invoices", icon: Receipt, area: "invoices" as AppArea },
+      { href: "/reports?scope=personal", label: "Personal report", area: "reports" },
+      { href: "/reports?scope=team", label: "Team report", area: "reports", hide: (role) => role === "employee" },
+      { href: "/invoices", label: "Invoices", area: "invoices" },
     ],
   },
   {
-    label: "Recruiting",
+    key: "leave",
+    label: "Calendar & leave",
+    icon: CalendarDays,
+    items: [{ href: "/leave", label: "Leave requests", area: "leave" }],
+  },
+  {
+    key: "hiring",
+    label: "Hiring & candidates",
+    icon: Briefcase,
     items: [
-      { href: "/hiring", label: "Hiring", icon: Briefcase, area: "hiring" as AppArea },
+      { href: "/hiring", label: "Job postings", area: "hiring" },
+      { href: "/hiring?tab=workflows", label: "Hiring workflows", area: "hiringSetup" },
+      { href: "/hiring?tab=templates", label: "Email templates", area: "hiringSetup" },
+      { href: "/hiring?tab=assessments", label: "Assessments", area: "hiringSetup" },
     ],
   },
 ];
 
-function WorkspaceNavigation({
+/** Matches a nav href (path plus optional query) against the current location. */
+function isHrefActive(href: string, pathname: string, search: URLSearchParams) {
+  const [path, query] = href.split("?");
+  const onPath = pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
+  if (!onPath) return false;
+  if (path === "/hiring" && pathname.startsWith("/hiring/")) return !query;
+  const wanted = new URLSearchParams(query ?? "");
+  if (path === "/hiring" && !query) return !search.get("tab") || search.get("tab") === "jobs";
+  if (path === "/reports" && wanted.get("scope") === "personal") return search.get("scope") === "personal";
+  if (path === "/reports" && wanted.get("scope") === "team") return search.get("scope") !== "personal";
+  for (const [key, value] of wanted) if (search.get(key) !== value) return false;
+  return true;
+}
+
+const itemClass = (active: boolean) =>
+  cn(
+    "flex min-h-11 w-full items-center gap-ds-sm rounded-ds-lg px-ds-sm py-ds-xs text-left text-ds-base font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent lg:min-h-ds-control-lg",
+    active ? "bg-accent-soft text-ds-primary-text-active" : "text-muted hover:bg-surface-muted hover:text-foreground",
+  );
+
+function WorkspaceNavigationLinks({
   activeHref,
   onNavigate,
   role,
+  search,
 }: {
   activeHref: string;
   onNavigate?: () => void;
   role: Role;
+  search: URLSearchParams;
 }) {
-  return (
-    <nav className="grid gap-ds-md" aria-label="Main navigation">
-      {NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => canAccess(role, item.area)) }))
-        .filter((group) => group.items.length > 0)
-        .map((group) => (
-        <div key={group.label}>
-          <p className="mb-ds-xxs px-ds-sm text-ds-sm font-medium text-muted">{group.label}</p>
-          <div className="grid gap-ds-xxs">
-            {group.items.map(({ href, label, icon: Icon }) => {
-              const active = activeHref === href || (href !== "/" && activeHref.startsWith(`${href}/`));
+  const modules = NAV_MODULES.map((module) => ({
+    ...module,
+    items: module.items?.filter((item) => canAccess(role, item.area) && !item.hide?.(role)),
+  })).filter((module) => (module.items ? module.items.length > 0 : module.area ? canAccess(role, module.area) : false));
 
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  onNavigate={onNavigate}
-                  className={cn(
-                    "flex min-h-11 items-center gap-ds-sm rounded-ds-lg px-ds-sm py-ds-xs text-ds-base font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent lg:min-h-ds-control-lg",
-                    active ? "bg-accent-soft text-ds-primary-text-active" : "text-muted hover:bg-surface-muted hover:text-foreground",
-                  )}
-                >
-                  <Icon className="size-ds-base shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  {label}
-                </Link>
-              );
-            })}
+  const activeModule = modules.find((module) =>
+    module.items ? module.items.some((item) => isHrefActive(item.href, activeHref, search)) : false,
+  )?.key;
+  // Every module starts open, as in the IA navbar; people can collapse the ones they do not use.
+  const [openModules, setOpenModules] = useState<Set<string>>(() => new Set(NAV_MODULES.map((module) => module.key)));
+  const [lastActiveModule, setLastActiveModule] = useState(activeModule);
+  if (activeModule !== lastActiveModule) {
+    setLastActiveModule(activeModule);
+    if (activeModule && !openModules.has(activeModule)) setOpenModules(new Set([...openModules, activeModule]));
+  }
+
+  const toggle = (key: string) =>
+    setOpenModules((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  return (
+    <nav className="grid gap-ds-xxs" aria-label="Main navigation">
+      {modules.map(({ key, label, icon: Icon, href, items }) => {
+        if (!items) {
+          const active = href === activeHref;
+          return (
+            <Link
+              key={key}
+              href={href!}
+              aria-current={active ? "page" : undefined}
+              onNavigate={onNavigate}
+              className={itemClass(active)}
+            >
+              <Icon className="size-ds-base shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              {label}
+            </Link>
+          );
+        }
+
+        const open = openModules.has(key);
+        const containsActive = activeModule === key;
+        const listId = `nav-module-${key}`;
+        return (
+          <div key={key} className="grid gap-ds-xxs">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={listId}
+              onClick={() => toggle(key)}
+              className={cn(
+                itemClass(false),
+                containsActive && "text-ds-primary-text-active hover:text-ds-primary-text-active",
+              )}
+            >
+              <Icon className="size-ds-base shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="flex-1">{label}</span>
+              <ChevronDown
+                className={cn("size-ds-sm shrink-0 transition-transform", open && "rotate-180")}
+                aria-hidden="true"
+              />
+            </button>
+            {open ? (
+              <ul id={listId} className="grid gap-ds-xxs pl-ds-lg">
+                {items.map((item) => {
+                  const active = isHrefActive(item.href, activeHref, search);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        onNavigate={onNavigate}
+                        className={itemClass(active)}
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </nav>
+  );
+}
+
+function WorkspaceNavigationWithSearch(props: { activeHref: string; onNavigate?: () => void; role: Role }) {
+  const searchParams = useSearchParams();
+  return <WorkspaceNavigationLinks {...props} search={new URLSearchParams(searchParams.toString())} />;
+}
+
+function WorkspaceNavigation(props: { activeHref: string; onNavigate?: () => void; role: Role }) {
+  return (
+    <Suspense fallback={<WorkspaceNavigationLinks {...props} search={new URLSearchParams()} />}>
+      <WorkspaceNavigationWithSearch {...props} />
+    </Suspense>
   );
 }
 
