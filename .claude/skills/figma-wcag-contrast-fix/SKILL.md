@@ -7,6 +7,8 @@ description: Audit Figma screens for WCAG 2.2 AA (text and icon contrast, target
 
 For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow it after every change: keep Figma and the Next.js app in sync, commit and push to `main`, report in Vietnamese, and update these skills.
 
+Standing rules: fix only with existing DS tokens and never create a new colour; icons use icon tokens (`colorIcon`, status colours), not text tokens; save a Figma version before editing; after any change, commit and push everything to `main`.
+
 ## Audit (read-only first)
 Run one `use_figma` script over the section.
 
@@ -17,7 +19,8 @@ Run one `use_figma` script over the section.
    - Thresholds: 4.5:1 for normal text, 3:1 for large text (24px or more, or 18.66px or more and bold).
 2. **Icons (non-text, 1.4.11).** For DS Icon instances, take the first vector fill. The threshold is 3:1.
 3. **Target size (2.5.8).** Every button must be at least 24×24.
-4. Group failures as `fgVariable on bgVariable ratio`, with sample texts, so fixes can be made per token pair.
+4. **Not colour alone (1.4.1).** Status, errors and selection also need an icon, text or shape, not only a colour change.
+5. Group failures as `fgVariable on bgVariable ratio`, with sample texts, so fixes can be made per token pair.
 
 ## Fix using only DS tokens
 - Import candidate variables by key with `search_design_system`. Resolve their values by following aliases, and compute each candidate's ratio on the real background before binding it.

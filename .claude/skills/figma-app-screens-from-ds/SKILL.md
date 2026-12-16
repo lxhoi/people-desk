@@ -9,6 +9,19 @@ Use this skill when the user wants Figma screens that match a running app (for e
 
 For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow it after every change: keep Figma and the Next.js app in sync, commit and push to `main`, report in Vietnamese, and update these skills.
 
+## Standing requirements (Hoi)
+- Every colour, spacing, radius, size, shadow and layout width uses an existing DS token or variable. Replace hardcoded values with the nearest existing token. Never create a new colour.
+- Use DS components (Modal, Form Item, Button, Tag, Alert, Checkbox...), never hand-built frames.
+- Icons use icon colour tokens (`colorIcon`, `colorIconHover`, status colours), not text tokens.
+- Each screen has one primary action and a clear information anchor.
+- Spacing rhythm on the 4/8 scale, smaller within groups than between them.
+- Every state has a screen: empty with CTA, loading skeleton matching the layout, error, long data, hover/focus/disabled, field error, undo after delete.
+- WCAG AA contrast and targets of 24px or more.
+- Save a Figma version (`save_file_version`) before editing a file.
+- After any change, commit and push everything to `main` without asking again.
+
+Build every screen so it meets the 7 good-UI and 7 good-flow criteria in `WORKFLOW.md` (also listed in the figma-design-checklist-review skill).
+
 ## Inputs to confirm
 - The target Figma file and page or section (fileKey and node-id from the URL).
 - The DS library file. Variables, styles and components are imported by key.
@@ -16,7 +29,7 @@ For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow
 - Never modify the app's code or config without asking.
 
 ## Steps
-1. **Session.** Call `create_session` on the target file. Load the figma-use skill before the first `use_figma` call. Reuse the sessionId on every call.
+1. **Session.** Call `create_session` on the target file, then `save_file_version` before any edit. Load the figma-use skill before the first `use_figma` call. Reuse the sessionId on every call.
 2. **Capture the app.** Run the app locally. Use Playwright to screenshot each state and to extract the DOM: box, layout direction, gap, padding, colours, font and text. Read the source for layout limits such as `max-w-*`, table min widths and grid columns.
 3. **Map to DS.**
    - Use `search_design_system` and import by key: colour variables (colorPrimary, colorText*, colorBg*, colorBorder*), spacing variables (padding*, margin*), radius variables and text styles.
