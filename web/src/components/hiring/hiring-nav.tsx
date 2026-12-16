@@ -9,7 +9,7 @@ export const WORKFLOW_SETTINGS_HREF = "/hiring?tab=workflows";
 
 const TABS: { key: HiringTab; label: string; href: string }[] = [
   { key: "jobs", label: "Job List", href: "/hiring" },
-  { key: "workflows", label: "Workflow Settings", href: WORKFLOW_SETTINGS_HREF },
+  { key: "workflows", label: "Workflow", href: WORKFLOW_SETTINGS_HREF },
   { key: "assessments", label: "Assessments", href: "/hiring?tab=assessments" },
   { key: "templates", label: "Email Templates", href: "/hiring?tab=templates" },
 ];

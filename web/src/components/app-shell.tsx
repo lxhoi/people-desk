@@ -12,12 +12,10 @@ import {
   Receipt,
   RotateCcw,
   Search,
-  Workflow,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { WORKFLOW_SETTINGS_HREF } from "@/components/hiring/hiring-nav";
 import { HrNotifications } from "@/components/hiring/hr-notifications";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
@@ -56,7 +54,6 @@ const NAV_GROUPS = [
     label: "Recruiting",
     items: [
       { href: "/hiring", label: "Hiring", icon: Briefcase, area: "hiring" as AppArea },
-      { href: WORKFLOW_SETTINGS_HREF, label: "Workflow", icon: Workflow, area: "hiringSetup" as AppArea },
     ],
   },
 ];

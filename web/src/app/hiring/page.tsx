@@ -19,7 +19,7 @@ import {
 } from "@/components/hiring/candidate-modals";
 import { WorkflowBuilderDialog } from "@/components/hiring/workflow-builder-dialog";
 import { WorkflowStageOverview } from "@/components/hiring/workflow-stage-overview";
-import { HiringNav, WORKFLOW_SETTINGS_HREF, type HiringTab } from "@/components/hiring/hiring-nav";
+import { HiringNav, type HiringTab } from "@/components/hiring/hiring-nav";
 import { useToast } from "@/components/providers";
 import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import { Badge } from "@/components/ui/badge";
@@ -94,7 +94,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
 
   if (state.role === "manager" && activeTab === "jobs") return <InterviewerHiring />;
   if (!isHiringAdmin(state.role)) {
-    return <AccessDenied message={state.role === "manager" ? "Workflow Settings, Assessments and Email Templates are managed by Admin / HR." : "Hiring is available to Managers and Admin / HR."} />;
+    return <AccessDenied message={state.role === "manager" ? "Workflows, Assessments and Email Templates are managed by Admin / HR." : "Hiring is available to Managers and Admin / HR."} />;
   }
 
   const handleToggleJobStatus = async (job: Job) => {
@@ -168,7 +168,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   };
 
   const headingByTab: Record<HiringTab, { title: string; subtitle?: string }> = {
-    jobs: { title: "Hiring" },
+    jobs: { title: "Joblist" },
     workflows: {
       title: "Workflows",
     },
@@ -709,7 +709,7 @@ function HiringWorkspace() {
   const activeTab = tab === "workflows" || tab === "assessments" || tab === "templates" ? tab : "jobs";
 
   return (
-    <AppShell activeNavHref={activeTab === "workflows" ? WORKFLOW_SETTINGS_HREF : undefined}>
+    <AppShell>
       <HiringContent activeTab={activeTab} />
     </AppShell>
   );
