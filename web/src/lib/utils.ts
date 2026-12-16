@@ -6,12 +6,12 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      spacing: ["ds-xxs", "ds-xs", "ds-sm", "ds-base", "ds-md", "ds-lg", "ds-xl", "ds-xxl", "ds-control-xs", "ds-control-sm", "ds-control", "ds-control-lg"],
+      spacing: ["ds-xxs", "ds-xs", "ds-sm", "ds-base", "ds-md", "ds-lg", "ds-xl", "ds-xxl", "ds-control-xs", "ds-control-sm", "ds-control", "ds-control-lg", "ds-screen-xs", "ds-screen-sm", "ds-screen-md", "ds-screen-lg", "ds-screen-xl", "ds-sidebar-sm", "ds-sidebar", "ds-sidebar-lg", "ds-layout-header", "ds-modal-dialog", "ds-modal", "ds-modal-md", "ds-modal-lg", "ds-modal-icon", "ds-notification", "ds-dropdown", "ds-menu-collapsed", "ds-input-number", "ds-steps-desc", "ds-cascader", "ds-list-content"],
       radius: ["ds-xs", "ds-sm", "ds-base", "ds-lg", "ds-xl", "ds-xxl", "ds-full"],
       text: ["ds-xxs", "ds-xs", "ds-sm", "ds-base", "ds-lg", "ds-xl", "ds-h3", "ds-h2", "ds-h1"],
       shadow: ["ds-tertiary", "ds-secondary", "ds-card"],
       "font-weight": ["ds-strong"],
-      color: ["ds-bg-container", "ds-bg-layout", "ds-bg-mask", "ds-bg-spotlight", "ds-bg-text-hover", "ds-border", "ds-border-secondary", "ds-error", "ds-error-bg", "ds-error-border", "ds-error-hover", "ds-error-text", "ds-error-text-active", "ds-fill-alter", "ds-fill-quaternary", "ds-fill-secondary", "ds-fill-tertiary", "ds-info", "ds-info-bg", "ds-info-border", "ds-primary", "ds-primary-bg", "ds-primary-bg-hover", "ds-primary-border", "ds-primary-hover", "ds-primary-text", "ds-primary-text-active", "ds-success", "ds-success-bg", "ds-success-border", "ds-success-text-active", "ds-text", "ds-text-light-solid", "ds-text-placeholder", "ds-text-secondary", "ds-text-tertiary", "ds-warning", "ds-warning-bg", "ds-warning-text-active", "ds-red-7", "ds-green-8", "ds-gold-9"],
+      color: ["ds-bg-container", "ds-bg-layout", "ds-bg-mask", "ds-bg-spotlight", "ds-bg-text-hover", "ds-border", "ds-border-secondary", "ds-error", "ds-error-bg", "ds-error-border", "ds-error-hover", "ds-error-text", "ds-error-text-active", "ds-fill-alter", "ds-fill-quaternary", "ds-fill-secondary", "ds-fill-tertiary", "ds-info", "ds-info-bg", "ds-info-border", "ds-primary", "ds-primary-bg", "ds-primary-bg-hover", "ds-primary-border", "ds-primary-hover", "ds-primary-text", "ds-primary-text-active", "ds-success", "ds-success-bg", "ds-success-border", "ds-success-text-active", "ds-text", "ds-text-light-solid", "ds-tag-default-bg", "ds-text-placeholder", "ds-text-secondary", "ds-text-tertiary", "ds-warning", "ds-warning-bg", "ds-warning-text-active", "ds-red-7", "ds-green-8", "ds-gold-9"],
     },
   },
 });

@@ -47,7 +47,7 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
             return (
               <li
                 key={first.id}
-                className="relative flex w-36 shrink-0 sm:w-40 [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:top-1/2 [&:not(:last-child)]:after:left-full [&:not(:last-child)]:after:w-7 [&:not(:last-child)]:after:border-t [&:not(:last-child)]:after:border-ds-primary-border"
+                className="relative flex w-ds-steps-desc shrink-0 sm:w-ds-dropdown [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:top-1/2 [&:not(:last-child)]:after:left-full [&:not(:last-child)]:after:w-ds-xl [&:not(:last-child)]:after:border-t [&:not(:last-child)]:after:border-ds-primary-border"
               >
                 <button
                   type="button"
@@ -79,7 +79,7 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
             <h3 className="text-ds-base font-ds-strong text-ds-text">Child stages · {groupLabel(selected)}</h3>
             <ol role="list" className="relative mt-ds-sm grid gap-ds-xs border-l border-ds-primary-border pl-ds-base">
               {selected.stages.map((stage, index) => (
-                <li key={stage.id} className="relative flex items-start gap-ds-sm rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-sm text-ds-base before:pointer-events-none before:absolute before:top-ds-md before:-left-[17px] before:w-ds-base before:border-t before:border-ds-primary-border">
+                <li key={stage.id} className="relative flex items-start gap-ds-sm rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-sm text-ds-base before:pointer-events-none before:absolute before:top-ds-md before:-left-[calc(var(--spacing-ds-base)+var(--ds-line-width))] before:w-ds-base before:border-t before:border-ds-primary-border">
                   <span aria-hidden="true" className="grid size-ds-lg shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-sm font-ds-strong text-ds-primary-text-active">{index + 1}</span>
                   <div className="min-w-0">
                     <p className="font-ds-strong text-ds-text wrap-anywhere">{stage.name}</p>

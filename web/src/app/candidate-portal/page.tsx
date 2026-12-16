@@ -100,7 +100,7 @@ function CandidatePortalContent() {
       (item) => item.accountEmail === account.email
     );
     return (
-      <div className="mx-auto grid max-w-2xl gap-ds-md px-ds-lg py-ds-xxl">
+      <div className="mx-auto grid max-w-ds-screen-md gap-ds-md px-ds-lg py-ds-xxl">
         <header className="flex flex-wrap items-center justify-between gap-ds-sm">
           <div>
             <p className="text-ds-sm font-ds-strong uppercase text-ds-primary-text-active">Candidate Portal</p>
@@ -149,7 +149,7 @@ function CandidatePortalContent() {
 
   if (!candidate) {
     return (
-      <div className="mx-auto max-w-2xl px-ds-lg py-ds-xxl">
+      <div className="mx-auto max-w-ds-screen-md px-ds-lg py-ds-xxl">
         <Card>
           <CardContent className="p-ds-xl text-center">
             <h1 className="text-ds-xl font-ds-strong text-ds-text">Candidate link not found</h1>
@@ -225,7 +225,7 @@ function CandidatePortalContent() {
   return (
     <div className="min-h-screen bg-ds-fill-alter">
       <header className="border-b border-ds-border bg-ds-bg-container">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-ds-lg py-ds-base">
+        <div className="mx-auto flex max-w-ds-screen-lg items-center justify-between px-ds-lg py-ds-base">
           <div>
             <p className="text-ds-sm font-ds-strong uppercase text-ds-primary-text-active">Candidate Portal</p>
             <h1 className="text-ds-lg font-ds-strong text-ds-text">
@@ -243,7 +243,7 @@ function CandidatePortalContent() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-4xl gap-ds-md px-ds-lg py-ds-xl">
+      <main className="mx-auto grid max-w-ds-screen-lg gap-ds-md px-ds-lg py-ds-xl">
         <Card>
           <CardHeader>
             <div>

@@ -14,11 +14,11 @@ export const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { hideClose?: boolean }
 >(({ className, children, hideClose, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ds-bg-mask backdrop-blur-[1px]" />
+    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ds-bg-mask" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 grid max-h-[90vh] w-[min(640px,calc(100vw-28px))] -translate-x-1/2 -translate-y-1/2 gap-ds-base overflow-y-auto rounded-ds-xxl border border-ds-border bg-ds-bg-container p-ds-lg shadow-ds-secondary focus:outline-none",
+        "fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100vh-var(--spacing-ds-xxl))] w-[min(var(--spacing-ds-modal-md),calc(100vw-var(--spacing-ds-xl)))] -translate-x-1/2 -translate-y-1/2 gap-ds-base overflow-y-auto rounded-ds-xxl border border-ds-border bg-ds-bg-container p-ds-lg shadow-ds-secondary focus:outline-none",
         className
       )}
       {...props}
@@ -77,9 +77,9 @@ export function ConfirmDialogContent({
   className?: string;
 }) {
   return (
-    <DialogContent hideClose className={cn("w-[min(416px,calc(100vw-28px))] gap-ds-lg rounded-ds-lg px-ds-xl pb-ds-lg pt-ds-xl", className)}>
+    <DialogContent hideClose className={cn("w-[min(var(--spacing-ds-modal-dialog),calc(100vw-var(--spacing-ds-xl)))] gap-ds-lg rounded-ds-lg px-ds-xl pb-ds-lg pt-ds-xl", className)}>
       <div className="flex gap-ds-base">
-        <AlertCircle aria-hidden="true" className="mt-ds-xxs size-[22px] shrink-0 fill-ds-warning text-ds-text-light-solid" />
+        <AlertCircle aria-hidden="true" className="mt-ds-xxs size-ds-modal-icon shrink-0 fill-ds-warning text-ds-text-light-solid" />
         <div className="grid min-w-0 gap-ds-xs">
           <DialogPrimitive.Title className="text-ds-lg font-ds-strong text-ds-text">{title}</DialogPrimitive.Title>
           {description ? (

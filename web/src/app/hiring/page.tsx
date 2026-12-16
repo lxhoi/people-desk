@@ -254,7 +254,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
           <SavedFilterBar scope="jobs" fields={JOB_FILTER_FIELDS} clauses={jobFilters} onClausesChange={setJobFilters} onUndoClear={setJobFilters} canSeeShared={state.role === "admin"} onViewChange={setActiveSavedFilter} compact />
       <section>
           <div className="flex flex-wrap items-center justify-between gap-ds-sm border-b border-ds-border py-ds-sm">
-            <label className="relative block w-full max-w-sm">
+            <label className="relative block w-full max-w-ds-notification">
               <Search className="pointer-events-none absolute left-ds-sm top-1/2 h-ds-base w-ds-base -translate-y-1/2 text-ds-text-secondary" />
               <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-ds-control-lg rounded-ds-xl border-ds-border pl-ds-xxl" />
             </label>
@@ -283,7 +283,9 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                 const groupId = `jobs-${encodeURIComponent(department)}`;
                 return (
                 <section key={department}>
-                  <button
+                  <div className="flex items-center gap-ds-xs">
+                  <Button
+                    variant="secondary"
                     type="button"
                     aria-expanded={isExpanded}
                     aria-controls={groupId}
@@ -292,12 +294,13 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                       if (!next.delete(department)) next.add(department);
                       return next;
                     })}
-                    className="inline-flex min-h-ds-control items-center gap-ds-xs rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm text-ds-base font-ds-strong text-ds-text hover:bg-ds-bg-text-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
                   >
                     <ChevronDown aria-hidden="true" className={`size-ds-base text-ds-text-secondary transition-transform ${isExpanded ? "" : "-rotate-90"}`} />
                     {department}
-                    <span className="rounded-ds-full bg-ds-bg-text-hover px-ds-xs text-ds-sm font-normal tabular-nums text-ds-text-secondary">{formatCount(jobs.length)}</span>
-                  </button>
+                  </Button>
+                  {/* DS Tag (filled, default) carries the job count, as in Figma. */}
+                  <span className="inline-flex min-h-ds-control-sm items-center rounded-ds-sm bg-ds-tag-default-bg px-ds-xs text-ds-sm tabular-nums text-ds-text">{formatCount(jobs.length)}</span>
+                  </div>
                   <div id={groupId} hidden={!isExpanded} className={isExpanded ? "mt-ds-sm grid gap-ds-sm" : undefined}>
                     {jobs.map((job) => {
                       const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
@@ -339,7 +342,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                             </div>
                           </div>
                           <div className="flex overflow-x-auto border-t border-ds-border px-ds-base py-ds-sm sm:px-ds-md">
-                            <div className="mr-ds-sm grid min-w-[116px] shrink-0 content-center gap-ds-xxs border-r border-ds-border pr-ds-base text-ds-sm text-ds-text-secondary">
+                            <div className="mr-ds-sm grid min-w-ds-steps-desc shrink-0 content-center gap-ds-xxs border-r border-ds-border pr-ds-base text-ds-sm text-ds-text-secondary">
                               <span>Applicants <strong className="float-right tabular-nums text-ds-text">{formatCount(applications.length)}</strong></span>
                             </div>
                             <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${maxStageColumns}, minmax(130px, 1fr))` }}>
@@ -512,7 +515,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
 
       <JobFormDialog job={editingJob} open={jobModalOpen} onOpenChange={setJobModalOpen} />
       <Dialog open={Boolean(forecastJob)} onOpenChange={(open) => !open && setForecastJob(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-ds-modal-dialog">
           <DialogHeader><DialogTitle>Projected hires</DialogTitle><DialogDescription>{forecastJob?.title} · Opening and hiring activity</DialogDescription></DialogHeader>
           {forecastJob ? (
             <form
@@ -535,7 +538,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
               <div className="grid gap-ds-sm rounded-ds-xl bg-ds-fill-alter p-ds-base text-ds-base text-ds-text-secondary">
                 <label className="flex items-center justify-between gap-ds-sm">
                   Planned openings
-                  <Input name="openings" type="number" min={0} step={1} required defaultValue={forecastJob.openings ?? 0} className="w-20" />
+                  <Input name="openings" type="number" min={0} step={1} required defaultValue={forecastJob.openings ?? 0} className="w-ds-input-number" />
                 </label>
                 <p className="flex justify-between"><span>Active candidates</span><strong>{state.hiring.applications.filter((item) => item.job === forecastJob.id && item.outcome === "active").length}</strong></p>
                 <p className="border-t border-ds-border pt-ds-sm text-ds-sm text-ds-text-secondary">Projected hires are not available yet. This view summarizes opening capacity and current workflow activity.</p>

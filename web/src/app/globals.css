@@ -13,6 +13,7 @@
   --danger: var(--color-ds-error);
   --ds-line-width: 1px; /* lineWidth */
   --ds-line-width-bold: 2px; /* lineWidthBold */
+  --ds-line-width-focus: 3px; /* lineWidthFocus */
   --interaction-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -31,6 +32,28 @@
   --spacing-ds-control-sm: 24px; /* controlHeightSM */
   --spacing-ds-control: 32px; /* controlHeight */
   --spacing-ds-control-lg: 40px; /* controlHeightLG */
+  /* Layout widths: DS breakpoints, layout, Modal/Drawer and component size tokens. */
+  --spacing-ds-screen-xs: 320px; /* screenXS */
+  --spacing-ds-screen-sm: 576px; /* screenSM */
+  --spacing-ds-screen-md: 768px; /* screenMD */
+  --spacing-ds-screen-lg: 992px; /* screenLG */
+  --spacing-ds-screen-xl: 1200px; /* screenXL */
+  --spacing-ds-sidebar-sm: 180px; /* layout/sidebarWidthSm */
+  --spacing-ds-sidebar: 256px; /* layout/sidebarWidthMD */
+  --spacing-ds-sidebar-lg: 360px; /* layout/sidebarWidthLG */
+  --spacing-ds-layout-header: 64px; /* Layout/headerHeight */
+  --spacing-ds-modal-dialog: 416px; /* Modal Type=dialog */
+  --spacing-ds-modal: 520px; /* Modal Size=default */
+  --spacing-ds-modal-md: 728px; /* Modal Size=medium */
+  --spacing-ds-modal-lg: 1024px; /* Modal Size=large */
+  --spacing-ds-modal-icon: 22px; /* modalConfirmIconSize */
+  --spacing-ds-notification: 384px; /* Notification/width */
+  --spacing-ds-dropdown: 160px; /* Menu/dropdownWidth */
+  --spacing-ds-menu-collapsed: 80px; /* Menu/collapsedWidth */
+  --spacing-ds-input-number: 90px; /* InputNumber/controlWidth */
+  --spacing-ds-steps-desc: 140px; /* Steps/descriptionMaxWidth */
+  --spacing-ds-cascader: 184px; /* Cascader/controlWidth */
+  --spacing-ds-list-content: 220px; /* List/contentWidth */
   --radius-ds-xs: 2px; /* borderRadiusXS */
   --radius-ds-sm: 4px; /* borderRadiusSM */
   --radius-ds-base: 6px; /* borderRadius */
@@ -100,6 +123,7 @@
   --color-ds-bg-text-hover: rgb(0 0 0 / 0.06); /* colorBgTextHover */
   --color-ds-bg-mask: rgb(0 0 0 / 0.45); /* colorBgMask */
   --color-ds-text-light-solid: #ffffff; /* colorTextLightSolid */
+  --color-ds-tag-default-bg: #fafafa; /* Tag/defaultBg */
   /* DS palette steps used where a map token fails WCAG AA contrast (see figma-wcag-contrast-fix). */
   --color-ds-red-7: #cf1322; /* red/7 */
   --color-ds-green-8: #237804; /* green/8 */

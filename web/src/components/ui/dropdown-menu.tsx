@@ -19,7 +19,7 @@ export const DropdownMenuContent = React.forwardRef<
       sideOffset={sideOffset}
       align="end"
       className={cn(
-        "dropdown-menu-content z-50 min-w-[180px] rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-xs shadow-ds-secondary",
+        "dropdown-menu-content z-50 min-w-ds-sidebar-sm rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-xs shadow-ds-secondary",
         className
       )}
       {...props}

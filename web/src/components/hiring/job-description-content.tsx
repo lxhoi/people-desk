@@ -31,7 +31,7 @@ export function JobDescriptionContent({ job }: { job: Job }) {
         </div>
       </dl>
 
-      <section className="max-w-[65ch]">
+      <section className="max-w-ds-screen-sm">
         <h3 className="text-ds-lg font-ds-strong text-ds-text">About the role</h3>
         <p className="mt-ds-xxs whitespace-pre-wrap wrap-anywhere">{job.description}</p>
 
@@ -88,7 +88,7 @@ export function JobDescriptionContent({ job }: { job: Job }) {
 
       <section className="border-t border-ds-border pt-ds-base">
         <h3 className="font-ds-strong text-ds-text">About {DEMO_COMPANY.name}</h3>
-        <p className="mt-ds-xxs max-w-prose">{details.company}</p>
+        <p className="mt-ds-xxs max-w-ds-screen-sm">{details.company}</p>
       </section>
     </CardContent>
   );

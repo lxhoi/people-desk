@@ -95,7 +95,7 @@ export function CandidateProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(920px,calc(100vw-28px))]">
+      <DialogContent className="w-[min(var(--spacing-ds-modal-lg),calc(100vw-var(--spacing-ds-xl)))]">
         <DialogHeader>
           <DialogTitle>{candidate.name}</DialogTitle>
           <DialogDescription>Candidate profile · {candidate.cvFileName ? "uploaded resume" : "sample resume"}</DialogDescription>
@@ -559,7 +559,7 @@ export function AcceptNextStageDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(680px,calc(100vw-28px))]">
+      <DialogContent className="w-[min(var(--spacing-ds-modal-md),calc(100vw-var(--spacing-ds-xl)))]">
         {isFinal || confirmHireStep ? (
           <form onSubmit={handleConfirmHire} className="grid gap-ds-base">
             <DialogHeader>

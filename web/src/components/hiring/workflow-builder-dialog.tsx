@@ -46,7 +46,7 @@ type DragTarget =
   | { type: "stage"; phase: PipelinePhase; id: string };
 type DropPosition = { type: DragTarget["type"]; id: string; index: number; side: "before" | "after" };
 
-const INSERTION_LINE = "relative before:pointer-events-none before:absolute before:inset-x-0 before:z-10 before:h-0.5 before:rounded-ds-full before:bg-ds-primary before:shadow-[0_0_0_2px_var(--color-accent-soft)] before:content-none data-[insert=before]:before:-top-1.5 data-[insert=after]:before:-bottom-1.5 data-[insert]:before:content-['']";
+const INSERTION_LINE = "relative before:pointer-events-none before:absolute before:inset-x-0 before:z-10 before:h-(--ds-line-width-bold) before:rounded-ds-full before:bg-ds-primary before:shadow-[0_0_0_var(--ds-line-width-bold)_var(--color-ds-primary-bg)] before:content-none data-[insert=before]:before:-top-ds-xs data-[insert=after]:before:-bottom-ds-xs data-[insert]:before:content-['']";
 
 function importedPhase(stage: WorkflowStage, index: number, total: number): PipelinePhase {
   if (stage.phase) return stage.phase;
@@ -292,7 +292,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose(); }}>
-      <DialogContent className="w-[min(880px,calc(100vw-28px))] gap-0 p-0">
+      <DialogContent className="w-[min(var(--spacing-ds-modal-lg),calc(100vw-var(--spacing-ds-xl)))] gap-0 p-0">
         <DialogHeader className="border-b border-ds-border px-ds-lg py-ds-md pr-ds-xxl">
           <DialogTitle>{step === "stages" ? "Add or edit workflow stages" : workflow || job ? "Edit workflow" : "Create new workflow"}</DialogTitle>
           <DialogDescription>
@@ -338,7 +338,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                   {phaseOrder.map((phase) => {
                     const Icon = PHASE_ICONS[phase];
                     return (
-                      <li key={phase} className="flex w-24 flex-col items-center justify-center gap-ds-xs rounded-ds-lg border border-dashed border-ds-border bg-ds-bg-layout px-ds-xs py-ds-sm text-center text-ds-sm text-ds-text-secondary">
+                      <li key={phase} className="flex w-ds-input-number flex-col items-center justify-center gap-ds-xs rounded-ds-lg border border-dashed border-ds-border bg-ds-bg-layout px-ds-xs py-ds-sm text-center text-ds-sm text-ds-text-secondary">
                         <Icon className="size-ds-base text-ds-primary-text-active" aria-hidden="true" />
                         {PIPELINE_PHASES[phase].label}
                       </li>
@@ -355,7 +355,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
         ) : (
           <div className="grid min-w-0 gap-ds-base px-ds-lg py-ds-md">
             <div className="flex flex-wrap items-end gap-ds-xs">
-              <div className="min-w-48 flex-1">
+              <div className="min-w-ds-cascader flex-1">
                 <Field label="Import stages from another workflow">
                   <Select value={importId} disabled={Boolean(stageDraft)} onChange={(event) => setImportId(event.target.value)}>
                     <option value={CURRENT_WORKFLOW}>{currentName} (current workflow)</option>
@@ -476,7 +476,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
         {dragPreview ? createPortal(
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed z-[100] flex max-w-48 items-center gap-ds-xs rounded-ds-lg border border-ds-primary-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base font-ds-strong text-ds-text shadow-ds-secondary backdrop-blur-sm"
+            className="pointer-events-none fixed z-[100] flex max-w-ds-cascader items-center gap-ds-xs rounded-ds-lg border border-ds-primary-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base font-ds-strong text-ds-text shadow-ds-secondary backdrop-blur-sm"
             style={{ left: dragPreview.x, top: dragPreview.y }}
           >
             <GripVertical className="size-ds-base shrink-0 text-ds-primary-text-active" />

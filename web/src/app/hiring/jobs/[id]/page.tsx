@@ -166,7 +166,7 @@ export default function JobDetailPage() {
               <DropdownMenuTrigger asChild><Button variant="secondary" size="sm">Job status: {lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} <ChevronDown className="size-ds-base" aria-hidden="true" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem disabled={lifecycleStatus === "open" || !canOpenJob} onSelect={() => changeLifecycleStatus("open")}>
-                  <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-ds-xxs block max-w-60 text-ds-sm font-normal text-ds-text-secondary">Missing required job details: title, department, location, description or workflow.</span> : null}</span>
+                  <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-ds-xxs block max-w-ds-sidebar text-ds-sm font-normal text-ds-text-secondary">Missing required job details: title, department, location, description or workflow.</span> : null}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={lifecycleStatus === "draft"} onSelect={() => changeLifecycleStatus("draft")}>Mark as Draft</DropdownMenuItem>
                 <DropdownMenuItem disabled={lifecycleStatus === "closed"} destructive onSelect={() => changeLifecycleStatus("closed")}><span><span className="block">Archive</span><span className="mt-ds-xxs block text-ds-sm font-normal">Close this job and hide it from the job list.</span></span></DropdownMenuItem>

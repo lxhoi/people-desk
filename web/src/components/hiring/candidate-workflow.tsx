@@ -140,7 +140,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
               aria-label="Select job"
               value={job?.id ?? ""}
               onChange={(e) => router.push(`/hiring/pipeline?job=${e.target.value}`)}
-              className="w-52"
+              className="w-ds-list-content"
             >
               {state.hiring.jobs.map((j) => (
                 <option key={j.id} value={j.id}>
@@ -170,7 +170,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
       >
         <div className="flex min-w-0 flex-1 gap-ds-lg overflow-x-auto" role="tablist" aria-label="Filter candidates by stage">
           <button type="button" role="tab" aria-selected={stageFilter === "all"} onClick={() => selectStage("all")} className={`min-w-fit border-b-(length:--ds-line-width-bold) px-ds-xxs py-ds-sm text-left text-ds-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${stageFilter === "all" ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}><span className="block font-ds-strong">All candidates</span><span className="mt-ds-xxs block text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(jobCandidates.length)} total</span></button>
-          {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => selectStage(String(idx))} className={`min-w-fit border-b-(length:--ds-line-width-bold) px-ds-xxs py-ds-sm text-left text-ds-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${active ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}><span className="block max-w-56 truncate font-ds-strong" title={stage.name}>{stage.name}</span><span className="mt-ds-xxs block text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(count)} active</span></button>; })}
+          {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => selectStage(String(idx))} className={`min-w-fit border-b-(length:--ds-line-width-bold) px-ds-xxs py-ds-sm text-left text-ds-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${active ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}><span className="block max-w-ds-list-content truncate font-ds-strong" title={stage.name}>{stage.name}</span><span className="mt-ds-xxs block text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(count)} active</span></button>; })}
         </div>
         {embeddedJobId ? filterButton : null}
       </section>
@@ -179,7 +179,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
       ) : null}
 
       <div className={cn(
-        "grid min-h-[600px] overflow-hidden lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.7fr)]",
+        "grid min-h-ds-screen-sm overflow-hidden lg:grid-cols-[var(--spacing-ds-sidebar-lg)_minmax(0,1fr)]",
         embeddedJobId ? "rounded-b-ds-xl" : "rounded-ds-xl border border-ds-border bg-ds-bg-container",
       )}>
         <aside className="min-w-0 border-b border-ds-border-secondary lg:border-b-0 lg:border-r">
@@ -187,8 +187,8 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
             <h2 className="text-ds-base font-ds-strong text-ds-text">Applicants</h2>
             <span className="text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(candidates.length)} shown</span>
           </div>
-          <div className="max-h-[720px] overflow-y-auto">
-            {candidates.length ? candidates.map((item) => { const active = selected?.id === item.id; const outcomeClass = item.outcome === "hired" ? "text-ds-green-8" : item.outcome === "rejected" ? "text-ds-red-7" : "text-ds-primary-text-active"; return <button key={item.id} type="button" onClick={() => { setCandidateSection("profile"); router.push(pipelineUrl(stageFilter, item.id), { scroll: false }); }} aria-current={active ? "true" : undefined} className={`flex w-full items-start gap-ds-sm border-b border-ds-border-secondary px-ds-base py-ds-base text-left transition-colors ${active ? "bg-ds-primary-bg shadow-[inset_3px_0_0_var(--color-ds-primary)]" : "hover:bg-ds-fill-alter"}`}>
+          <div className="max-h-ds-modal-md overflow-y-auto">
+            {candidates.length ? candidates.map((item) => { const active = selected?.id === item.id; const outcomeClass = item.outcome === "hired" ? "text-ds-green-8" : item.outcome === "rejected" ? "text-ds-red-7" : "text-ds-primary-text-active"; return <button key={item.id} type="button" onClick={() => { setCandidateSection("profile"); router.push(pipelineUrl(stageFilter, item.id), { scroll: false }); }} aria-current={active ? "true" : undefined} className={`flex w-full items-start gap-ds-sm border-b border-ds-border-secondary px-ds-base py-ds-base text-left transition-colors ${active ? "bg-ds-primary-bg shadow-[inset_var(--ds-line-width-focus)_0_0_var(--color-ds-primary)]" : "hover:bg-ds-fill-alter"}`}>
               <span className="grid h-ds-control-lg w-ds-control-lg shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-base font-ds-strong text-ds-primary-text-active">{initials(item.name)}</span>
               <span className="min-w-0 flex-1"><span className="flex items-start justify-between gap-ds-xs"><span className="truncate text-ds-base font-ds-strong text-ds-text" title={item.name}>{item.name}</span><span className={`shrink-0 text-ds-sm font-normal ${outcomeClass}`}>{OUTCOME_LABELS[item.outcome]}</span></span><span className="mt-ds-xxs block truncate text-ds-sm text-ds-text-secondary" title={item.email}>{item.email}</span><span className="mt-ds-xs flex items-center justify-between gap-ds-xs text-ds-sm text-ds-text-secondary"><span className="truncate" title={item.stages[item.stage]?.name}>{item.stages[item.stage]?.name}</span><span className="shrink-0 tabular-nums">{formatDateTime(item.created)}</span></span></span>
             </button>; }) : <div className="px-ds-md py-ds-xxl text-center"><p className="text-ds-base text-ds-text-secondary">No candidates match these filters.</p><Button variant="secondary" size="sm" className="mt-ds-sm" onClick={() => { setCandidateFilters([]); selectStage("all"); }}>Clear filters</Button></div>}
@@ -226,7 +226,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
             {candidateSection === "activity" ? <section><h3 className="mb-ds-sm text-ds-base font-ds-strong text-ds-text">Timeline</h3>{selected.events.length ? <ol className="grid border-t border-ds-border-secondary">{selected.events.map((ev, i) => <li key={i} className="flex gap-ds-sm border-b border-ds-border-secondary py-ds-sm"><span className="mt-ds-xs h-ds-xs w-ds-xs shrink-0 rounded-ds-full bg-ds-primary-hover"/><div><p className="font-normal">{ev.message}</p><p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">{formatDateTime(ev.date)}</p></div></li>)}</ol> : <p className="text-ds-sm text-ds-text-secondary">No activity yet.</p>}</section> : null}
             {candidateSection === "inbox" ? <section><h3 className="mb-ds-sm text-ds-base font-ds-strong text-ds-text">Demo Inbox</h3>{selected.messages.length ? <ul className="grid divide-y divide-ds-border-secondary border-y border-ds-border-secondary">{selected.messages.map((m, i) => <li key={i} className="py-ds-sm"><p className="font-ds-strong">{m.subject}</p><p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">{m.body}</p></li>)}</ul> : <p className="text-ds-sm text-ds-text-secondary">No messages queued yet.</p>}</section> : null}
           </div>
-        </section> : <div className="grid min-h-64 place-items-center lg:col-span-1"><div className="p-ds-xl text-center"><p className="font-ds-strong text-ds-text">No applicants in this stage</p><p className="mt-ds-xxs text-ds-base text-ds-text-secondary">Choose another stage or clear the candidate filters.</p></div></div>}
+        </section> : <div className="grid min-h-ds-sidebar place-items-center lg:col-span-1"><div className="p-ds-xl text-center"><p className="font-ds-strong text-ds-text">No applicants in this stage</p><p className="mt-ds-xxs text-ds-base text-ds-text-secondary">Choose another stage or clear the candidate filters.</p></div></div>}
       </div>
 
       <AcceptNextStageDialog

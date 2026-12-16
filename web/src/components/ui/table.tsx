@@ -26,7 +26,7 @@ export function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTa
 }
 
 export function TableActionsHead() {
-  return <TableHead className="w-16" aria-label="Row actions" />;
+  return <TableHead className="w-ds-layout-header" aria-label="Row actions" />;
 }
 
 export function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {

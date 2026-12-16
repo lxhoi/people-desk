@@ -16,7 +16,7 @@ export default function CareersPage() {
   return (
     <div className="min-h-screen bg-ds-bg-layout">
       <header className="border-b border-ds-border bg-ds-bg-container">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-ds-lg py-ds-base">
+        <div className="mx-auto flex max-w-ds-screen-lg items-center justify-between px-ds-lg py-ds-base">
           <div className="flex items-center gap-ds-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={DEMO_COMPANY.logo} alt="" width={36} height={36} className="size-ds-control-lg rounded-ds-xl" />
@@ -31,7 +31,7 @@ export default function CareersPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-ds-lg py-ds-xxl">
+      <main className="mx-auto max-w-ds-screen-lg px-ds-lg py-ds-xxl">
         <header className="mb-ds-lg">
           <h1 className="text-ds-h2 font-ds-strong text-ds-text sm:text-ds-h1">Open roles at {DEMO_COMPANY.name}</h1>
           <p className="mt-ds-xs text-ds-base text-ds-text-secondary sm:text-ds-lg">
