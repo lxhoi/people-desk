@@ -456,7 +456,7 @@ export function TimesheetView({
     return (
       <div
         key={entry.id}
-        className={ROW_LAYOUT}
+        className={cn(ROW_LAYOUT, timerIsActive && "bg-accent-soft")}
       >
         <div className="min-w-0">
           <TaskLabel task={task} project={project} taskId={entry.task} projectId={entry.project} />
@@ -468,7 +468,7 @@ export function TimesheetView({
             </Badge>
           )}
           <span className="text-ds-sm text-muted">{entry.startTime}–{entry.endTime}</span>
-          <strong className="min-w-ds-xxl text-right text-ds-base font-semibold text-foreground">
+          <strong className={cn("min-w-ds-xxl text-right text-ds-base font-semibold", timerIsActive ? "text-accent-hover" : "text-foreground")}>
             {isSameDayActive ? (
               activeElapsedLabel
             ) : timerIsActive ? (
@@ -570,12 +570,12 @@ export function TimesheetView({
                       activeTimer?.task === row.task && activeTimer.sourceKey === sourceKey;
                     const timerTitle = timerButtonTitle(task, timerIsActive);
                     return (
-                      <div key={`${row.project}:${row.task}`} className={ROW_LAYOUT}>
+                      <div key={`${row.project}:${row.task}`} className={cn(ROW_LAYOUT, timerIsActive && "bg-accent-soft")}>
                         <div className="min-w-0">
                           <TaskLabel task={task} project={project} taskId={row.task} projectId={row.project} />
                         </div>
                         <div className={ROW_TIME}>
-                          <strong className="min-w-ds-xxl text-right text-ds-base font-medium text-muted">
+                          <strong className={cn("min-w-ds-xxl text-right text-ds-base font-medium", timerIsActive ? "text-accent-hover" : "text-muted")}>
                             {timerIsActive ? activeElapsedLabel : "0:00"}
                           </strong>
                         </div>
@@ -726,7 +726,13 @@ export function TimesheetView({
                   {taskRows.size === 0 ? (
                     <tr className="lg:h-px">
                       <td colSpan={9} className="py-ds-xl text-center text-ds-base text-muted">
-                        No time entries for this week.
+                        <div className="grid justify-items-center gap-ds-sm">
+                          <p>No time entries for this week.</p>
+                          <Button size="sm" variant="secondary" className={cn("h-ds-control-lg sm:h-ds-xl", SECONDARY_ACTION)} onClick={() => onStartTimerForDay(today)}>
+                            <Play className="size-3.5" aria-hidden="true" />
+                            Start timer
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ) : null}
