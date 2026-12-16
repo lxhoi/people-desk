@@ -11,6 +11,7 @@ Thực hiện đồng bộ các thay đổi trên Figma và cả trên codebase 
 
 - **Chỉ dùng DS:** màu, spacing, radius, kích thước, shadow, độ rộng layout đều lấy từ token/variable có sẵn của DS. Gặp giá trị viết thẳng thì thay bằng token gần nhất. Không bao giờ tạo màu mới.
 - **Component DS, không tự dựng:** Modal, Form Item, Button, Tag, Alert, Checkbox, Dropdown... Chỉ tạo local component khi DS chắc chắn không có.
+- **Không bao giờ detach component DS (kể cả Card, Card Content).** Component có slot `.Slot [Swap Me]` (Card, Tabs, Modal footer...) thì tạo một local component cho nội dung trên trang ❖ Local Components (gom các state thành variant `State=...`) rồi `swapComponent` vào slot. Kiểm tra cuối: không frame nào có `detachedInfo`.
 - **Icon** dùng token màu icon (`colorIcon`, `colorIconHover`, màu trạng thái), không dùng token màu chữ.
 - **Một nút chính và một điểm neo thông tin** trên mỗi màn.
 - **Nhịp spacing theo thang 4/8:** trong nhóm nhỏ hơn giữa các nhóm.

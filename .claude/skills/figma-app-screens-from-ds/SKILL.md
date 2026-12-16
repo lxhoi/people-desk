@@ -43,6 +43,7 @@ Build every screen so it meets the 7 good-UI and 7 good-flow criteria in `WORKFL
    - Turn clip on only for frames that have a corner radius.
    - Use one shared Sidebar and one shared Header component across all screens.
 5. **Use DS components, not hand-built ones.**
+   - Never detach a DS component (Card, Card Content, anything). For custom content, set the slot variant (e.g. Card `.Card Content` Content Type=Slot, Size small for compact bars) and `swapComponent` the `.Slot [Swap Me]` instance to a local component on ❖ Local Components (content without outer padding, states combined as `State=Default/Empty/Loading/Error` variants). Set the swapped instance FILL/HUG. Verify that no frame has `detachedInfo`.
    - Buttons: primary filled uses `Button` with Variant=solid. Default buttons use `Default Button` with outlined or text. Danger buttons use `Danger Button`. Size is middle (32px) or small (24px). Use Icon Only=True for icon buttons.
    - Keep instance sizing FIXED at the main component height, or padding collapses.
    - Swap the nested Icon through its `Icon#` property.
