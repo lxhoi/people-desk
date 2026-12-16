@@ -166,7 +166,7 @@ function TimeTrackingContent() {
   const searchParams = useSearchParams();
   const { data: state } = useAppState();
   const mutation = useAppMutation();
-  const { notify } = useToast();
+  const { notify, notifyAction } = useToast();
 
   const today = useMemo(() => localDayKey(), []);
   const assignedProjects = useMemo(
@@ -451,7 +451,16 @@ function TimeTrackingContent() {
         else draft.timesheetRows = draft.timesheetRows.filter((item) => item !== target);
       });
       setDeleteTarget(null);
-      notify(entry ? "Time entry deleted." : "Planned row removed.");
+      const restore = () => {
+        void mutation
+          .mutateAsync((draft) => {
+            if (entry) draft.entries.push(entry);
+            else if (row) draft.timesheetRows.push(row);
+          })
+          .then(() => notify(entry ? "Time entry restored." : "Planned row restored."))
+          .catch(() => notify("Could not undo. Try again."));
+      };
+      notifyAction(entry ? "Time entry deleted." : "Planned row removed.", "Undo", restore);
     } catch (error) {
       if (error instanceof TimesheetActionError) setDeleteTarget(null);
       notify(error instanceof TimesheetActionError ? error.message : "Could not delete this row. Try again.");
@@ -1816,13 +1825,13 @@ function TimeTrackingContent() {
               <>
                 Remove {state.tasks.find((task) => task.id === deleteTarget.task)?.name ?? deleteTarget.task}
                 {"id" in deleteTarget ? ` (${deleteTarget.startTime}–${deleteTarget.endTime})` : ""} from{" "}
-                {formatDateDMY(deleteTarget.day)}? This can’t be undone.
+                {formatDateDMY(deleteTarget.day)}? You can undo this right after.
               </>
             }
             footer={
               <>
                 <Button variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
-                <Button disabled={mutation.isPending} onClick={() => void deleteTime()}>Delete</Button>
+                <Button variant="danger" className="border-ds-error bg-ds-error text-white hover:bg-ds-error-hover" disabled={mutation.isPending} onClick={() => void deleteTime()}>Delete</Button>
               </>
             }
           />

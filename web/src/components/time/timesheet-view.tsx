@@ -244,7 +244,7 @@ function TaskLabel({ task, project, taskId, projectId }: {
   return (
     <>
       <span className="flex items-center gap-ds-xxs font-semibold text-foreground">
-        <TaskLink task={task} project={project} fallback={taskId} className="font-semibold text-accent-hover" />
+        <TaskLink task={task} project={project} fallback={taskId} className="font-semibold text-ds-primary-text-active" />
         {task && (
           <InfoTooltip
             icon={Info}
@@ -468,13 +468,13 @@ export function TimesheetView({
             </Badge>
           )}
           <span className="text-ds-sm text-muted">{entry.startTime}–{entry.endTime}</span>
-          <strong className={cn("min-w-ds-xxl text-right text-ds-base font-semibold", timerIsActive ? "text-accent-hover" : "text-foreground")}>
+          <strong className={cn("min-w-ds-xxl text-right text-ds-base font-semibold", timerIsActive ? "text-ds-primary-text-active" : "text-foreground")}>
             {isSameDayActive ? (
               activeElapsedLabel
             ) : timerIsActive ? (
               <>
                 <span>{duration(entry.seconds)}</span>
-                <span className="block text-ds-xxs font-medium text-accent-hover">
+                <span className="block text-ds-xxs font-medium text-ds-primary-text-active">
                   +{activeElapsedLabel} today
                 </span>
               </>
@@ -575,7 +575,7 @@ export function TimesheetView({
                           <TaskLabel task={task} project={project} taskId={row.task} projectId={row.project} />
                         </div>
                         <div className={ROW_TIME}>
-                          <strong className={cn("min-w-ds-xxl text-right text-ds-base font-medium", timerIsActive ? "text-accent-hover" : "text-muted")}>
+                          <strong className={cn("min-w-ds-xxl text-right text-ds-base font-medium", timerIsActive ? "text-ds-primary-text-active" : "text-muted")}>
                             {timerIsActive ? activeElapsedLabel : "0:00"}
                           </strong>
                         </div>
@@ -792,6 +792,15 @@ export function TimesheetView({
                 Connect to Calendar
               </Button>
             </div>
+            {calendarEntries.length === 0 ? (
+              <div className="grid shrink-0 justify-items-center gap-ds-sm border-b border-line px-ds-base py-ds-xl text-center">
+                <p className="text-ds-base text-muted">No time entries this week. Drag on the calendar to log a time range, or start a timer.</p>
+                <Button size="sm" variant="secondary" className={cn("h-ds-control-lg sm:h-ds-xl", SECONDARY_ACTION)} onClick={() => onStartTimerForDay(today)}>
+                  <Play className="size-3.5" aria-hidden="true" />
+                  Start timer
+                </Button>
+              </div>
+            ) : null}
             <div ref={calendarViewport} className={cn("overflow-x-auto", SCROLL_AREA)} role="region" aria-label="Calendar timesheet" tabIndex={0}>
               <div
                 className="grid border-b border-line bg-background text-ds-sm lg:sticky lg:top-0 lg:z-30"
@@ -818,7 +827,7 @@ export function TimesheetView({
                 ))}
               </div>
               <div className="grid" style={calendarGridStyle}>
-                <div className="text-right text-ds-xxs text-muted">
+                <div className="text-right text-ds-sm text-muted">
                   {Array.from({ length: 24 }, (_, hour) => (
                     <div key={hour} className="h-ds-xxl border-b border-line pr-ds-xs pt-ds-xxs">
                       {String(hour).padStart(2, "0")}:00

@@ -86,7 +86,7 @@ function WorkspaceNavigation({
                   onNavigate={onNavigate}
                   className={cn(
                     "flex min-h-11 items-center gap-ds-sm rounded-ds-lg px-ds-sm py-ds-xs text-ds-base font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent lg:min-h-ds-control-lg",
-                    active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-muted hover:text-foreground",
+                    active ? "bg-accent-soft text-ds-primary-text-active" : "text-muted hover:bg-surface-muted hover:text-foreground",
                   )}
                 >
                   <Icon className="size-ds-base shrink-0" strokeWidth={1.75} aria-hidden="true" />
