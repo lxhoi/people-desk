@@ -33,6 +33,10 @@ Run one `use_figma` script over the section.
 | colorErrorText on white | colorErrorTextActive | 4.62 |
 | colorErrorText on colorErrorBg | red/7 | |
 | White text on colorError (e.g. a Stop button) | Change the background to colorErrorActive | |
+| green/7 (success tag text) on green/1 | green/8 | 6.2 |
+
+- In the Next.js app the same fixes use the mirrored tokens in `globals.css`: `text-ds-primary-text-active` (never `text-ds-primary`/`text-ds-primary-text` for text), `text-ds-red-7` for error text, `text-ds-green-8` for success text, `text-ds-gold-9` for warning text, `text-ds-text-secondary` for tertiary/placeholder text. Add a palette step to `globals.css` only when it already exists in the DS `colors` collection.
+- Known DS-level failures to report, not patch locally: sidebar group titles (colorTextTertiary, 3.35), selected menu item (Menu/itemSelectedColor on itemSelectedBg, 4.29), header search placeholder.
 
 - Rebind with `figma.variables.setBoundVariableForPaint`. Also rebind sibling icons in the same row that used the same token.
 - DS component instances, such as a Danger Button using colorError, can be fixed with fill or stroke overrides on the instance. Tell the user the DS component itself fails, so it can be fixed at the source.

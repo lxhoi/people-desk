@@ -37,7 +37,7 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
         role="region"
         aria-label={`${name} stage order`}
         tabIndex={0}
-        className="overflow-x-auto rounded-ds-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="overflow-x-auto rounded-ds-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-primary"
       >
         <ol role="list" className="flex w-max gap-ds-xl">
           {groups.map((group) => {
@@ -47,7 +47,7 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
             return (
               <li
                 key={first.id}
-                className="relative flex w-36 shrink-0 sm:w-40 [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:top-1/2 [&:not(:last-child)]:after:left-full [&:not(:last-child)]:after:w-7 [&:not(:last-child)]:after:border-t [&:not(:last-child)]:after:border-accent/40"
+                className="relative flex w-36 shrink-0 sm:w-40 [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:top-1/2 [&:not(:last-child)]:after:left-full [&:not(:last-child)]:after:w-7 [&:not(:last-child)]:after:border-t [&:not(:last-child)]:after:border-ds-primary-border"
               >
                 <button
                   type="button"
@@ -55,15 +55,15 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
                   aria-controls={panelId}
                   onClick={() => setOpenStageId(expanded ? null : first.id)}
                   className={cn(
-                    "flex w-full cursor-pointer flex-col items-center justify-center gap-ds-xs rounded-ds-lg border px-ds-sm py-ds-base text-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
-                    expanded ? "border-accent/50 bg-accent-soft" : "border-line bg-background hover:border-accent/40",
+                    "flex w-full cursor-pointer flex-col items-center justify-center gap-ds-xs rounded-ds-lg border px-ds-sm py-ds-base text-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ds-primary",
+                    expanded ? "border-ds-primary bg-ds-primary-bg" : "border-ds-border bg-ds-bg-layout hover:border-ds-primary-border",
                   )}
                 >
-                  <span className="grid size-ds-xl place-items-center rounded-ds-base bg-accent-soft text-accent-hover">
+                  <span className="grid size-ds-xl place-items-center rounded-ds-base bg-ds-primary-bg text-ds-primary-text-active">
                     <Icon className="size-ds-base" aria-hidden="true" />
                   </span>
-                  <span className="text-ds-base font-semibold text-foreground wrap-anywhere">{groupLabel(group)}</span>
-                  <span className="flex items-center gap-ds-xxs text-ds-sm text-muted">
+                  <span className="text-ds-base font-ds-strong text-ds-text wrap-anywhere">{groupLabel(group)}</span>
+                  <span className="flex items-center gap-ds-xxs text-ds-sm text-ds-text-secondary">
                     {stages.length > 1 ? `${stages.length} stages` : first.phase ? PIPELINE_PHASES[first.phase].label : STAGE_KIND_LABELS[first.kind]}
                     <ChevronDown aria-hidden="true" className={cn("size-ds-sm", expanded && "rotate-180")} />
                   </span>
@@ -75,15 +75,15 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
       </div>
       <div id={panelId} hidden={!selected}>
         {selected ? (
-          <section aria-label={`${groupLabel(selected)} child stages`} className="mt-ds-base rounded-ds-xl border border-accent/20 bg-accent-soft/40 p-ds-base">
-            <h3 className="text-ds-base font-semibold text-foreground">Child stages · {groupLabel(selected)}</h3>
-            <ol role="list" className="relative mt-ds-sm grid gap-ds-xs border-l border-accent/30 pl-ds-base">
+          <section aria-label={`${groupLabel(selected)} child stages`} className="mt-ds-base rounded-ds-xl border border-ds-primary-border bg-ds-primary-bg p-ds-base">
+            <h3 className="text-ds-base font-ds-strong text-ds-text">Child stages · {groupLabel(selected)}</h3>
+            <ol role="list" className="relative mt-ds-sm grid gap-ds-xs border-l border-ds-primary-border pl-ds-base">
               {selected.stages.map((stage, index) => (
-                <li key={stage.id} className="relative flex items-start gap-ds-sm rounded-ds-lg border border-line bg-surface px-ds-sm py-ds-sm text-ds-base before:pointer-events-none before:absolute before:top-[1.35rem] before:-left-[17px] before:w-ds-base before:border-t before:border-accent/30">
-                  <span aria-hidden="true" className="grid size-ds-lg shrink-0 place-items-center rounded-ds-full bg-accent-soft text-ds-sm font-semibold text-accent-hover">{index + 1}</span>
+                <li key={stage.id} className="relative flex items-start gap-ds-sm rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-sm text-ds-base before:pointer-events-none before:absolute before:top-ds-md before:-left-[17px] before:w-ds-base before:border-t before:border-ds-primary-border">
+                  <span aria-hidden="true" className="grid size-ds-lg shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-sm font-ds-strong text-ds-primary-text-active">{index + 1}</span>
                   <div className="min-w-0">
-                    <p className="font-semibold text-foreground wrap-anywhere">{stage.name}</p>
-                    {stage.criteria ? <p className="mt-ds-xxs text-muted wrap-anywhere">{stage.criteria}</p> : null}
+                    <p className="font-ds-strong text-ds-text wrap-anywhere">{stage.name}</p>
+                    {stage.criteria ? <p className="mt-ds-xxs text-ds-text-secondary wrap-anywhere">{stage.criteria}</p> : null}
                   </div>
                 </li>
               ))}

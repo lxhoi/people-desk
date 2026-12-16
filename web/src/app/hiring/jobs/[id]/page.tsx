@@ -85,7 +85,7 @@ export default function JobDetailPage() {
       <AppShell>
         <Card>
           <CardContent className="p-ds-xl text-center">
-            <h1 className="text-ds-xl font-bold">Job description not found</h1>
+            <h1 className="text-ds-xl font-ds-strong">Job description not found</h1>
             <Button asChild className="mt-ds-base" variant="secondary">
               <Link href="/hiring">← Back to job list</Link>
             </Button>
@@ -151,15 +151,15 @@ export default function JobDetailPage() {
     <AppShell>
       <div className="grid gap-ds-md">
         <div>
-          <Link href="/hiring" className="text-ds-base font-semibold text-ds-primary hover:underline">
+          <Link href="/hiring" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">
             ← Back to Hiring
           </Link>
         </div>
 
-        <section aria-labelledby="job-overview-title" className="rounded-ds-xl border border-line bg-surface px-ds-md sm:px-ds-lg">
+        <section aria-labelledby="job-overview-title" className="rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-md sm:px-ds-lg">
           <header className="flex flex-wrap items-center justify-between gap-ds-base py-ds-md">
             <div>
-              <h1 id="job-overview-title" className="text-ds-h2 font-bold tracking-tight text-ds-text">{job.title}</h1>
+              <h1 id="job-overview-title" className="text-ds-h2 font-ds-strong text-ds-text">{job.title}</h1>
               <p className="mt-ds-xs text-ds-base text-ds-text-secondary">{job.department} · {job.location}</p>
             </div>
             <DropdownMenu>
@@ -173,10 +173,10 @@ export default function JobDetailPage() {
               </DropdownMenuContent>
             </DropdownMenu>
           </header>
-          <div aria-labelledby="posting-status-title" className="flex flex-wrap items-center justify-between gap-ds-sm border-t border-line py-ds-base">
+          <div aria-labelledby="posting-status-title" className="flex flex-wrap items-center justify-between gap-ds-sm border-t border-ds-border py-ds-base">
             <div>
-              <h2 id="posting-status-title" className="text-ds-base font-semibold text-foreground">Public posting</h2>
-              <p className="mt-ds-xxs text-ds-base text-muted">
+              <h2 id="posting-status-title" className="text-ds-base font-ds-strong text-ds-text">Public posting</h2>
+              <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">
                 {job.status === "published" ? "Live on the careers site" : JOB_STATUS_LABELS[job.status]}
               </p>
             </div>
@@ -192,7 +192,7 @@ export default function JobDetailPage() {
           </div>
         </section>
 
-        <nav aria-label="Job details" className="flex flex-wrap items-center gap-x-ds-lg border-b border-line sm:gap-x-ds-xl">
+        <nav aria-label="Job details" className="flex flex-wrap items-center gap-x-ds-lg border-b border-ds-border sm:gap-x-ds-xl">
           {([
             ["overview", "Overview"],
             ["top-fits", "Top-fits"],
@@ -205,7 +205,7 @@ export default function JobDetailPage() {
                 key={label}
                 href={tab === "overview" ? `/hiring/jobs/${job.id}` : `/hiring/jobs/${job.id}?tab=${tab}`}
                 aria-current={selected ? "page" : undefined}
-                className={`py-ds-sm text-ds-base font-semibold transition-colors focus-visible:rounded-ds-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${selected ? "text-foreground" : "text-muted hover:text-foreground"}`}
+                className={`py-ds-sm text-ds-base font-ds-strong transition-colors focus-visible:rounded-ds-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ds-primary ${selected ? "text-ds-text" : "text-ds-text-secondary hover:text-ds-text"}`}
               >
                 {label}
               </Link>
@@ -218,7 +218,7 @@ export default function JobDetailPage() {
             <CardHeader>
               <div>
                 <CardTitle>Workflow</CardTitle>
-                <p className="mt-ds-xxs text-ds-base text-muted">
+                <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">
                   {state.hiring.workflows.find((workflow) => workflow.id === job.workflow)?.name ?? "Custom workflow"}
                 </p>
               </div>
@@ -233,36 +233,36 @@ export default function JobDetailPage() {
         {activeDetailTab === "candidates" ? <CandidateWorkflow key={job.id} jobId={job.id} /> : null}
 
         {activeDetailTab === "top-fits" ? (
-          <section aria-labelledby="top-fits-title" className="rounded-ds-xl border border-line bg-surface px-ds-md py-ds-md sm:px-ds-lg">
+          <section aria-labelledby="top-fits-title" className="rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
             <header>
-              <h2 id="top-fits-title" className="text-ds-xl font-semibold tracking-tight text-foreground">Top-fits</h2>
-              <p className="mt-ds-xxs text-ds-base text-muted">
+              <h2 id="top-fits-title" className="text-ds-xl font-ds-strong text-ds-text">Top-fits</h2>
+              <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">
                 Active candidates ranked by how well their application matches this job description. Review a profile, then accept to move them to the next stage or decline.
               </p>
             </header>
             {rankedCandidates.length ? (
-              <ol role="list" className="mt-ds-base divide-y divide-line border-t border-line">
+              <ol role="list" className="mt-ds-base divide-y divide-ds-border border-t border-ds-border">
                 {rankedCandidates.map(({ candidate: item, fit }, index) => (
                   <li key={item.id} className="flex flex-wrap items-center gap-ds-sm py-ds-base sm:flex-nowrap sm:gap-ds-base">
-                    <span className="w-ds-lg shrink-0 text-center text-ds-base font-semibold tabular-nums text-muted">{index + 1}</span>
-                    <span aria-hidden="true" className="grid size-ds-control-lg shrink-0 place-items-center rounded-ds-full bg-accent-soft text-ds-base font-semibold text-accent-hover">
+                    <span className="w-ds-lg shrink-0 text-center text-ds-base font-ds-strong tabular-nums text-ds-text-secondary">{index + 1}</span>
+                    <span aria-hidden="true" className="grid size-ds-control-lg shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-base font-ds-strong text-ds-primary-text-active">
                       {initials(item.name)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <button
                         type="button"
                         onClick={() => setProfileCandidate(item)}
-                        className="block rounded-ds-sm text-left font-semibold text-foreground hover:text-accent-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="block rounded-ds-sm text-left font-ds-strong text-ds-text hover:text-ds-primary-text-active hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-primary"
                       >
                         {item.name}
                       </button>
-                      <p className="mt-ds-xxs text-ds-sm text-muted">
+                      <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">
                         {item.stages[item.stage]?.name}
                         {fit.matched.length ? ` · Matches: ${fit.matched.join(", ")}` : ""}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-ds-lg font-semibold tabular-nums text-foreground">{fit.score}<span className="text-ds-sm font-medium text-muted">/100</span></p>
+                      <p className="text-ds-lg font-ds-strong tabular-nums text-ds-text">{fit.score}<span className="text-ds-sm font-normal text-ds-text-secondary">/100</span></p>
                       <Badge variant={fit.score >= 75 ? "success" : fit.score >= 50 ? "default" : "muted"}>{fitLabel(fit.score)}</Badge>
                     </div>
                     <div className="flex gap-ds-xs">
@@ -274,28 +274,28 @@ export default function JobDetailPage() {
                 ))}
               </ol>
             ) : (
-              <p className="mt-ds-base border-t border-line py-ds-md text-ds-base text-muted">No active candidates to rank yet.</p>
+              <p className="mt-ds-base border-t border-ds-border py-ds-md text-ds-base text-ds-text-secondary">No active candidates to rank yet.</p>
             )}
           </section>
         ) : null}
 
         {activeDetailTab === "overview" ? (
-          <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-ds-xxl rounded-ds-xl border border-line bg-surface px-ds-md py-ds-md sm:px-ds-lg">
+          <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-ds-xxl rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
             <header className="flex flex-wrap items-center justify-between gap-ds-sm">
               <div>
-                <h2 id="candidates-overview-title" className="text-ds-xl font-semibold tracking-tight text-foreground">Candidates</h2>
-                <p className="mt-ds-xxs text-ds-base tabular-nums text-muted">{formatCount(activeCandidates.length)} active · {formatCount(candidates.length)} total</p>
+                <h2 id="candidates-overview-title" className="text-ds-xl font-ds-strong text-ds-text">Candidates</h2>
+                <p className="mt-ds-xxs text-ds-base tabular-nums text-ds-text-secondary">{formatCount(activeCandidates.length)} active · {formatCount(candidates.length)} total</p>
               </div>
               <Button asChild size="sm" variant="secondary">
                 <Link href={`/hiring/jobs/${job.id}?tab=candidates`}>View candidates</Link>
               </Button>
             </header>
-            <div role="group" aria-label="Active candidates by stage" className="mt-ds-base overflow-x-auto border-y border-line py-ds-sm">
+            <div role="group" aria-label="Active candidates by stage" className="mt-ds-base overflow-x-auto border-y border-ds-border py-ds-sm">
               <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(job.stages.length, 1)}, minmax(130px, 1fr))` }}>
                 {job.stages.map((stage, index) => (
-                  <div key={stage.id} className="min-w-0 border-l border-line px-ds-sm py-ds-xs first:border-l-0">
-                    <p className="truncate text-ds-sm text-muted" title={stage.name}>{stage.name}</p>
-                    <p className="mt-ds-xxs text-ds-lg font-semibold text-foreground">
+                  <div key={stage.id} className="min-w-0 border-l border-ds-border px-ds-sm py-ds-xs first:border-l-0">
+                    <p className="truncate text-ds-sm text-ds-text-secondary" title={stage.name}>{stage.name}</p>
+                    <p className="mt-ds-xxs text-ds-lg font-ds-strong text-ds-text">
                       {formatCount(activeCandidates.filter((candidate) => candidate.stage === index).length)}
                       <span className="sr-only"> active candidates</span>
                     </p>
@@ -304,22 +304,22 @@ export default function JobDetailPage() {
               </div>
             </div>
             {candidates.length ? (
-              <ul id="candidate-preview-list" role="list" className="mt-ds-xxs divide-y divide-line">
+              <ul id="candidate-preview-list" role="list" className="mt-ds-xxs divide-y divide-ds-border">
                 {visibleCandidates.map((item) => (
                   <li key={item.id} className="flex items-start gap-ds-sm py-ds-base sm:items-center sm:gap-ds-base sm:py-ds-md">
-                    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-ds-full bg-accent-soft text-ds-base font-semibold text-accent-hover">
+                    <span aria-hidden="true" className="grid size-ds-control-lg shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-base font-ds-strong text-ds-primary-text-active">
                       {initials(item.name)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <button
                         type="button"
                         onClick={() => setProfileCandidate(item)}
-                        className="block cursor-pointer rounded-ds-sm text-left text-ds-lg font-semibold text-foreground wrap-anywhere hover:text-accent-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="block cursor-pointer rounded-ds-sm text-left text-ds-lg font-ds-strong text-ds-text wrap-anywhere hover:text-ds-primary-text-active hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-primary"
                       >
                         {item.name}
                       </button>
-                      <p className="mt-ds-xxs text-ds-base text-muted wrap-anywhere">{item.email}</p>
-                      <div className="mt-ds-xs flex flex-wrap items-center gap-x-ds-xs gap-y-ds-xxs text-ds-sm text-muted">
+                      <p className="mt-ds-xxs text-ds-base text-ds-text-secondary wrap-anywhere">{item.email}</p>
+                      <div className="mt-ds-xs flex flex-wrap items-center gap-x-ds-xs gap-y-ds-xxs text-ds-sm text-ds-text-secondary">
                         {item.stages[item.stage]?.name}
                         <Badge
                           variant={item.outcome === "hired" ? "success" : item.outcome === "rejected" ? "danger" : "default"}
@@ -357,7 +357,7 @@ export default function JobDetailPage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-ds-base border-t border-line py-ds-md text-ds-base text-muted">No candidates for this role yet.</p>
+              <p className="mt-ds-base border-t border-ds-border py-ds-md text-ds-base text-ds-text-secondary">No candidates for this role yet.</p>
             )}
             {candidates.length > CANDIDATE_PREVIEW_LIMIT ? (
               <div className="flex justify-center py-ds-xs">
@@ -378,16 +378,16 @@ export default function JobDetailPage() {
 
         {activeDetailTab === "overview" ? (
           <Card>
-            <CardHeader className="border-b border-line">
+            <CardHeader className="border-b border-ds-border">
               <button
                 type="button"
                 aria-expanded={jobDescriptionExpanded}
                 aria-controls="job-description-content"
                 onClick={() => setJobDescriptionExpanded((expanded) => !expanded)}
-                className="flex items-center gap-ds-xs rounded-ds-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="flex items-center gap-ds-xs rounded-ds-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-primary"
               >
                 <CardTitle>Job description</CardTitle>
-                <ChevronDown aria-hidden="true" className={`size-ds-base text-muted transition-transform ${jobDescriptionExpanded ? "rotate-180" : ""}`} />
+                <ChevronDown aria-hidden="true" className={`size-ds-base text-ds-text-secondary transition-transform ${jobDescriptionExpanded ? "rotate-180" : ""}`} />
               </button>
               <RowActionsMenu label="Job description actions">
                 <DropdownMenuItem asChild><a download={`${job.id}-job-description.txt`} href={jdHref}>Download</a></DropdownMenuItem>

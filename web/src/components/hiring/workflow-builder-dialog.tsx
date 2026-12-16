@@ -46,7 +46,7 @@ type DragTarget =
   | { type: "stage"; phase: PipelinePhase; id: string };
 type DropPosition = { type: DragTarget["type"]; id: string; index: number; side: "before" | "after" };
 
-const INSERTION_LINE = "relative before:pointer-events-none before:absolute before:inset-x-0 before:z-10 before:h-0.5 before:rounded-ds-full before:bg-accent before:shadow-[0_0_0_2px_var(--color-accent-soft)] before:content-none data-[insert=before]:before:-top-1.5 data-[insert=after]:before:-bottom-1.5 data-[insert]:before:content-['']";
+const INSERTION_LINE = "relative before:pointer-events-none before:absolute before:inset-x-0 before:z-10 before:h-0.5 before:rounded-ds-full before:bg-ds-primary before:shadow-[0_0_0_2px_var(--color-accent-soft)] before:content-none data-[insert=before]:before:-top-1.5 data-[insert=after]:before:-bottom-1.5 data-[insert]:before:content-['']";
 
 function importedPhase(stage: WorkflowStage, index: number, total: number): PipelinePhase {
   if (stage.phase) return stage.phase;
@@ -293,7 +293,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose(); }}>
       <DialogContent className="w-[min(880px,calc(100vw-28px))] gap-0 p-0">
-        <DialogHeader className="border-b border-line px-ds-lg py-ds-md pr-ds-xxl">
+        <DialogHeader className="border-b border-ds-border px-ds-lg py-ds-md pr-ds-xxl">
           <DialogTitle>{step === "stages" ? "Add or edit workflow stages" : workflow || job ? "Edit workflow" : "Create new workflow"}</DialogTitle>
           <DialogDescription>
             {step === "stages" ? currentName : job ? `Configure the workflow for ${job.title}.` : "Name the workflow and choose where it can be used."}
@@ -318,7 +318,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                 <Field label="Workflow name" error={error}>
                   <Input autoFocus required value={name} onChange={(event) => { setName(event.target.value); setError(""); }} placeholder="e.g. Product Hiring" />
                 </Field>
-                <div className="grid gap-ds-base rounded-ds-xl bg-background p-ds-base sm:grid-cols-2">
+                <div className="grid gap-ds-base rounded-ds-xl bg-ds-bg-layout p-ds-base sm:grid-cols-2">
                   <Field label="Department (optional)">
                     <Select value={department} onChange={(event) => setDepartment(event.target.value)}>
                       <option value="">All departments</option>
@@ -332,14 +332,14 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
               </>
             )}
             <section aria-labelledby="current-workflow-title" className="grid min-w-0 gap-ds-xs">
-              <h3 id="current-workflow-title" className="text-ds-base font-semibold">Current workflow</h3>
+              <h3 id="current-workflow-title" className="text-ds-base font-ds-strong">Current workflow</h3>
               <div className="min-w-0 overflow-x-auto pb-ds-xxs">
                 <ol role="list" aria-label="Workflow stage types" className="flex w-max gap-ds-sm">
                   {phaseOrder.map((phase) => {
                     const Icon = PHASE_ICONS[phase];
                     return (
-                      <li key={phase} className="flex w-24 flex-col items-center justify-center gap-ds-xs rounded-ds-lg border border-dashed border-line bg-background px-ds-xs py-ds-sm text-center text-ds-sm text-muted">
-                        <Icon className="size-ds-base text-accent-hover" aria-hidden="true" />
+                      <li key={phase} className="flex w-24 flex-col items-center justify-center gap-ds-xs rounded-ds-lg border border-dashed border-ds-border bg-ds-bg-layout px-ds-xs py-ds-sm text-center text-ds-sm text-ds-text-secondary">
+                        <Icon className="size-ds-base text-ds-primary-text-active" aria-hidden="true" />
                         {PIPELINE_PHASES[phase].label}
                       </li>
                     );
@@ -347,7 +347,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                 </ol>
               </div>
             </section>
-            <DialogFooter className="border-t border-line pt-ds-base">
+            <DialogFooter className="border-t border-ds-border pt-ds-base">
               <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
               <Button type="submit">Save and proceed</Button>
             </DialogFooter>
@@ -378,15 +378,15 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                   key={phase}
                   data-reorder-phase={phase}
                   data-insert={dropTarget?.type === "phase" && dropTarget.id === phase ? dropTarget.side : undefined}
-                  className={`grid min-w-0 gap-ds-xs rounded-ds-xl border border-line p-ds-sm ${INSERTION_LINE}`}
+                  className={`grid min-w-0 gap-ds-xs rounded-ds-xl border border-ds-border p-ds-sm ${INSERTION_LINE}`}
                 >
-                  <legend className="px-ds-xs text-ds-base font-semibold text-foreground">
+                  <legend className="px-ds-xs text-ds-base font-ds-strong text-ds-text">
                     <span className="inline-flex items-center gap-ds-xs">
                       <button
                         type="button"
                         title="Drag to reorder, or use the Up and Down arrow keys"
                         aria-label={`Reorder ${label} group`}
-                        className="inline-grid size-7 cursor-grab touch-none place-items-center rounded-ds-base text-muted hover:bg-background focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing disabled:cursor-default"
+                        className="inline-grid size-ds-control cursor-grab touch-none place-items-center rounded-ds-base text-ds-text-secondary hover:bg-ds-bg-layout focus-visible:outline-2 focus-visible:outline-ds-primary active:cursor-grabbing disabled:cursor-default"
                         disabled={Boolean(stageDraft)}
                         onPointerDown={(event) => startDrag(event, phaseTarget, label)}
                         onPointerMove={trackDrag}
@@ -396,7 +396,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                       >
                         <GripVertical className="size-ds-base" aria-hidden="true" />
                       </button>
-                      <Icon className="size-ds-base text-accent-hover" aria-hidden="true" />{label}
+                      <Icon className="size-ds-base text-ds-primary-text-active" aria-hidden="true" />{label}
                     </span>
                   </legend>
                   {group.filter((stage) => stage.id !== stageDraft?.id).map((stage) => {
@@ -407,13 +407,13 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                         key={stage.id}
                         data-reorder-stage={stage.id}
                         data-insert={dropTarget?.type === "stage" && dropTarget.id === stage.id ? dropTarget.side : undefined}
-                        className={`flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-lg bg-background px-ds-sm py-ds-xs ${INSERTION_LINE}`}
+                        className={`flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-lg bg-ds-bg-layout px-ds-sm py-ds-xs ${INSERTION_LINE}`}
                       >
                         <button
                           type="button"
                           title="Drag to reorder, or use the Up and Down arrow keys"
                           aria-label={`Reorder ${stage.name} stage`}
-                          className="inline-grid size-7 cursor-grab touch-none place-items-center rounded-ds-base text-muted hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing disabled:cursor-default"
+                          className="inline-grid size-ds-control cursor-grab touch-none place-items-center rounded-ds-base text-ds-text-secondary hover:bg-ds-bg-container focus-visible:outline-2 focus-visible:outline-ds-primary active:cursor-grabbing disabled:cursor-default"
                           disabled={Boolean(stageDraft)}
                           onPointerDown={(event) => startDrag(event, stageTarget, stage.name)}
                           onPointerMove={trackDrag}
@@ -423,7 +423,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                         >
                           <GripVertical className="size-ds-base" aria-hidden="true" />
                         </button>
-                        <span className="min-w-0 flex-1 text-ds-base font-medium wrap-anywhere">{stage.name}</span>
+                        <span className="min-w-0 flex-1 text-ds-base font-normal wrap-anywhere">{stage.name}</span>
                         <div className="flex items-center gap-ds-xxs">
                           <Button type="button" variant="ghost" size="icon" aria-label={`Move ${stage.name} up`} disabled={Boolean(stageDraft) || index === 0} onClick={() => moveStage(phase, stage.id, index - 1)}><ArrowUp className="size-ds-base" /></Button>
                           <Button type="button" variant="ghost" size="icon" aria-label={`Move ${stage.name} down`} disabled={Boolean(stageDraft) || index === group.length - 1} onClick={() => moveStage(phase, stage.id, index + 1)}><ArrowDown className="size-ds-base" /></Button>
@@ -434,7 +434,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                     );
                   })}
                   {stageDraft?.phase === phase ? (
-                    <form className="grid gap-ds-sm rounded-ds-lg bg-background p-ds-sm" onSubmit={saveStage}>
+                    <form className="grid gap-ds-sm rounded-ds-lg bg-ds-bg-layout p-ds-sm" onSubmit={saveStage}>
                       <div className="grid gap-ds-sm sm:grid-cols-2">
                         <Field label="Stage name" error={stageError}>
                           <Input autoFocus required value={stageDraft.name} onChange={(event) => setStageDraft({ ...stageDraft, name: event.target.value })} />
@@ -457,14 +457,14 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                       </div>
                     </form>
                   ) : null}
-                  <Button type="button" variant="secondary" size="sm" className="border-dashed text-accent-hover" disabled={Boolean(stageDraft)} aria-label={`Add stage to ${label}`} onClick={() => openStage({ id: uid(), name: "", criteria: "", phase, kind })}>
+                  <Button type="button" variant="secondary" size="sm" className="border-dashed text-ds-primary-text-active" disabled={Boolean(stageDraft)} aria-label={`Add stage to ${label}`} onClick={() => openStage({ id: uid(), name: "", criteria: "", phase, kind })}>
                       <Plus className="size-ds-base" aria-hidden="true" /> Add stage
                   </Button>
                 </fieldset>
               );
             })}
-            {error ? <p role="alert" className="text-ds-base text-ds-error-text">{error}</p> : null}
-            <DialogFooter className="border-t border-line pt-ds-base">
+            {error ? <p role="alert" className="text-ds-base text-ds-red-7">{error}</p> : null}
+            <DialogFooter className="border-t border-ds-border pt-ds-base">
               <Button type="button" variant="ghost" disabled={mutation.isPending || Boolean(stageDraft)} onClick={() => { setError(""); setStep("details"); }}>Back</Button>
               <Button type="button" variant="secondary" disabled={mutation.isPending} onClick={onClose}>Cancel</Button>
               <Button type="button" disabled={mutation.isPending || Boolean(stageDraft)} onClick={saveWorkflow}>
@@ -476,10 +476,10 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
         {dragPreview ? createPortal(
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed z-[100] flex max-w-48 items-center gap-ds-xs rounded-ds-lg border border-accent/30 bg-surface/85 px-ds-sm py-ds-xs text-ds-base font-semibold text-foreground shadow-ds-secondary shadow-accent/20 backdrop-blur-sm"
+            className="pointer-events-none fixed z-[100] flex max-w-48 items-center gap-ds-xs rounded-ds-lg border border-ds-primary-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base font-ds-strong text-ds-text shadow-ds-secondary backdrop-blur-sm"
             style={{ left: dragPreview.x, top: dragPreview.y }}
           >
-            <GripVertical className="size-ds-base shrink-0 text-accent" />
+            <GripVertical className="size-ds-base shrink-0 text-ds-primary-text-active" />
             <span className="truncate">{dragPreview.label}</span>
           </div>,
           document.body,

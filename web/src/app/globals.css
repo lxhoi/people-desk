@@ -11,6 +11,8 @@
   --primary-hover: var(--color-ds-primary-hover);
   --primary-soft: var(--color-ds-primary-bg);
   --danger: var(--color-ds-error);
+  --ds-line-width: 1px; /* lineWidth */
+  --ds-line-width-bold: 2px; /* lineWidthBold */
   --interaction-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -57,6 +59,7 @@
   --shadow-ds-tertiary: 0 2px 4px 0 rgb(0 0 0 / 0.03), 0 1px 6px -1px rgb(0 0 0 / 0.03), 0 1px 2px 0 rgb(0 0 0 / 0.05); /* boxShadowTertiary */
   --shadow-ds-secondary: 0 9px 28px 8px rgb(0 0 0 / 0.05), 0 3px 6px -4px rgb(0 0 0 / 0.12), 0 6px 16px 0 rgb(0 0 0 / 0.08); /* boxShadowSecondary */
   --shadow-ds-card: 0 5px 12px 4px rgb(0 0 0 / 0.09), 0 3px 6px 0 rgb(0 0 0 / 0.12), 0 1px 2px -2px rgb(0 0 0 / 0.16); /* boxShadowCard */
+  --font-weight-ds-strong: 700; /* fontWeightStrong */
   /* peopleDesk Design System colour tokens (Figma: peopleDesk - Design System). */
   --color-ds-primary: #6d4aff; /* colorPrimary */
   --color-ds-primary-hover: #9685ff; /* colorPrimaryHover */
@@ -95,6 +98,12 @@
   --color-ds-bg-container: #ffffff; /* colorBgContainer */
   --color-ds-bg-spotlight: rgb(0 0 0 / 0.85); /* colorBgSpotlight */
   --color-ds-bg-text-hover: rgb(0 0 0 / 0.06); /* colorBgTextHover */
+  --color-ds-bg-mask: rgb(0 0 0 / 0.45); /* colorBgMask */
+  --color-ds-text-light-solid: #ffffff; /* colorTextLightSolid */
+  /* DS palette steps used where a map token fails WCAG AA contrast (see figma-wcag-contrast-fix). */
+  --color-ds-red-7: #cf1322; /* red/7 */
+  --color-ds-green-8: #237804; /* green/8 */
+  --color-ds-gold-9: #874d00; /* gold/9 */
 }
 
 @theme inline {

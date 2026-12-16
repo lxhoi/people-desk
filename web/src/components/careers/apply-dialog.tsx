@@ -98,7 +98,7 @@ function AccountStep({
 
   return (
     <div className="grid gap-ds-base">
-      <div role="tablist" aria-label="Candidate account" className="grid grid-cols-2 gap-ds-xxs rounded-ds-xl border border-ds-border bg-white p-ds-xxs">
+      <div role="tablist" aria-label="Candidate account" className="grid grid-cols-2 gap-ds-xxs rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-xxs">
         {([["signin", "Sign in"], ["register", "Register"]] as const).map(([key, label]) => (
           <button
             key={key}
@@ -107,8 +107,8 @@ function AccountStep({
             aria-selected={mode === key}
             onClick={() => setMode(key)}
             className={cn(
-              "min-h-9 rounded-ds-lg text-ds-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
-              mode === key ? "bg-ds-primary text-white" : "text-ds-text-secondary hover:bg-ds-primary-bg"
+              "min-h-ds-control rounded-ds-lg text-ds-base font-ds-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
+              mode === key ? "bg-ds-primary text-ds-text-light-solid" : "text-ds-text-secondary hover:bg-ds-primary-bg"
             )}
           >
             {label}
@@ -277,20 +277,20 @@ export function ApplyDialog({ job }: { job: Job }) {
               </DialogDescription>
             </DialogHeader>
             <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base text-ds-base">
-              <p className="font-semibold text-ds-text">Candidate Portal link</p>
+              <p className="font-ds-strong text-ds-text">Candidate Portal link</p>
               <p className="mt-ds-xxs text-ds-text-secondary">
                 Track your application status, complete assessments, and book interviews here:
               </p>
               <Link
                 href={`/candidate-portal?token=${encodeURIComponent(portalToken)}`}
-                className="mt-ds-xs inline-block font-semibold text-ds-primary underline"
+                className="mt-ds-xs inline-block font-ds-strong text-ds-primary-text-active underline"
               >
                 Open Candidate Portal →
               </Link>
               {account ? (
                 <p className="mt-ds-xs text-ds-sm text-ds-text-secondary">
                   You can also find it under{" "}
-                  <Link href="/candidate-portal" className="font-semibold text-ds-primary underline">My applications</Link>.
+                  <Link href="/candidate-portal" className="font-ds-strong text-ds-primary-text-active underline">My applications</Link>.
                 </p>
               ) : null}
             </div>

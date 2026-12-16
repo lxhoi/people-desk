@@ -19,7 +19,7 @@ export const DropdownMenuContent = React.forwardRef<
       sideOffset={sideOffset}
       align="end"
       className={cn(
-        "dropdown-menu-content z-50 min-w-[180px] rounded-ds-xl border border-ds-border bg-white p-ds-xs shadow-ds-secondary",
+        "dropdown-menu-content z-50 min-w-[180px] rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-xs shadow-ds-secondary",
         className
       )}
       {...props}
@@ -35,9 +35,9 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "flex cursor-pointer select-none items-center rounded-ds-lg px-ds-sm py-ds-xs text-ds-base font-medium outline-none transition-colors focus:bg-ds-primary-bg",
-      "data-[disabled]:cursor-not-allowed data-[disabled]:text-ds-text-tertiary data-[disabled]:focus:bg-transparent",
-      destructive ? "text-ds-error-text focus:bg-ds-error-bg" : "text-ds-text",
+      "flex cursor-pointer select-none items-center rounded-ds-lg px-ds-sm py-ds-xs text-ds-base font-normal outline-none transition-colors focus:bg-ds-primary-bg",
+      "data-[disabled]:cursor-not-allowed data-[disabled]:text-ds-text-secondary data-[disabled]:focus:bg-transparent",
+      destructive ? "text-ds-red-7 focus:bg-ds-error-bg" : "text-ds-text",
       className
     )}
     {...props}
@@ -54,7 +54,7 @@ export const RowActionsButton = React.forwardRef<
     type="button"
     variant="secondary"
     size="icon"
-    className={cn("size-ds-xl text-muted hover:text-foreground", className)}
+    className={cn("size-ds-xl text-ds-text-secondary hover:text-ds-text", className)}
     {...props}
   >
     <EllipsisVertical className="size-ds-base" aria-hidden="true" />
@@ -68,7 +68,7 @@ export function RowActionsMenu({ label, children }: { label: string; children: R
       <DropdownMenuTrigger asChild>
         <RowActionsButton aria-label={label} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="border-line bg-surface">{children}</DropdownMenuContent>
+      <DropdownMenuContent className="border-ds-border bg-ds-bg-container">{children}</DropdownMenuContent>
     </DropdownMenu>
   );
 }

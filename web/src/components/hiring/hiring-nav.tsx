@@ -21,16 +21,16 @@ export function HiringNav({ active }: { active: HiringTab }) {
   return (
     <nav
       aria-label="Hiring sections"
-      className="inline-flex flex-wrap gap-ds-xxs rounded-ds-xl border border-ds-border bg-white p-ds-xxs"
+      className="inline-flex flex-wrap gap-ds-xxs rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-xxs"
     >
       {tabs.map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}
           className={cn(
-            "rounded-ds-lg px-ds-base py-ds-xs text-ds-base font-semibold transition-colors",
+            "rounded-ds-lg px-ds-base py-ds-xs text-ds-base font-ds-strong transition-colors",
             active === tab.key
-              ? "bg-ds-primary text-white"
+              ? "bg-ds-primary text-ds-text-light-solid"
               : "text-ds-text-secondary hover:bg-ds-primary-bg hover:text-ds-text"
           )}
         >

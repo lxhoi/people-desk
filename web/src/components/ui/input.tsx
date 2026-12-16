@@ -11,8 +11,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       ref={ref}
       aria-invalid={invalid || props["aria-invalid"]}
       className={cn(
-        "flex h-9 w-full rounded-ds-lg border border-ds-border bg-white px-ds-sm py-ds-xs text-ds-base text-ds-text placeholder:text-ds-text-placeholder focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
-        invalid && "border-2 border-ds-error text-ds-error-text focus-visible:ring-ds-error",
+        "flex h-ds-control w-full rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base text-ds-text placeholder:text-ds-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
+        invalid && "border-(length:--ds-line-width-bold) border-ds-error text-ds-red-7 focus-visible:ring-ds-error",
         className
       )}
       {...props}
@@ -31,8 +31,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       ref={ref}
       aria-invalid={invalid || props["aria-invalid"]}
       className={cn(
-        "flex min-h-[84px] w-full rounded-ds-lg border border-ds-border bg-white px-ds-sm py-ds-xs text-ds-base text-ds-text placeholder:text-ds-text-placeholder focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
-        invalid && "border-2 border-ds-error text-ds-error-text focus-visible:ring-ds-error",
+        "flex min-h-[84px] w-full rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base text-ds-text placeholder:text-ds-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
+        invalid && "border-(length:--ds-line-width-bold) border-ds-error text-ds-red-7 focus-visible:ring-ds-error",
         className
       )}
       {...props}
@@ -51,8 +51,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       ref={ref}
       aria-invalid={invalid || props["aria-invalid"]}
       className={cn(
-        "flex h-9 w-full rounded-ds-lg border border-ds-border bg-white px-ds-sm py-ds-xs text-ds-base text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
-        invalid && "border-2 border-ds-error text-ds-error-text focus-visible:ring-ds-error",
+        "flex h-ds-control w-full rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
+        invalid && "border-(length:--ds-line-width-bold) border-ds-error text-ds-red-7 focus-visible:ring-ds-error",
         className
       )}
       {...props}
@@ -74,9 +74,9 @@ export function Field({
 }) {
   return (
     <label className="grid gap-ds-xs text-ds-base text-ds-text">
-      <span className={error ? "text-ds-error-text" : undefined}>{label}</span>
+      <span className={error ? "text-ds-red-7" : undefined}>{label}</span>
       {children}
-      {error ? <span className="text-ds-sm font-semibold text-ds-error-text">{error}</span> : null}
+      {error ? <span className="text-ds-sm font-ds-strong text-ds-red-7">{error}</span> : null}
     </label>
   );
 }

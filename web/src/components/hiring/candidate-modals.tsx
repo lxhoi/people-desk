@@ -105,12 +105,12 @@ export function CandidateProfileDialog({
           <header className="flex items-center gap-ds-base rounded-ds-xl bg-ds-primary-bg p-ds-base">
             <div
               aria-hidden="true"
-              className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-ds-full border-2 border-white bg-ds-primary-bg text-ds-lg font-bold text-ds-primary-text-active shadow-ds-tertiary"
+              className="grid h-ds-xxl w-ds-xxl shrink-0 place-items-center overflow-hidden rounded-ds-full border-(length:--ds-line-width-bold) border-ds-bg-container bg-ds-primary-bg text-ds-lg font-ds-strong text-ds-primary-text-active shadow-ds-tertiary"
             >
               {initials(candidate.name)}
             </div>
             <div>
-              <p className="text-ds-lg font-bold text-ds-primary-text-active">{candidate.cvFileName ? "Applicant" : profile.headline}</p>
+              <p className="text-ds-lg font-ds-strong text-ds-primary-text-active">{candidate.cvFileName ? "Applicant" : profile.headline}</p>
               <p className="text-ds-sm text-ds-text-secondary">
                 {candidate.email}{candidate.cvFileName ? "" : ` · ${profile.location}`}
               </p>
@@ -118,13 +118,13 @@ export function CandidateProfileDialog({
           </header>
 
           <section className="border-t border-ds-border-secondary pt-ds-sm">
-            <h3 className="mb-ds-xxs font-bold">Professional summary</h3>
+            <h3 className="mb-ds-xxs font-ds-strong">Professional summary</h3>
             <p className="text-ds-text-secondary">{candidate.cv || (candidate.cvFileName ? "Resume uploaded. Download it to review the candidate’s experience." : profile.summary)}</p>
           </section>
 
           {!candidate.cvFileName ? <>
           <section className="border-t border-ds-border-secondary pt-ds-sm">
-            <h3 className="mb-ds-xs font-bold">Core skills</h3>
+            <h3 className="mb-ds-xs font-ds-strong">Core skills</h3>
             <div className="flex flex-wrap gap-ds-xs">
               {profile.skills.map((skill) => (
                 <Badge key={skill} variant="muted">
@@ -135,11 +135,11 @@ export function CandidateProfileDialog({
           </section>
 
           <section className="border-t border-ds-border-secondary pt-ds-sm">
-            <h3 className="mb-ds-xs font-bold">Experience</h3>
+            <h3 className="mb-ds-xs font-ds-strong">Experience</h3>
             <div className="grid gap-ds-sm">
               {profile.experience.map((rec) => (
                 <div key={rec.title}>
-                  <h4 className="font-semibold">{rec.title}</h4>
+                  <h4 className="font-ds-strong">{rec.title}</h4>
                   <p className="text-ds-sm text-ds-text-secondary">
                     {rec.company} · {rec.dates}
                   </p>
@@ -150,21 +150,21 @@ export function CandidateProfileDialog({
           </section>
 
           <section className="border-t border-ds-border-secondary pt-ds-sm">
-            <h3 className="mb-ds-xxs font-bold">Education</h3>
-            <p className="font-medium">{profile.degree}</p>
+            <h3 className="mb-ds-xxs font-ds-strong">Education</h3>
+            <p className="font-normal">{profile.degree}</p>
             <p className="text-ds-sm text-ds-text-secondary">{profile.education}</p>
           </section>
 
           <section className="border-t border-ds-border-secondary pt-ds-sm">
-            <h3 className="mb-ds-xxs font-bold">Portfolio</h3>
+            <h3 className="mb-ds-xxs font-ds-strong">Portfolio</h3>
             <p className="text-ds-primary-text-active">{profile.portfolio}</p>
           </section>
           </> : null}
 
           <section className="border-t border-ds-border-secondary pt-ds-sm">
-            <h3 className="mb-ds-xxs font-bold">Application</h3>
+            <h3 className="mb-ds-xxs font-ds-strong">Application</h3>
             <p className="text-ds-text-secondary">{candidate.answer}</p>
-            <p className="mt-ds-xs text-ds-sm font-medium text-ds-text-secondary">
+            <p className="mt-ds-xs text-ds-sm font-normal text-ds-text-secondary">
               Applied for {job?.title} · Current stage: {candidate.stages[candidate.stage]?.name} ·{" "}
               {OUTCOME_LABELS[candidate.outcome]}
             </p>
@@ -172,9 +172,9 @@ export function CandidateProfileDialog({
 
           {fit ? (
             <section className="border-t border-ds-border-secondary pt-ds-sm">
-              <h3 className="mb-ds-xxs font-bold">Top-fits score</h3>
+              <h3 className="mb-ds-xxs font-ds-strong">Top-fits score</h3>
               <p className="text-ds-text-secondary">
-                <span className="font-semibold tabular-nums">{fit.score}/100</span> · {fitLabel(fit.score)}
+                <span className="font-ds-strong tabular-nums">{fit.score}/100</span> · {fitLabel(fit.score)}
                 {fit.matched.length ? ` · Matches: ${fit.matched.join(", ")}` : ""}
               </p>
             </section>
@@ -182,7 +182,7 @@ export function CandidateProfileDialog({
 
           {hasCoverLetter ? (
             <section className="border-t border-ds-border-secondary pt-ds-sm">
-              <h3 className="mb-ds-xxs font-bold">Cover letter</h3>
+              <h3 className="mb-ds-xxs font-ds-strong">Cover letter</h3>
               {candidate.coverLetter ? (
                 <p className="whitespace-pre-line text-ds-text-secondary">{candidate.coverLetter}</p>
               ) : (
@@ -627,7 +627,7 @@ export function AcceptNextStageDialog({
                     : "";
                 return (
                   <li key={row.id} className="flex items-center justify-between gap-ds-xs">
-                    <span className="font-semibold text-ds-text">
+                    <span className="font-ds-strong text-ds-text">
                       {idx + 1}. {row.name}
                       {marker}
                     </span>
@@ -705,7 +705,7 @@ export function AcceptNextStageDialog({
                 className="grid gap-ds-sm border-t border-ds-border-secondary pt-ds-sm"
               >
                 <div className="flex items-center justify-between">
-                  <p className="text-ds-base font-bold text-ds-text">Assessment List</p>
+                  <p className="text-ds-base font-ds-strong text-ds-text">Assessment List</p>
                   <Button
                     type="button"
                     variant="secondary"
@@ -730,7 +730,7 @@ export function AcceptNextStageDialog({
                         className={`flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl border p-ds-sm text-ds-base transition-colors ${
                           isSelected
                             ? "border-ds-primary bg-ds-primary-bg"
-                            : "border-ds-border-secondary bg-white"
+                            : "border-ds-border-secondary bg-ds-bg-container"
                         } ${isPublished ? "cursor-pointer hover:border-ds-primary-border" : ""}`}
                       >
                         <div className="flex items-center gap-ds-sm">
@@ -743,7 +743,7 @@ export function AcceptNextStageDialog({
                             aria-label={`Select ${test.title}`}
                             className="h-ds-base w-ds-base accent-ds-primary"
                           />
-                          <span className="font-semibold text-ds-text">{test.title}</span>
+                          <span className="font-ds-strong text-ds-text">{test.title}</span>
                           <Badge variant={isPublished ? "success" : "muted"}>
                             {JOB_STATUS_LABELS[test.status]}
                           </Badge>
@@ -783,7 +783,7 @@ export function AcceptNextStageDialog({
                 </ul>
 
                 {!publishedTests.length ? (
-                  <p className="text-ds-sm font-medium text-ds-error-text">
+                  <p className="text-ds-sm font-normal text-ds-red-7">
                     Publish an assessment above before sending.
                   </p>
                 ) : null}
@@ -1125,7 +1125,7 @@ export function PreviewAssessmentDialog({
         <ol className="grid gap-ds-sm text-ds-base">
           {assessment.questions.map((q, i) => (
             <li key={i} className="rounded-ds-xl border border-ds-border-secondary p-ds-sm">
-              <p className="font-semibold text-ds-text">
+              <p className="font-ds-strong text-ds-text">
                 {i + 1}. {q.prompt}
               </p>
               <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">Answer guide: {q.answer}</p>

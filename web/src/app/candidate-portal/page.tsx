@@ -103,8 +103,8 @@ function CandidatePortalContent() {
       <div className="mx-auto grid max-w-2xl gap-ds-md px-ds-lg py-ds-xxl">
         <header className="flex flex-wrap items-center justify-between gap-ds-sm">
           <div>
-            <p className="text-ds-sm font-bold uppercase text-ds-primary">Candidate Portal</p>
-            <h1 className="text-ds-xl font-bold text-ds-text">My applications</h1>
+            <p className="text-ds-sm font-ds-strong uppercase text-ds-primary-text-active">Candidate Portal</p>
+            <h1 className="text-ds-xl font-ds-strong text-ds-text">My applications</h1>
             <p className="text-ds-base text-ds-text-secondary">Signed in as {account.email}</p>
           </div>
           <div className="flex gap-ds-xs">
@@ -125,7 +125,7 @@ function CandidatePortalContent() {
                         className="flex items-center justify-between gap-ds-sm px-ds-md py-ds-base hover:bg-ds-fill-alter"
                       >
                         <span>
-                          <span className="block font-semibold text-ds-text">{appliedJob?.title ?? "Role"}</span>
+                          <span className="block font-ds-strong text-ds-text">{appliedJob?.title ?? "Role"}</span>
                           <span className="block text-ds-sm text-ds-text-secondary">
                             Applied {formatDateTime(item.created)} · {item.stages[item.stage]?.name}
                           </span>
@@ -152,7 +152,7 @@ function CandidatePortalContent() {
       <div className="mx-auto max-w-2xl px-ds-lg py-ds-xxl">
         <Card>
           <CardContent className="p-ds-xl text-center">
-            <h1 className="text-ds-xl font-bold text-ds-text">Candidate link not found</h1>
+            <h1 className="text-ds-xl font-ds-strong text-ds-text">Candidate link not found</h1>
             <p className="mt-ds-xs text-ds-base text-ds-text-secondary">
               Open a candidate from Hiring Workflow or apply on Public Careers.
             </p>
@@ -224,20 +224,20 @@ function CandidatePortalContent() {
 
   return (
     <div className="min-h-screen bg-ds-fill-alter">
-      <header className="border-b border-ds-border bg-white">
+      <header className="border-b border-ds-border bg-ds-bg-container">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-ds-lg py-ds-base">
           <div>
-            <p className="text-ds-sm font-bold uppercase text-ds-primary">Candidate Portal</p>
-            <h1 className="text-ds-lg font-bold text-ds-text">
+            <p className="text-ds-sm font-ds-strong uppercase text-ds-primary-text-active">Candidate Portal</p>
+            <h1 className="text-ds-lg font-ds-strong text-ds-text">
               {candidate.name} · {job?.title}
             </h1>
           </div>
           {account && candidate.accountEmail === account.email ? (
-            <Link href="/candidate-portal" className="text-ds-base font-semibold text-ds-primary hover:underline">
+            <Link href="/candidate-portal" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">
               My applications
             </Link>
           ) : null}
-          <Link href="/" className="text-ds-base font-semibold text-ds-primary hover:underline">
+          <Link href="/" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">
             Back to Workspace
           </Link>
         </div>
@@ -333,7 +333,7 @@ function CandidatePortalContent() {
                 Interviewer: <strong>{interview.interviewer ?? "Hiring Manager"}</strong>
               </p>
               {interview.status === "Confirmed" && interview.selected ? (
-                <p className="font-semibold text-ds-success-text-active">
+                <p className="font-ds-strong text-ds-green-8">
                   Confirmed for {formatDateTime(interview.selected)}
                 </p>
               ) : (
@@ -387,7 +387,7 @@ function CandidatePortalContent() {
               <ul className="grid gap-ds-sm">
                 {candidate.messages.map((m, i) => (
                   <li key={i} className="rounded-ds-xl border border-ds-border-secondary bg-ds-fill-alter p-ds-base">
-                    <p className="font-semibold text-ds-text">{m.subject}</p>
+                    <p className="font-ds-strong text-ds-text">{m.subject}</p>
                     <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{m.body}</p>
                     <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">{formatDateTime(m.date)}</p>
                   </li>

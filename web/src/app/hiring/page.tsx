@@ -206,7 +206,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
       <HiringNav active={activeTab} />
       <header className="flex flex-wrap items-end justify-between gap-ds-base">
         <div>
-          <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">
+          <h1 className="text-ds-h2 font-ds-strong text-ds-text">
             {headingByTab[activeTab].title}
           </h1>
           {headingByTab[activeTab].subtitle ? (
@@ -216,11 +216,11 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
         <div className="flex flex-wrap items-center gap-ds-xs">
           {activeTab === "jobs" ? (
             <>
-              <Button asChild variant="secondary" className="h-11 rounded-ds-xl px-ds-md">
+              <Button asChild variant="secondary" size="lg">
                 <Link href="/careers">Public Career <span aria-hidden="true">↗</span></Link>
               </Button>
               <Button
-                className="h-11 rounded-ds-xl px-ds-md"
+                size="lg"
                 onClick={() => {
                   setEditingJob(null);
                   setJobModalOpen(true);
@@ -255,11 +255,11 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
       <section>
           <div className="flex flex-wrap items-center justify-between gap-ds-sm border-b border-ds-border py-ds-sm">
             <label className="relative block w-full max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-ds-base w-ds-base -translate-y-1/2 text-ds-text-secondary" />
+              <Search className="pointer-events-none absolute left-ds-sm top-1/2 h-ds-base w-ds-base -translate-y-1/2 text-ds-text-secondary" />
               <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-ds-control-lg rounded-ds-xl border-ds-border pl-ds-xxl" />
             </label>
             <div className="flex flex-wrap items-center gap-ds-sm">
-              <label className="inline-flex min-h-ds-control-lg items-center gap-ds-xs text-ds-base font-medium text-ds-text">
+              <label className="inline-flex min-h-ds-control-lg items-center gap-ds-xs text-ds-base font-normal text-ds-text">
                 <input
                   type="checkbox"
                   className="size-ds-base accent-ds-primary"
@@ -270,7 +270,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
               </label>
               {selectedJobs.length ? (
                 <>
-                  <span className="text-ds-base tabular-nums text-muted">{formatCount(selectedJobs.length)} selected</span>
+                  <span className="text-ds-base tabular-nums text-ds-text-secondary">{formatCount(selectedJobs.length)} selected</span>
                   <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedJobIds(new Set())}>Clear</Button>
                   <Button type="button" size="sm" variant="danger" onClick={() => setConfirmDeleteJobs(selectedJobs)}>Delete selected</Button>
                 </>
@@ -292,18 +292,18 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                       if (!next.delete(department)) next.add(department);
                       return next;
                     })}
-                    className="inline-flex min-h-9 items-center gap-ds-xs rounded-ds-lg border border-line bg-surface px-ds-sm text-ds-base font-semibold text-foreground hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="inline-flex min-h-ds-control items-center gap-ds-xs rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm text-ds-base font-ds-strong text-ds-text hover:bg-ds-bg-text-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
                   >
-                    <ChevronDown aria-hidden="true" className={`size-ds-base text-muted transition-transform ${isExpanded ? "" : "-rotate-90"}`} />
+                    <ChevronDown aria-hidden="true" className={`size-ds-base text-ds-text-secondary transition-transform ${isExpanded ? "" : "-rotate-90"}`} />
                     {department}
-                    <span className="rounded-ds-full bg-surface-muted px-ds-xs text-ds-sm font-medium tabular-nums text-muted">{formatCount(jobs.length)}</span>
+                    <span className="rounded-ds-full bg-ds-bg-text-hover px-ds-xs text-ds-sm font-normal tabular-nums text-ds-text-secondary">{formatCount(jobs.length)}</span>
                   </button>
                   <div id={groupId} hidden={!isExpanded} className={isExpanded ? "mt-ds-sm grid gap-ds-sm" : undefined}>
                     {jobs.map((job) => {
                       const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
                       const applications = state.hiring.applications.filter((item) => item.job === job.id);
                       return (
-                        <article key={job.id} className="overflow-hidden rounded-ds-xl border border-line bg-surface">
+                        <article key={job.id} className="overflow-hidden rounded-ds-xl border border-ds-border bg-ds-bg-container">
                           <div className="flex flex-wrap items-center justify-between gap-ds-base px-ds-base py-ds-base sm:px-ds-md">
                             <input
                               type="checkbox"
@@ -317,18 +317,18 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                               })}
                             />
                             <div className="min-w-0 flex-1">
-                              <Link href={`/hiring/jobs/${job.id}`} className="text-ds-lg font-semibold text-foreground hover:text-accent-hover hover:underline">{job.title}</Link>
-                              <p className="mt-ds-xxs text-ds-base text-muted">
+                              <Link href={`/hiring/jobs/${job.id}`} className="text-ds-lg font-ds-strong text-ds-text hover:text-ds-primary-text-active hover:underline">{job.title}</Link>
+                              <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">
                                 {[job.department, job.location, job.employmentType ?? "Full time"].filter(Boolean).join(" · ")}
                               </p>
-                              <div className="mt-ds-xs flex flex-wrap items-center gap-ds-xs text-ds-sm font-medium text-muted">
-                                <label className="inline-flex min-h-ds-xl items-center gap-ds-xxs rounded-ds-full border border-line bg-white px-ds-sm"><BriefcaseBusiness className="h-3.5 w-3.5" /><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-7 border-0 bg-transparent px-0 py-0 text-ds-sm font-semibold focus-visible:ring-0"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open{!canOpenJob(job) ? " · missing details" : ""}</option><option value="closed">Closed</option></Select></label>
-                                <span className="inline-flex min-h-ds-xl items-center gap-ds-xs rounded-ds-full border border-line px-ds-sm"><Eye className="size-3.5" aria-hidden="true" />{job.status === "published" ? "Visible" : "Not visible"}</span>
+                              <div className="mt-ds-xs flex flex-wrap items-center gap-ds-xs text-ds-sm font-normal text-ds-text-secondary">
+                                <label className="inline-flex min-h-ds-xl items-center gap-ds-xxs rounded-ds-full border border-ds-border bg-ds-bg-container px-ds-sm"><BriefcaseBusiness className="h-ds-base w-ds-base" /><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-ds-control border-0 bg-transparent px-0 py-0 text-ds-sm font-ds-strong focus-visible:ring-0"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open{!canOpenJob(job) ? " · missing details" : ""}</option><option value="closed">Closed</option></Select></label>
+                                <span className="inline-flex min-h-ds-xl items-center gap-ds-xs rounded-ds-full border border-ds-border px-ds-sm"><Eye className="size-ds-base" aria-hidden="true" />{job.status === "published" ? "Visible" : "Not visible"}</span>
                                 <span className="px-ds-xxs">{job.hiringTeam?.join(", ") || workflow?.name || "Hiring team"}</span>
                               </div>
                             </div>
                             <div className="flex items-center gap-ds-sm">
-                              <div className="text-right text-ds-sm text-ds-text-secondary"><p>Active candidates</p><p className="mt-ds-xxs text-ds-lg font-semibold tabular-nums text-ds-text">{formatCount(applications.filter((item) => item.outcome === "active").length)}</p><Link href={`/hiring/jobs/${job.id}?tab=candidates`} className="mt-ds-xxs block font-semibold text-ds-primary-text-active hover:underline focus-visible:rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">View candidates</Link></div>
+                              <div className="text-right text-ds-sm text-ds-text-secondary"><p>Active candidates</p><p className="mt-ds-xxs text-ds-lg font-ds-strong tabular-nums text-ds-text">{formatCount(applications.filter((item) => item.outcome === "active").length)}</p><Link href={`/hiring/jobs/${job.id}?tab=candidates`} className="mt-ds-xxs block font-ds-strong text-ds-primary-text-active hover:underline focus-visible:rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">View candidates</Link></div>
                               <RowActionsMenu label={`More actions for ${job.title}`}>
                                 <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setForecastJob(job)}>View hiring forecast</DropdownMenuItem>
@@ -338,9 +338,9 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                               </RowActionsMenu>
                             </div>
                           </div>
-                          <div className="flex overflow-x-auto border-t border-line px-ds-base py-ds-sm sm:px-ds-md">
-                            <div className="mr-ds-sm grid min-w-[116px] shrink-0 content-center gap-ds-xxs border-r border-line pr-ds-base text-ds-sm text-ds-text-secondary">
-                              <span>Applicants <strong className="float-right tabular-nums text-foreground">{formatCount(applications.length)}</strong></span>
+                          <div className="flex overflow-x-auto border-t border-ds-border px-ds-base py-ds-sm sm:px-ds-md">
+                            <div className="mr-ds-sm grid min-w-[116px] shrink-0 content-center gap-ds-xxs border-r border-ds-border pr-ds-base text-ds-sm text-ds-text-secondary">
+                              <span>Applicants <strong className="float-right tabular-nums text-ds-text">{formatCount(applications.length)}</strong></span>
                             </div>
                             <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${maxStageColumns}, minmax(130px, 1fr))` }}>
                               {job.stages.map((stage, index) => {
@@ -349,10 +349,10 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                                   <Link
                                     key={stage.id}
                                     href={{ pathname: "/hiring/pipeline", query: { job: job.id, stage: index } }}
-                                    className="min-w-0 border-l border-line px-ds-sm py-ds-xs text-muted outline-none hover:bg-background hover:text-accent-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                                    className="min-w-0 border-l border-ds-border px-ds-sm py-ds-xs text-ds-text-secondary outline-none hover:bg-ds-bg-layout hover:text-ds-primary-text-active focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary"
                                   >
                                     <span className="block truncate text-ds-sm">{stage.name}</span>
-                                    <span className={`text-ds-base font-semibold tabular-nums ${count ? "text-foreground" : "text-muted"}`}>{formatCount(count)}<span className="sr-only"> active</span></span>
+                                    <span className={`text-ds-base font-ds-strong tabular-nums ${count ? "text-ds-text" : "text-ds-text-secondary"}`}>{formatCount(count)}<span className="sr-only"> active</span></span>
                                   </Link>
                                 );
                               })}
@@ -365,7 +365,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                 </section>
                 );
               })}
-              {!filteredJobs.length ? <div className="rounded-ds-xl border border-dashed border-ds-border bg-white p-ds-xxl text-center"><p className="text-ds-base text-ds-text-secondary">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-ds-sm" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
+              {!filteredJobs.length ? <div className="rounded-ds-xl border border-dashed border-ds-border bg-ds-bg-container p-ds-xxl text-center"><p className="text-ds-base text-ds-text-secondary">No jobs match these filters.</p><Button type="button" variant="secondary" size="sm" className="mt-ds-sm" onClick={() => { setJobFilters([]); setJobSearch(""); }}>Clear filters</Button></div> : null}
             </div>
           </section>
         </div>
@@ -386,7 +386,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                         type="button"
                         aria-expanded={expanded}
                         aria-controls={stagesId}
-                        className="flex cursor-pointer items-center gap-ds-xs rounded-ds-sm text-left hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="flex cursor-pointer items-center gap-ds-xs rounded-ds-sm text-left hover:text-ds-primary-text-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-primary"
                         onClick={() => setCollapsedWorkflows((current) => {
                           const next = new Set(current);
                           if (next.has(workflow.id)) next.delete(workflow.id);
@@ -394,11 +394,11 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                           return next;
                         })}
                       >
-                        <ChevronDown className={`size-ds-base shrink-0 text-muted transition-transform motion-reduce:transition-none ${expanded ? "" : "-rotate-90"}`} aria-hidden="true" />
+                        <ChevronDown className={`size-ds-base shrink-0 text-ds-text-secondary transition-transform motion-reduce:transition-none ${expanded ? "" : "-rotate-90"}`} aria-hidden="true" />
                         {workflow.name}
                       </button>
                     </CardTitle>
-                    <p className="mt-ds-xxs text-ds-base text-muted">
+                    <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">
                       {assignedJobs} {assignedJobs === 1 ? "assigned job" : "assigned jobs"} · {workflow.department ?? "All departments"} · {workflow.location ?? "All locations"}
                     </p>
                   </div>
@@ -410,7 +410,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                       aria-label={`Edit ${workflow.name}`}
                       onClick={() => setWorkflowBuilder({ workflow })}
                     >
-                      <Pencil className="size-3.5" aria-hidden="true" />
+                      <Pencil className="size-ds-base" aria-hidden="true" />
                       Edit
                     </Button>
                     {workflow.id !== DEFAULT_PIPELINE_ID ? (
@@ -448,7 +448,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
               {state.hiring.tests.map((test) => (
                 <TableRow key={test.id}>
                   <TableCell>
-                    <p className="font-bold">{test.title}</p>
+                    <p className="font-ds-strong">{test.title}</p>
                     <p className="text-ds-sm text-ds-text-secondary">{test.questions.length} questions</p>
                   </TableCell>
                   <TableCell>{test.minutes} min</TableCell>
@@ -501,7 +501,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                   </Button>
                 </CardHeader>
                 <CardContent className="grid gap-ds-xs text-ds-base">
-                  <p className="font-semibold text-ds-text">{tpl.subject}</p>
+                  <p className="font-ds-strong text-ds-text">{tpl.subject}</p>
                   <p className="text-ds-text-secondary">{tpl.body}</p>
                 </CardContent>
               </Card>
@@ -575,7 +575,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
             {viewingWorkflow?.stages.map((s, idx) => (
               <li key={s.id} className="rounded-ds-xl border border-ds-border-secondary p-ds-sm">
                 <div className="flex items-center justify-between gap-ds-xs">
-                  <span className="font-semibold text-ds-text">
+                  <span className="font-ds-strong text-ds-text">
                     {idx + 1}. {s.name}
                   </span>
                   <Badge variant="muted">{s.kind}</Badge>

@@ -133,29 +133,29 @@ function InterviewList({ candidates, showJob }: { candidates: CandidateApplicati
   const profileCandidate = candidates.find((item) => item.id === profileId) ?? null;
 
   if (!candidates.length) {
-    return <p className="px-ds-md py-ds-lg text-ds-base text-muted">No interviews are assigned to you right now.</p>;
+    return <p className="px-ds-md py-ds-lg text-ds-base text-ds-text-secondary">No interviews are assigned to you right now.</p>;
   }
 
   return (
     <>
-      <ul role="list" className="divide-y divide-line">
+      <ul role="list" className="divide-y divide-ds-border">
         {candidates.map((item) => {
           const interview = item.interviews[item.stage];
           const evaluated = interview?.status === "Completed" && Boolean(item.reviews[item.stage]);
           return (
             <li key={item.id} className="flex flex-wrap items-center gap-ds-sm px-ds-md py-ds-base">
-              <span aria-hidden="true" className="grid size-ds-control-lg shrink-0 place-items-center rounded-ds-full bg-accent-soft text-ds-base font-semibold text-accent-hover">
+              <span aria-hidden="true" className="grid size-ds-control-lg shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-base font-ds-strong text-ds-primary-text-active">
                 {initials(item.name)}
               </span>
               <div className="min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => setProfileId(item.id)}
-                  className="block rounded-ds-sm text-left font-semibold text-foreground hover:text-accent-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="block rounded-ds-sm text-left font-ds-strong text-ds-text hover:text-ds-primary-text-active hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-primary"
                 >
                   {item.name}
                 </button>
-                <p className="mt-ds-xxs text-ds-sm text-muted">
+                <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">
                   {showJob ? `${jobFor(item)?.title ?? item.job} · ` : ""}
                   {item.stages[item.stage]?.name}
                   {interview?.selected ? ` · ${formatDateTime(interview.selected)}` : interview?.slots.length ? ` · proposed ${interview.slots.map(formatDateTime).join(" or ")}` : ""}
@@ -200,7 +200,7 @@ export function InterviewerHiring() {
   return (
     <div className="grid gap-ds-md">
       <header>
-        <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Hiring</h1>
+        <h1 className="text-ds-h2 font-ds-strong text-ds-text">Hiring</h1>
         <p className="mt-ds-xs text-ds-base text-ds-text-secondary">
           Interviews assigned to you and the jobs you help hire for. HR manages jobs, workflows and candidate decisions.
         </p>
@@ -210,33 +210,33 @@ export function InterviewerHiring() {
         <CardHeader>
           <div>
             <CardTitle>My interviews</CardTitle>
-            <p className="mt-ds-xxs text-ds-base text-muted">{formatCount(myInterviews.length)} candidate{myInterviews.length === 1 ? "" : "s"} to interview</p>
+            <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{formatCount(myInterviews.length)} candidate{myInterviews.length === 1 ? "" : "s"} to interview</p>
           </div>
         </CardHeader>
-        <CardContent className="border-t border-line p-0">
+        <CardContent className="border-t border-ds-border p-0">
           <InterviewList candidates={myInterviews} showJob />
         </CardContent>
       </Card>
 
       <section className="grid gap-ds-sm">
-        <h2 className="text-ds-lg font-semibold text-foreground">My jobs</h2>
+        <h2 className="text-ds-lg font-ds-strong text-ds-text">My jobs</h2>
         {jobs.length ? jobs.map((job) => {
           const count = myInterviews.filter((candidate) => candidate.job === job.id).length;
           return (
-            <article key={job.id} className="flex flex-wrap items-center justify-between gap-ds-sm rounded-ds-xl border border-line bg-surface px-ds-md py-ds-base">
+            <article key={job.id} className="flex flex-wrap items-center justify-between gap-ds-sm rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-md py-ds-base">
               <div className="min-w-0">
-                <Link href={`/hiring/jobs/${job.id}`} className="text-ds-lg font-semibold text-foreground hover:text-accent-hover hover:underline">
+                <Link href={`/hiring/jobs/${job.id}`} className="text-ds-lg font-ds-strong text-ds-text hover:text-ds-primary-text-active hover:underline">
                   {job.title}
                 </Link>
-                <p className="mt-ds-xxs text-ds-base text-muted">{[job.department, job.location].join(" · ")}</p>
+                <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{[job.department, job.location].join(" · ")}</p>
               </div>
-              <div className="flex items-center gap-ds-sm text-ds-base text-muted">
+              <div className="flex items-center gap-ds-sm text-ds-base text-ds-text-secondary">
                 <Badge variant={job.status === "published" ? "success" : "muted"}>{JOB_STATUS_LABELS[job.status]}</Badge>
                 <span className="tabular-nums">{formatCount(count)} interview{count === 1 ? "" : "s"}</span>
               </div>
             </article>
           );
-        }) : <p className="text-ds-base text-muted">You are not on the hiring team for any job.</p>}
+        }) : <p className="text-ds-base text-ds-text-secondary">You are not on the hiring team for any job.</p>}
       </section>
     </div>
   );
@@ -247,16 +247,16 @@ export function InterviewerJobDetail({ job }: { job: Job }) {
   const myInterviews = useMyInterviews(job.id);
   return (
     <div className="grid gap-ds-md">
-      <Link href="/hiring" className="text-ds-base font-semibold text-ds-primary hover:underline">← Back to Hiring</Link>
-      <header className="rounded-ds-xl border border-line bg-surface px-ds-lg py-ds-md">
-        <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">{job.title}</h1>
-        <p className="mt-ds-xxs text-ds-base text-muted">{[job.department, job.location].join(" · ")}</p>
+      <Link href="/hiring" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">← Back to Hiring</Link>
+      <header className="rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-lg py-ds-md">
+        <h1 className="text-ds-h2 font-ds-strong text-ds-text">{job.title}</h1>
+        <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{[job.department, job.location].join(" · ")}</p>
       </header>
       <Card>
         <CardHeader>
           <CardTitle>My interviews for this job</CardTitle>
         </CardHeader>
-        <CardContent className="border-t border-line p-0">
+        <CardContent className="border-t border-ds-border p-0">
           <InterviewList candidates={myInterviews} showJob={false} />
         </CardContent>
       </Card>
@@ -265,7 +265,7 @@ export function InterviewerJobDetail({ job }: { job: Job }) {
         <CardContent><WorkflowStageOverview name={job.title} stages={job.stages} /></CardContent>
       </Card>
       <Card>
-        <CardHeader className="border-b border-line"><CardTitle>Job description</CardTitle></CardHeader>
+        <CardHeader className="border-b border-ds-border"><CardTitle>Job description</CardTitle></CardHeader>
         <JobDescriptionContent job={job} />
       </Card>
     </div>

@@ -14,17 +14,17 @@ export default function CareersPage() {
   const publishedJobs = SEED_JOBS.filter((job) => job.status === "published");
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-line bg-surface">
+    <div className="min-h-screen bg-ds-bg-layout">
+      <header className="border-b border-ds-border bg-ds-bg-container">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-ds-lg py-ds-base">
           <div className="flex items-center gap-ds-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={DEMO_COMPANY.logo} alt="" width={36} height={36} className="size-9 rounded-ds-xl" />
-            <p className="text-ds-base font-semibold text-foreground">{DEMO_COMPANY.name} Careers</p>
+            <img src={DEMO_COMPANY.logo} alt="" width={36} height={36} className="size-ds-control-lg rounded-ds-xl" />
+            <p className="text-ds-base font-ds-strong text-ds-text">{DEMO_COMPANY.name} Careers</p>
           </div>
           <Link
             href="/"
-            className="rounded-ds-lg px-ds-sm py-ds-xs text-ds-base font-medium text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-ds-lg px-ds-sm py-ds-xs text-ds-base font-normal text-ds-text-secondary hover:bg-ds-bg-text-hover hover:text-ds-text focus-visible:outline-2 focus-visible:outline-ds-primary"
           >
             Back to Workspace
           </Link>
@@ -33,8 +33,8 @@ export default function CareersPage() {
 
       <main className="mx-auto max-w-5xl px-ds-lg py-ds-xxl">
         <header className="mb-ds-lg">
-          <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground sm:text-ds-h1">Open roles at {DEMO_COMPANY.name}</h1>
-          <p className="mt-ds-xs text-ds-base text-muted sm:text-ds-lg">
+          <h1 className="text-ds-h2 font-ds-strong text-ds-text sm:text-ds-h1">Open roles at {DEMO_COMPANY.name}</h1>
+          <p className="mt-ds-xs text-ds-base text-ds-text-secondary sm:text-ds-lg">
             Join us in Ho Chi Minh City or work remotely in Vietnam.
           </p>
         </header>
