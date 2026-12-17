@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  BriefcaseBusiness,
   ChevronDown,
   Eye,
+  EyeOff,
   Pencil,
   Plus,
   Search,
@@ -168,7 +168,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   };
 
   const headingByTab: Record<HiringTab, { title: string; subtitle?: string }> = {
-    jobs: { title: "Joblist" },
+    jobs: { title: "Job postings" },
     workflows: {
       title: "Workflows",
     },
@@ -324,8 +324,8 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                                 {[job.department, job.location, job.employmentType ?? "Full time"].filter(Boolean).join(" · ")}
                               </p>
                               <div className="mt-ds-xs flex flex-wrap items-center gap-ds-xs text-ds-sm font-normal text-ds-text-secondary">
-                                <label className="inline-flex min-h-ds-xl items-center gap-ds-xxs rounded-ds-full border border-ds-border bg-ds-bg-container px-ds-sm"><BriefcaseBusiness className="h-ds-base w-ds-base" /><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-ds-control border-0 bg-transparent px-0 py-0 text-ds-sm font-ds-strong focus-visible:ring-0"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open{!canOpenJob(job) ? " · missing details" : ""}</option><option value="closed">Closed</option></Select></label>
-                                <span className="inline-flex min-h-ds-xl items-center gap-ds-xs rounded-ds-full border border-ds-border px-ds-sm"><Eye className="size-ds-base" aria-hidden="true" />{job.status === "published" ? "Visible" : "Not visible"}</span>
+                                <label className={`inline-flex min-h-ds-xl items-center gap-ds-xs rounded-ds-full border px-ds-sm ${lifecycleStatus(job) === "open" ? "border-ds-success-border bg-ds-success-bg text-ds-success-text-active" : "border-transparent bg-ds-fill-tertiary text-ds-text-tertiary"}`}><span aria-hidden="true" className={`size-ds-xs shrink-0 rounded-ds-full ${lifecycleStatus(job) === "open" ? "bg-ds-success" : "bg-ds-text-tertiary"}`} /><Select aria-label={`${job.title} status`} value={lifecycleStatus(job)} onChange={(event) => changeLifecycleStatus(job, event.target.value as JobLifecycleStatus)} className="h-ds-control border-0 bg-transparent px-0 py-0 text-ds-sm font-ds-strong text-inherit focus-visible:ring-0"><option value="draft">Draft</option><option value="open" disabled={!canOpenJob(job)}>Open{!canOpenJob(job) ? " · missing details" : ""}</option><option value="closed">Closed</option></Select></label>
+                                {job.status === "published" ? <span className="inline-flex min-h-ds-xl items-center gap-ds-xs rounded-ds-full border border-ds-border bg-ds-bg-container px-ds-sm text-ds-text"><Eye className="size-ds-base" aria-hidden="true" />Visible</span> : <span className="inline-flex min-h-ds-xl items-center gap-ds-xs rounded-ds-full border border-transparent bg-ds-fill-tertiary px-ds-sm text-ds-text-tertiary"><EyeOff className="size-ds-base" aria-hidden="true" />Not visible</span>}
                                 <span className="px-ds-xxs">{job.hiringTeam?.join(", ") || workflow?.name || "Hiring team"}</span>
                               </div>
                             </div>
@@ -341,17 +341,18 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                             </div>
                           </div>
                           <div className="flex overflow-x-auto border-t border-ds-border px-ds-base py-ds-sm sm:px-ds-md">
-                            <div className="mr-ds-sm grid min-w-ds-steps-desc shrink-0 content-center gap-ds-xxs border-r border-ds-border pr-ds-base text-ds-sm text-ds-text-secondary">
-                              <span>Applicants <strong className="float-right tabular-nums text-ds-text">{formatCount(applications.length)}</strong></span>
+                            <div className="w-ds-steps-desc shrink-0 border-r border-ds-border py-ds-xs pr-ds-sm text-ds-text-secondary">
+                              <span className="block truncate text-ds-sm">Applicants</span>
+                              <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{formatCount(applications.length)}</span>
                             </div>
-                            <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns: `repeat(${maxStageColumns}, minmax(130px, 1fr))` }}>
+                            <div className="grid min-w-0 justify-start" style={{ gridTemplateColumns: `repeat(${maxStageColumns}, minmax(120px, 168px))` }}>
                               {job.stages.map((stage, index) => {
                                 const count = applications.filter((app) => app.outcome === "active" && app.stage === index).length;
                                 return (
                                   <Link
                                     key={stage.id}
                                     href={{ pathname: "/hiring/pipeline", query: { job: job.id, stage: index } }}
-                                    className="min-w-0 border-l border-ds-border px-ds-sm py-ds-xs text-ds-text-secondary outline-none hover:bg-ds-bg-layout hover:text-ds-primary-text-active focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary"
+                                    className="min-w-0 border-l border-ds-border px-ds-sm py-ds-xs text-ds-text-secondary outline-none first:border-l-0 hover:bg-ds-bg-layout hover:text-ds-primary-text-active focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary"
                                   >
                                     <span className="block truncate text-ds-sm">{stage.name}</span>
                                     <span className={`text-ds-base font-ds-strong tabular-nums ${count ? "text-ds-text" : "text-ds-text-secondary"}`}>{formatCount(count)}<span className="sr-only"> active</span></span>
