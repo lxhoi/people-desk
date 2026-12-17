@@ -87,7 +87,7 @@ export default function JobDetailPage() {
           <CardContent className="p-ds-xl text-center">
             <h1 className="text-ds-xl font-ds-strong">Job description not found</h1>
             <Button asChild className="mt-ds-base" variant="secondary">
-              <Link href="/hiring">← Back to job list</Link>
+              <Link href="/hiring">← Back to Job list</Link>
             </Button>
           </CardContent>
         </Card>
