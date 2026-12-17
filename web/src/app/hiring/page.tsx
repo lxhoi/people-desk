@@ -253,14 +253,13 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
 
       {activeTab === "jobs" ? (
         <div className="grid gap-ds-base">
-          <SavedFilterBar scope="jobs" fields={JOB_FILTER_FIELDS} clauses={jobFilters} onClausesChange={setJobFilters} onUndoClear={setJobFilters} canSeeShared={state.role === "admin"} onViewChange={setActiveSavedFilter} compact />
-      <section>
-          <div className="flex flex-wrap items-center justify-between gap-ds-sm border-b border-ds-border py-ds-sm">
-            <label className="relative block w-full max-w-ds-notification">
-              <Search className="pointer-events-none absolute left-ds-sm top-1/2 h-ds-base w-ds-base -translate-y-1/2 text-ds-text-secondary" />
-              <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-ds-control-lg rounded-ds-xl border-ds-border pl-ds-xxl" />
+          <SavedFilterBar scope="jobs" fields={JOB_FILTER_FIELDS} clauses={jobFilters} onClausesChange={setJobFilters} onUndoClear={setJobFilters} canSeeShared={state.role === "admin"} onViewChange={setActiveSavedFilter} compact search={
+            <label className="relative block w-full">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-ds-sm top-1/2 size-ds-base -translate-y-1/2 text-ds-text-secondary" />
+              <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="pl-ds-xl" />
             </label>
-          </div>
+          } />
+      <section>
             <div className="grid gap-ds-md py-ds-base">
               {Object.entries(jobsByDepartment).map(([department, jobs]) => {
                 const isExpanded = !collapsedDepartments.has(department);

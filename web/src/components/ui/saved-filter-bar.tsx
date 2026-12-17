@@ -87,6 +87,7 @@ export function SavedFilterBar({
   canSeeShared = false,
   onViewChange,
   compact = false,
+  search,
 }: {
   scope: "jobs" | "candidates" | "leave" | string;
   fields: FilterField[];
@@ -96,6 +97,8 @@ export function SavedFilterBar({
   canSeeShared?: boolean;
   onViewChange?: (viewId: string) => void;
   compact?: boolean;
+  /** Optional search field shown at the end of the saved-filter row (after "Save as New"). */
+  search?: React.ReactNode;
 }) {
   const { notify, notifyAction } = useToast();
   const [savedViews, setSavedViews] = useState<SavedView[]>(BUILT_IN_VIEWS[scope] ?? BUILT_IN_VIEWS.candidates);
@@ -243,6 +246,7 @@ export function SavedFilterBar({
             </React.Fragment>
           ))}
           <button type="button" data-save-filter-trigger onClick={() => { setSaveName(""); setSaveOpen((value) => !value); }} className="ml-ds-xxs inline-flex min-h-ds-control items-center rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm text-ds-base font-ds-strong text-ds-primary-text-active shadow-ds-tertiary hover:bg-ds-primary-bg active:bg-ds-primary-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">+ Save as New</button>
+          {search ? <div className="ml-ds-xs w-full max-w-ds-sidebar">{search}</div> : null}
         </div>
         <div className="flex items-center gap-ds-xs pr-ds-xxs">
           <button type="button" role="switch" aria-checked={advanced} onClick={() => setAdvanced((value) => !value)} className="inline-flex min-h-ds-control items-center gap-ds-xs rounded-ds-base px-ds-xs text-ds-base font-normal text-ds-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"><span>Advanced</span><span className={cn("relative h-ds-md w-ds-control shrink-0 rounded-ds-full transition-colors", advanced ? "bg-ds-primary" : "bg-ds-primary-bg-hover")}><span className={cn("absolute left-ds-xxs top-ds-xxs h-ds-base w-ds-base rounded-ds-full bg-ds-bg-container shadow-ds-tertiary transition-transform", advanced ? "translate-x-4" : "translate-x-0")} /></span></button>
