@@ -24,10 +24,11 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, Select } from "@/components/ui/input";
-import { useAppMutation, useAppState, useResetAppState } from "@/lib/queries";
+import { Field } from "@/components/ui/input";
+import { useAppState, useResetAppState } from "@/lib/queries";
 import type { Role } from "@/lib/types";
-import { canAccess, type AppArea } from "@/lib/permissions";
+import { canAccess, isWorkspaceRole, type AppArea } from "@/lib/permissions";
+import { ExternalRoleGate, RoleSelect } from "@/components/demo-role";
 import { cn } from "@/lib/utils";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 
@@ -253,8 +254,6 @@ const ShellContext = createContext<ShellContextValue | null>(null);
  */
 export function HeaderUtilities({ standalone = false }: { standalone?: boolean }) {
   const shell = useContext(ShellContext);
-  const { data: state } = useAppState();
-  const mutation = useAppMutation();
   const resetMutation = useResetAppState();
   const { notify } = useToast();
   const [demoOpen, setDemoOpen] = useState(false);
@@ -263,13 +262,6 @@ export function HeaderUtilities({ standalone = false }: { standalone?: boolean }
     if (standalone || !shell) return;
     return shell.registerHeader();
   }, [shell, standalone]);
-
-  const handleRoleChange = (role: Role) => {
-    mutation.mutate((draft) => {
-      draft.role = role;
-    });
-    notify(`Switched demo role to ${role === "admin" ? "Admin / HR" : role}`);
-  };
 
   const handleReset = async () => {
     await resetMutation.mutateAsync();
@@ -300,11 +292,7 @@ export function HeaderUtilities({ standalone = false }: { standalone?: boolean }
             className="z-50 grid w-ds-list-content gap-ds-sm rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-sm shadow-ds-secondary"
           >
             <Field label="View as role">
-              <Select value={state.role} onChange={(event) => handleRoleChange(event.target.value as Role)}>
-                <option value="admin">Admin / HR</option>
-                <option value="manager">Manager</option>
-                <option value="employee">Employee</option>
-              </Select>
+              <RoleSelect />
             </Field>
             <Button type="button" variant="ghost" size="sm" onClick={handleReset} disabled={resetMutation.isPending} className="justify-start">
               <RotateCcw className="size-ds-sm" aria-hidden="true" />
@@ -400,6 +388,8 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
     desktop.addEventListener("change", closeMobileNavigation);
     return () => desktop.removeEventListener("change", closeMobileNavigation);
   }, []);
+
+  if (!isWorkspaceRole(state.role)) return <ExternalRoleGate role={state.role} />;
 
   return (
     <ShellContext.Provider value={shell}>

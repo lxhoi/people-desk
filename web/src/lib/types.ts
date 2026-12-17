@@ -1,4 +1,5 @@
-export type Role = "admin" | "manager" | "employee";
+/** Workspace roles (admin, manager, employee) plus the two external roles that never see the workspace. */
+export type Role = "admin" | "manager" | "employee" | "candidate" | "respondent";
 export type JobStatus = "draft" | "published" | "unpublished";
 export type JobLifecycleStatus = "draft" | "open" | "closed";
 export type StageKind = "review" | "test" | "interview";

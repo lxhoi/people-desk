@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { WorkspaceLink } from "@/components/demo-role";
 import { CareersListClient } from "@/components/careers/careers-list-client";
 import { SEED_JOBS } from "@/lib/seed";
 import { DEMO_COMPANY } from "@/lib/demo-identity";
@@ -22,12 +22,7 @@ export default function CareersPage() {
             <img src={DEMO_COMPANY.logo} alt="" width={36} height={36} className="size-ds-control-lg rounded-ds-xl" />
             <p className="text-ds-base font-ds-strong text-ds-text">{DEMO_COMPANY.name} Careers</p>
           </div>
-          <Link
-            href="/"
-            className="rounded-ds-lg px-ds-sm py-ds-xs text-ds-base font-normal text-ds-text-secondary hover:bg-ds-bg-text-hover hover:text-ds-text focus-visible:outline-2 focus-visible:outline-ds-primary"
-          >
-            Back to Workspace
-          </Link>
+          <WorkspaceLink className="rounded-ds-lg px-ds-sm py-ds-xs text-ds-base font-normal text-ds-text-secondary hover:bg-ds-bg-text-hover hover:text-ds-text focus-visible:outline-2 focus-visible:outline-ds-primary" />
         </div>
       </header>
 

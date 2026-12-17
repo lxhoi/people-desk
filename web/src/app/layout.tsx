@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ExternalRoleBar } from "@/components/demo-role";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -15,7 +16,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <ExternalRoleBar />
+        </Providers>
       </body>
     </html>
   );

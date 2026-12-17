@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useRef, useState } from "react";
+import { WorkspaceLink } from "@/components/demo-role";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -237,9 +238,7 @@ function CandidatePortalContent() {
               My applications
             </Link>
           ) : null}
-          <Link href="/" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">
-            Back to Workspace
-          </Link>
+          <WorkspaceLink className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline" />
         </div>
       </header>
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { WorkspaceLink } from "@/components/demo-role";
 import { CareerDetailClient } from "@/components/careers/career-detail-client";
 import { SEED_JOBS } from "@/lib/seed";
 import { DEMO_COMPANY } from "@/lib/demo-identity";
@@ -41,12 +42,7 @@ export default async function CareerDetailPage({
           <Link href="/careers" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">
             ← All open roles
           </Link>
-          <Link
-            href="/"
-            className="rounded-ds-lg border border-ds-border px-ds-sm py-ds-xs text-ds-base font-ds-strong text-ds-text hover:bg-ds-primary-bg"
-          >
-            Back to Workspace
-          </Link>
+          <WorkspaceLink className="rounded-ds-lg border border-ds-border px-ds-sm py-ds-xs text-ds-base font-ds-strong text-ds-text hover:bg-ds-primary-bg" />
         </div>
       </header>
 
