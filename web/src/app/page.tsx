@@ -112,7 +112,7 @@ function Kpi({ title, hint, value, trend, caption }: { title: string; hint: stri
             <Info aria-hidden className="size-ds-control-xs" />
           </span>
         </p>
-        <p className="text-ds-h3 text-ds-text tabular-nums">{value}</p>
+        <p className="text-ds-h3 font-ds-strong text-ds-text tabular-nums">{value}</p>
       </div>
       <div className="flex items-center gap-ds-xs">
         {trend}
