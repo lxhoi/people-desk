@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Info, Play, Plus, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, CirclePlay, Info, Plus, RotateCcw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
@@ -205,7 +205,7 @@ export default function OverviewPage() {
               <p className="text-ds-base text-ds-text-secondary">Here is how your week is going at {DEMO_COMPANY.name}.</p>
             </div>
             <Button asChild>
-              <Link href="/time"><Play aria-hidden="true" className="size-ds-base" />Track time</Link>
+              <Link href="/time"><CirclePlay aria-hidden="true" className="size-ds-base" />Track time</Link>
             </Button>
         </header>
 
