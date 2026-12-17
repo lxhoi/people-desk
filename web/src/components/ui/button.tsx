@@ -11,6 +11,8 @@ const buttonVariants = cva(
         default: "bg-ds-primary text-ds-text-light-solid hover:bg-ds-primary-hover",
         secondary: "border border-ds-border bg-ds-bg-container text-ds-text hover:bg-ds-bg-text-hover",
         danger: "border border-ds-error-border bg-ds-error-bg text-ds-red-7 hover:bg-ds-error-bg",
+        dashed: "border border-dashed border-ds-border bg-ds-bg-container text-ds-text hover:border-ds-primary hover:text-ds-primary-text-active",
+        text: "text-ds-text hover:bg-ds-bg-text-hover",
         ghost: "text-ds-text-secondary hover:bg-ds-bg-text-hover hover:text-ds-text",
         link: "text-ds-primary-text-active underline-offset-4 hover:underline p-0 h-auto font-normal",
       },
