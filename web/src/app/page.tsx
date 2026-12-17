@@ -212,6 +212,21 @@ export default function OverviewPage() {
           <p className="text-ds-base text-ds-text-secondary">Here is how your week is going at {DEMO_COMPANY.name}.</p>
         </div>
 
+        <Card className="flex flex-wrap items-center gap-ds-xs p-ds-sm">
+          <Select aria-label="Period" value={period} onChange={(event) => setPeriod(event.target.value as Period)} className="w-ds-sidebar-sm">
+            <option value="this">This week</option>
+            <option value="last">Last week</option>
+          </Select>
+          <Select aria-label="Project" value={project} onChange={(event) => setProject(event.target.value)} className="w-ds-sidebar-sm">
+            <option value="all">All projects</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </Select>
+          <p className="flex-1 text-right text-ds-base text-ds-text-secondary">Showing results for {formatWeekRange(weekStart, weekEnd)}</p>
+          <Button variant="ghost" onClick={resetFilters} disabled={!filtersChanged}>
+            <RotateCcw aria-hidden className="size-ds-control-xs" />Reset
+          </Button>
+        </Card>
+
         {isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-ds-xs rounded-ds-lg border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-xs">
             <TriangleAlert aria-hidden className="size-ds-base text-ds-red-7" />
@@ -255,21 +270,6 @@ export default function OverviewPage() {
             </>
           )}
         </section>
-
-        <Card className="flex flex-wrap items-center gap-ds-xs p-ds-sm">
-          <Select aria-label="Period" value={period} onChange={(event) => setPeriod(event.target.value as Period)} className="w-ds-sidebar-sm">
-            <option value="this">This week</option>
-            <option value="last">Last week</option>
-          </Select>
-          <Select aria-label="Project" value={project} onChange={(event) => setProject(event.target.value)} className="w-ds-sidebar-sm">
-            <option value="all">All projects</option>
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </Select>
-          <p className="flex-1 text-right text-ds-base text-ds-text-secondary">Showing results for {formatWeekRange(weekStart, weekEnd)}</p>
-          <Button variant="ghost" onClick={resetFilters} disabled={!filtersChanged}>
-            <RotateCcw aria-hidden className="size-ds-control-xs" />Reset
-          </Button>
-        </Card>
 
         <section aria-label="Time" className="grid gap-ds-base lg:grid-cols-3">
           <OverviewCard className="lg:col-span-2" title="Hours logged per day" action={<CardLink href="/time">Open timesheet</CardLink>}>
