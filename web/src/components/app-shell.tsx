@@ -218,6 +218,29 @@ function WorkspaceNavigation(props: { activeHref: string; onNavigate?: () => voi
   );
 }
 
+/** The current tab's name, shown at the top left of the header in place of the peopleDesk logo. */
+function resolveTabTitle(activeHref: string, search: URLSearchParams) {
+  for (const navModule of NAV_MODULES) {
+    if (!navModule.items) {
+      if (navModule.href === activeHref) return navModule.label;
+      continue;
+    }
+    const leaf = navModule.items.find((item) => isHrefActive(item.href, activeHref, search));
+    if (leaf) return leaf.label;
+  }
+  return undefined;
+}
+
+function HeaderTitle({ pageTitle, activeHref, search }: { pageTitle?: string; activeHref: string; search: URLSearchParams }) {
+  const title = pageTitle ?? resolveTabTitle(activeHref, search);
+  return title ? <p className="truncate text-ds-lg font-ds-strong text-ds-text">{title}</p> : null;
+}
+
+function HeaderTitleWithSearch(props: { pageTitle?: string; activeHref: string }) {
+  const searchParams = useSearchParams();
+  return <HeaderTitle {...props} search={new URLSearchParams(searchParams.toString())} />;
+}
+
 export function AppShell({ children, activeNavHref, pageTitle }: { children: ReactNode; activeNavHref?: string; pageTitle?: string }) {
   const pathname = usePathname();
   const isTimesheet = pathname === "/time";
@@ -287,16 +310,9 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
                 <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} onNavigate={() => setNavigationOpen(false)} />
               </DialogContent>
             </Dialog>
-            <Link href="/" aria-label="peopleDesk home" className="flex shrink-0 items-center rounded-ds-base outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              {pageTitle ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src="/brand/peopledesk-mark.svg" alt="peopleDesk" width={24} height={24} className="size-ds-lg" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src="/brand/peopledesk-logo.svg" alt="peopleDesk" width={100} height={24} className="h-ds-lg w-auto" />
-              )}
-            </Link>
-            {pageTitle ? <p className="truncate text-ds-lg font-ds-strong text-ds-text">{pageTitle}</p> : null}
+            <Suspense fallback={<HeaderTitle pageTitle={pageTitle} activeHref={activeNavHref ?? pathname} search={new URLSearchParams()} />}>
+              <HeaderTitleWithSearch pageTitle={pageTitle} activeHref={activeNavHref ?? pathname} />
+            </Suspense>
           </div>
 
           <div className="flex shrink-0 items-center gap-ds-xs sm:gap-ds-sm">
