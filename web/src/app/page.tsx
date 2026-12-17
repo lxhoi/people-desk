@@ -290,8 +290,8 @@ export default function OverviewPage() {
           </Button>
         </Card>
 
-        <section aria-label="Time" className="grid gap-ds-base lg:grid-cols-[minmax(0,1fr)_var(--spacing-ds-screen-sm)]">
-          <OverviewCard title="Hours logged per day" action={<CardLink href="/time">Open timesheet</CardLink>}>
+        <section aria-label="Time" className="grid gap-ds-base lg:grid-cols-3">
+          <OverviewCard className="lg:col-span-2" title="Hours logged per day" action={<CardLink href="/time">Open timesheet</CardLink>}>
             {loading ? (
               days.map((day) => <div key={day} className="flex gap-ds-base"><SkeletonBar className="w-ds-input-number" /><SkeletonBar className="flex-1" /></div>)
             ) : isError ? (
