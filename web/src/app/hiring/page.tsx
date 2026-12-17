@@ -19,7 +19,7 @@ import {
 } from "@/components/hiring/candidate-modals";
 import { WorkflowBuilderDialog } from "@/components/hiring/workflow-builder-dialog";
 import { WorkflowStageOverview } from "@/components/hiring/workflow-stage-overview";
-import { HiringNav, type HiringTab } from "@/components/hiring/hiring-nav";
+import type { HiringTab } from "@/components/hiring/hiring-nav";
 import { useToast } from "@/components/providers";
 import { matchesFilters, SavedFilterBar, type FilterClause, type FilterField } from "@/components/ui/saved-filter-bar";
 import { Badge } from "@/components/ui/badge";
@@ -203,7 +203,6 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   );
   return (
     <div className="grid gap-ds-md">
-      <HiringNav active={activeTab} />
       <header className="flex flex-wrap items-end justify-between gap-ds-base">
         <div>
           <h1 className="text-ds-h2 font-ds-strong text-ds-text">
