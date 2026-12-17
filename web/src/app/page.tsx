@@ -28,7 +28,6 @@ import { PEOPLE } from "@/lib/seed";
 import { addLocalDays, localDayKey, weekStartKey } from "@/lib/timesheet";
 import { DAILY_TIME_TARGET_SECONDS, cn, formatDurationHours, initials } from "@/lib/utils";
 
-type Scope = "me" | "team";
 type Period = "this" | "last";
 
 /* ---------- Small building blocks, mirroring the DS components used in Figma ---------- */
@@ -128,7 +127,6 @@ function Kpi({ title, hint, value, trend, caption }: { title: string; hint: stri
 export default function OverviewPage() {
   const hydrated = useIsHydrated();
   const { data: state, isError, refetch } = useAppState();
-  const [scope, setScope] = useState<Scope>("me");
   const [period, setPeriod] = useState<Period>("this");
   const [project, setProject] = useState("all");
 
@@ -144,7 +142,7 @@ export default function OverviewPage() {
     (entry) =>
       projectIds.has(entry.project) &&
       (project === "all" || entry.project === project) &&
-      (scope === "me" ? entry.person === CURRENT_USER_ID : true),
+      entry.person === CURRENT_USER_ID,
   );
   const weekEntries = scopedEntries.filter((entry) => inRange(entry.day, weekStart, weekEnd));
   // Compare with the same number of elapsed days in the week before.
@@ -200,8 +198,7 @@ export default function OverviewPage() {
   return (
     <AppShell>
       <div className="grid gap-ds-lg">
-        <header className="grid gap-ds-xs">
-          <div className="flex flex-wrap items-end justify-between gap-ds-base">
+        <header className="flex flex-wrap items-end justify-between gap-ds-base">
             <div>
               <h1 className="text-ds-h2 font-ds-strong text-ds-text">Overview</h1>
               <p className="text-ds-base text-ds-text-secondary">
@@ -211,24 +208,6 @@ export default function OverviewPage() {
             <Button asChild>
               <Link href="/time"><Play aria-hidden className="size-ds-control-xs" />Track time</Link>
             </Button>
-          </div>
-          <div role="tablist" aria-label="Overview scope" className="flex gap-ds-xl border-b border-ds-border-secondary">
-            {([["me", "My overview"], ["team", "Team"]] as const).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={scope === value}
-                onClick={() => setScope(value)}
-                className={cn(
-                  "-mb-px min-h-ds-control-lg border-b-(length:--ds-line-width-bold) text-ds-base outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
-                  scope === value ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text hover:text-ds-primary-text-active",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
         </header>
 
         {isError ? (
@@ -252,7 +231,7 @@ export default function OverviewPage() {
             <>
               <Kpi
                 title={period === "this" ? "Hours logged this week" : "Hours logged last week"}
-                hint={scope === "me" ? "Your hours in the selected week" : "Your team's hours in the selected week"}
+                hint="Your hours in the selected week"
                 value={isError ? "–" : formatDurationHours(weekSeconds)}
                 trend={isError ? null : trendBadge}
                 caption={isError ? "Data unavailable" : change === null ? "Start tracking to see trends" : "vs. same time the week before"}
