@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useState } from "react";
 import { AppShell } from "@/components/app-shell";
@@ -180,7 +181,10 @@ function InvoicesInner({
         <div>
           <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Invoices</h1>
         </div>
-        <Button onClick={() => setCreateOpen(true)}>Create invoice</Button>
+        <Button onClick={() => setCreateOpen(true)}>
+          <Plus className="size-ds-base" aria-hidden="true" />
+          Create invoice
+        </Button>
       </header>
 
       {invoiceFeedback ? (

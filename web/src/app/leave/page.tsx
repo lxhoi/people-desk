@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -117,7 +118,10 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
         <div>
           <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Leave requests</h1>
         </div>
-        <Button onClick={() => setOpen(true)}>Request time off</Button>
+        <Button onClick={() => setOpen(true)}>
+          <Plus className="size-ds-base" aria-hidden="true" />
+          Request time off
+        </Button>
       </header>
 
       <SavedFilterBar scope="leave" fields={LEAVE_FILTER_FIELDS} clauses={leaveFilters} onClausesChange={setLeaveFilters} onUndoClear={setLeaveFilters} canSeeShared={canApprove} compact />

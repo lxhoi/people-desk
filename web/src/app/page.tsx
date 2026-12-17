@@ -205,7 +205,7 @@ export default function OverviewPage() {
               <p className="text-ds-base text-ds-text-secondary">Here is how your week is going at {DEMO_COMPANY.name}.</p>
             </div>
             <Button asChild>
-              <Link href="/time"><Play aria-hidden className="size-ds-control-xs" />Track time</Link>
+              <Link href="/time"><Play aria-hidden="true" className="size-ds-base" />Track time</Link>
             </Button>
         </header>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowUpRight,
   ChevronDown,
   Eye,
   EyeOff,
@@ -215,17 +216,20 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
         <div className="flex flex-wrap items-center gap-ds-xs">
           {activeTab === "jobs" ? (
             <>
-              <Button asChild variant="secondary" size="lg">
-                <Link href="/careers">Public Career <span aria-hidden="true">↗</span></Link>
+              <Button asChild variant="secondary">
+                <Link href="/careers">
+                  Public Career
+                  <ArrowUpRight className="size-ds-base" aria-hidden="true" />
+                </Link>
               </Button>
               <Button
-                size="lg"
                 onClick={() => {
                   setEditingJob(null);
                   setJobModalOpen(true);
                 }}
               >
-                + New Job
+                <Plus className="size-ds-base" aria-hidden="true" />
+                New job
               </Button>
             </>
           ) : null}
@@ -242,6 +246,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                 setAssessmentModalOpen(true);
               }}
             >
+              <Plus className="size-ds-base" aria-hidden="true" />
               New assessment
             </Button>
           ) : null}

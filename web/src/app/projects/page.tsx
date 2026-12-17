@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { Check, CornerDownRight, Download, Filter, Lock, Search } from "lucide-react";
+import { Check, CornerDownRight, Download, Filter, Lock, Plus, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { AppShell } from "@/components/app-shell";
@@ -506,7 +506,10 @@ function ProjectsContent() {
             </h1>
           </div>
           {canManageProjects ? (
-            <Button onClick={() => openProjectModal()}>New project</Button>
+            <Button onClick={() => openProjectModal()}>
+              <Plus className="size-ds-base" aria-hidden="true" />
+              New project
+            </Button>
           ) : null}
         </header>
 

@@ -976,9 +976,9 @@ function ReportsContent() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button>
-              <Plus className="h-ds-base w-ds-base" />
+              <Plus className="size-ds-base" aria-hidden="true" />
               New report
-              <ChevronDown className="h-3.5 w-3.5 opacity-85" />
+              <ChevronDown className="size-ds-base" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">

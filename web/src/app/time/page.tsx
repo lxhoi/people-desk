@@ -1250,8 +1250,7 @@ function TimeTrackingContent() {
 
               <Button
                 type="button"
-                size="sm"
-                className="h-11 justify-self-end gap-ds-xs bg-accent px-ds-xs hover:bg-accent-hover sm:gap-ds-xs sm:px-ds-sm md:h-9"
+                className="justify-self-end"
                 onClick={() => openManualFor("", "", selectedDay)}
               >
                 <Plus className="size-ds-base" aria-hidden="true" />
