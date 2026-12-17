@@ -21,6 +21,7 @@ import type { Assessment } from "@/lib/types";
 import { cn, formatCount, formatDateTime, initials } from "@/lib/utils";
 import { isHiringAdmin } from "@/lib/permissions";
 import { AccessDenied } from "@/components/access-denied";
+import { HeaderUtilities } from "@/components/app-shell";
 
 const CANDIDATE_FILTER_FIELDS: FilterField[] = [
   { id: "name", label: "Candidate", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
@@ -151,6 +152,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
             <Button asChild variant="secondary">
               <Link href={job ? `/hiring/jobs/${job.id}` : "/hiring"}>Manage job</Link>
             </Button>
+            <HeaderUtilities />
           </div>
         </header>
       ) : null}

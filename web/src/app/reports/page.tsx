@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, HeaderUtilities } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -972,7 +972,8 @@ function ReportsContent() {
     <div className="grid gap-ds-md">
       {/* Top Page Title & + New report dropdown */}
       <header className="flex flex-wrap items-center justify-between gap-ds-base">
-        <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Reports</h1>
+        <h1 className="text-ds-h2 font-ds-strong text-ds-text">Reports</h1>
+        <div className="flex flex-wrap items-center gap-ds-sm">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button>
@@ -1002,6 +1003,8 @@ function ReportsContent() {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        <HeaderUtilities />
+        </div>
       </header>
 
       {/* Top Navigation Tabs */}

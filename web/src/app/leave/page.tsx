@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import React, { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, HeaderUtilities } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -114,14 +114,17 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
 
   return (
     <div className="grid gap-ds-base">
-      <header className="flex flex-wrap items-end justify-between gap-ds-base">
+      <header className="flex flex-wrap items-center justify-between gap-ds-base">
         <div>
-          <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Leave requests</h1>
+          <h1 className="text-ds-h2 font-ds-strong text-ds-text">Leave requests</h1>
         </div>
-        <Button onClick={() => setOpen(true)}>
-          <Plus className="size-ds-base" aria-hidden="true" />
-          Request time off
-        </Button>
+        <div className="flex flex-wrap items-center gap-ds-sm">
+          <Button onClick={() => setOpen(true)}>
+            <Plus className="size-ds-base" aria-hidden="true" />
+            Request time off
+          </Button>
+          <HeaderUtilities />
+        </div>
       </header>
 
       <SavedFilterBar scope="leave" fields={LEAVE_FILTER_FIELDS} clauses={leaveFilters} onClausesChange={setLeaveFilters} onUndoClear={setLeaveFilters} canSeeShared={canApprove} compact />

@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useState } from "react";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, HeaderUtilities } from "@/components/app-shell";
 import {
   AssessmentFormDialog,
   JobFormDialog,
@@ -204,7 +204,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   );
   return (
     <div className="grid gap-ds-md">
-      <header className="flex flex-wrap items-end justify-between gap-ds-base">
+      <header className="flex flex-wrap items-center justify-between gap-ds-base">
         <div>
           <h1 className="text-ds-h2 font-ds-strong text-ds-text">
             {headingByTab[activeTab].title}
@@ -213,9 +213,9 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
             <p className="mt-ds-xs text-ds-base text-ds-text-secondary">{headingByTab[activeTab].subtitle}</p>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-ds-xs">
+        <div className="flex flex-wrap items-center gap-ds-sm">
           {activeTab === "jobs" ? (
-            <>
+            <div className="flex flex-wrap items-center gap-ds-xs">
               <Button asChild variant="secondary">
                 <Link href="/careers">
                   Public Career
@@ -231,7 +231,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                 <Plus className="size-ds-base" aria-hidden="true" />
                 New job
               </Button>
-            </>
+            </div>
           ) : null}
           {activeTab === "workflows" ? (
             <Button type="button" onClick={() => setWorkflowBuilder({})}>
@@ -250,6 +250,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
               New assessment
             </Button>
           ) : null}
+          <HeaderUtilities />
         </div>
       </header>
 

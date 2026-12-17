@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { HrNotifications } from "@/components/hiring/hr-notifications";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
@@ -218,7 +218,7 @@ function WorkspaceNavigation(props: { activeHref: string; onNavigate?: () => voi
   );
 }
 
-/** The current tab's name, shown at the top left of the header in place of the peopleDesk logo. */
+/** The current tab's name, used as the page title when a page renders no title row of its own. */
 function resolveTabTitle(activeHref: string, search: URLSearchParams) {
   for (const navModule of NAV_MODULES) {
     if (!navModule.items) {
@@ -233,7 +233,7 @@ function resolveTabTitle(activeHref: string, search: URLSearchParams) {
 
 function HeaderTitle({ pageTitle, activeHref, search }: { pageTitle?: string; activeHref: string; search: URLSearchParams }) {
   const title = pageTitle ?? resolveTabTitle(activeHref, search);
-  return title ? <p className="truncate text-ds-lg font-ds-strong text-ds-text">{title}</p> : null;
+  return title ? <p className="truncate text-ds-h2 font-ds-strong text-ds-text">{title}</p> : null;
 }
 
 function HeaderTitleWithSearch(props: { pageTitle?: string; activeHref: string }) {
@@ -241,24 +241,25 @@ function HeaderTitleWithSearch(props: { pageTitle?: string; activeHref: string }
   return <HeaderTitle {...props} search={new URLSearchParams(searchParams.toString())} />;
 }
 
-export function AppShell({ children, activeNavHref, pageTitle }: { children: ReactNode; activeNavHref?: string; pageTitle?: string }) {
-  const pathname = usePathname();
-  const isTimesheet = pathname === "/time";
+type ShellContextValue = { openNavigation: () => void; registerHeader: () => () => void };
+const ShellContext = createContext<ShellContextValue | null>(null);
+
+/**
+ * Search, notifications, account menu (and the menu button on small screens), shown at the right end
+ * of each page's title row, as in the one-row page header layout. Put it last in the page's <header>.
+ */
+export function HeaderUtilities({ standalone = false }: { standalone?: boolean }) {
+  const shell = useContext(ShellContext);
   const { data: state } = useAppState();
   const mutation = useAppMutation();
   const resetMutation = useResetAppState();
   const { notify } = useToast();
-  const [navigationOpen, setNavigationOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
 
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 64rem)");
-    const closeMobileNavigation = (event: MediaQueryListEvent) => {
-      if (event.matches) setNavigationOpen(false);
-    };
-    desktop.addEventListener("change", closeMobileNavigation);
-    return () => desktop.removeEventListener("change", closeMobileNavigation);
-  }, []);
+  useLayoutEffect(() => {
+    if (standalone || !shell) return;
+    return shell.registerHeader();
+  }, [shell, standalone]);
 
   const handleRoleChange = (role: Role) => {
     mutation.mutate((draft) => {
@@ -274,113 +275,140 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
   };
 
   return (
-    <div className={cn("flex min-h-screen bg-background text-foreground", isTimesheet && "lg:h-dvh lg:min-h-0")}>
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-surface p-ds-sm lg:block">
-        <Link href="/" className="mb-ds-lg flex items-center gap-ds-sm rounded-ds-lg px-ds-xs py-ds-xxs outline-none focus-visible:ring-2 focus-visible:ring-accent">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={DEMO_COMPANY.logo} alt="" width={40} height={40} className="size-ds-control-lg shrink-0 rounded-ds-lg" />
-          <span>
-            <span className="block text-ds-base font-semibold">{DEMO_COMPANY.name}</span>
-            <span className="block text-ds-sm text-muted">Workspace</span>
-          </span>
-        </Link>
-        <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} />
-      </aside>
+    <div className="flex shrink-0 items-center gap-ds-xs">
+      <HrNotifications />
+      <Popover.Root open={demoOpen} onOpenChange={setDemoOpen}>
+        <Popover.Trigger asChild>
+          <button
+            type="button"
+            aria-label="Account menu"
+            className="grid size-ds-control shrink-0 place-items-center rounded-ds-full outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={DEMO_USER.avatar} alt={DEMO_USER.name} width={32} height={32} className="size-ds-control rounded-ds-full" />
+          </button>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            aria-label="Account menu"
+            align="end"
+            sideOffset={8}
+            collisionPadding={12}
+            className="z-50 grid w-ds-list-content gap-ds-sm rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-sm shadow-ds-secondary"
+          >
+            <Field label="View as role">
+              <Select value={state.role} onChange={(event) => handleRoleChange(event.target.value as Role)}>
+                <option value="admin">Admin / HR</option>
+                <option value="manager">Manager</option>
+                <option value="employee">Employee</option>
+              </Select>
+            </Field>
+            <Button type="button" variant="ghost" size="sm" onClick={handleReset} disabled={resetMutation.isPending} className="justify-start">
+              <RotateCcw className="size-ds-sm" aria-hidden="true" />
+              Reset sample data
+            </Button>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+      {shell ? (
+        <Button type="button" size="icon" variant="ghost" aria-label="Open navigation" className="lg:hidden" onClick={shell.openNavigation}>
+          <Menu className="size-ds-base" aria-hidden="true" />
+        </Button>
+      ) : null}
+    </div>
+  );
+}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-ds-base border-b border-line bg-surface px-ds-base sm:px-ds-lg xl:px-ds-xl">
-          <div className="flex min-w-0 items-center gap-ds-xs">
-            <Dialog open={navigationOpen} onOpenChange={setNavigationOpen}>
-              <DialogTrigger asChild>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  aria-label="Open navigation"
-                  className="size-11 text-foreground hover:bg-surface-muted lg:hidden"
-                >
-                  <Menu className="size-ds-md" aria-hidden="true" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="inset-y-0 left-0 flex h-dvh max-h-none w-[min(19rem,calc(100vw-2rem))] translate-x-0 translate-y-0 flex-col gap-ds-md rounded-none border-0 border-r border-line p-ds-base">
-                <div className="flex min-h-ds-xl flex-col justify-center pr-ds-xxl">
-                  <DialogTitle className="text-ds-lg font-semibold text-foreground">{DEMO_COMPANY.name} workspace</DialogTitle>
-                  <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
-                </div>
-                <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} onNavigate={() => setNavigationOpen(false)} />
-              </DialogContent>
-            </Dialog>
-            <Suspense fallback={<HeaderTitle pageTitle={pageTitle} activeHref={activeNavHref ?? pathname} search={new URLSearchParams()} />}>
-              <HeaderTitleWithSearch pageTitle={pageTitle} activeHref={activeNavHref ?? pathname} />
-            </Suspense>
+function SidebarSearch() {
+  return (
+    <form role="search" className="relative" onSubmit={(event) => event.preventDefault()}>
+      <Search className="pointer-events-none absolute left-ds-sm top-1/2 size-ds-sm -translate-y-1/2 text-ds-text-secondary" aria-hidden="true" />
+      <input
+        type="search"
+        aria-label="Search"
+        placeholder="Search people, projects…"
+        className="h-ds-control w-full rounded-ds-lg border border-ds-border bg-ds-bg-container pl-ds-xl pr-ds-sm text-ds-base text-ds-text outline-none placeholder:text-ds-text-placeholder focus-visible:border-ds-primary focus-visible:ring-2 focus-visible:ring-ds-primary"
+      />
+    </form>
+  );
+}
+
+function WorkspaceBrand() {
+  return (
+    <Link href="/" className="flex items-center gap-ds-sm rounded-ds-lg px-ds-xs py-ds-xxs outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={DEMO_COMPANY.logo} alt="" width={40} height={40} className="size-ds-control-lg shrink-0 rounded-ds-lg" />
+      <span>
+        <span className="block text-ds-base font-ds-strong text-ds-text">{DEMO_COMPANY.name}</span>
+        <span className="block text-ds-sm text-ds-text-secondary">Workspace</span>
+      </span>
+    </Link>
+  );
+}
+
+export function AppShell({ children, activeNavHref, pageTitle }: { children: ReactNode; activeNavHref?: string; pageTitle?: string }) {
+  const pathname = usePathname();
+  const isTimesheet = pathname === "/time";
+  const { data: state } = useAppState();
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [pageHeaders, setPageHeaders] = useState(0);
+  const [shell] = useState<ShellContextValue>(() => ({
+    openNavigation: () => setNavigationOpen(true),
+    registerHeader: () => {
+      setPageHeaders((count) => count + 1);
+      return () => setPageHeaders((count) => count - 1);
+    },
+  }));
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const closeMobileNavigation = (event: MediaQueryListEvent) => {
+      if (event.matches) setNavigationOpen(false);
+    };
+    desktop.addEventListener("change", closeMobileNavigation);
+    return () => desktop.removeEventListener("change", closeMobileNavigation);
+  }, []);
+
+  return (
+    <ShellContext.Provider value={shell}>
+      <div className={cn("flex min-h-screen bg-ds-bg-layout text-ds-text", isTimesheet && "lg:h-dvh lg:min-h-0")}>
+        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-ds-border bg-ds-bg-container p-ds-sm lg:block">
+          <div className="mb-ds-lg grid gap-ds-base">
+            <WorkspaceBrand />
+            <SidebarSearch />
           </div>
+          <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} />
+        </aside>
 
-          <div className="flex shrink-0 items-center gap-ds-xs sm:gap-ds-sm">
-            <form role="search" className="relative hidden md:block" onSubmit={(event) => event.preventDefault()}>
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <input
-                type="search"
-                aria-label="Search"
-                placeholder="Search people, projects…"
-                className="h-ds-xl w-72 rounded-ds-lg border border-line bg-surface pl-ds-xl pr-ds-sm text-ds-base text-foreground outline-none placeholder:text-muted focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
-              />
-            </form>
-            <HrNotifications />
-            <Popover.Root open={demoOpen} onOpenChange={setDemoOpen}>
-              <Popover.Trigger asChild>
-                <button
-                  type="button"
-                  aria-label="Account menu"
-                  className="grid size-11 shrink-0 place-items-center rounded-ds-full outline-none focus-visible:ring-2 focus-visible:ring-accent sm:size-ds-xl"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={DEMO_USER.avatar} alt={DEMO_USER.name} width={32} height={32} className="size-ds-xl rounded-ds-full" />
-                </button>
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Content
-                  aria-label="Account menu"
-                  align="end"
-                  sideOffset={8}
-                  collisionPadding={12}
-                  className="z-50 grid w-56 gap-ds-sm rounded-ds-xl border border-line bg-surface p-ds-sm shadow-ds-secondary"
-                >
-                  <Field label="View as role">
-                    <Select
-                      value={state.role}
-                      onChange={(event) => handleRoleChange(event.target.value as Role)}
-                      className="border-line text-foreground"
-                    >
-                      <option value="admin">Admin / HR</option>
-                      <option value="manager">Manager</option>
-                      <option value="employee">Employee</option>
-                    </Select>
-                  </Field>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleReset}
-                    disabled={resetMutation.isPending}
-                    className="justify-start text-muted hover:bg-surface-muted hover:text-foreground"
-                  >
-                    <RotateCcw className="size-3.5" aria-hidden="true" />
-                    Reset sample data
-                  </Button>
-                </Popover.Content>
-              </Popover.Portal>
-            </Popover.Root>
-          </div>
-        </header>
+        <Dialog open={navigationOpen} onOpenChange={setNavigationOpen}>
+          <DialogContent className="inset-y-0 left-0 flex h-dvh max-h-none w-[min(19rem,calc(100vw-2rem))] translate-x-0 translate-y-0 flex-col gap-ds-md rounded-none border-0 border-r border-ds-border p-ds-base">
+            <DialogTitle className="sr-only">{DEMO_COMPANY.name} workspace</DialogTitle>
+            <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
+            <div className="grid gap-ds-base pr-ds-xxl">
+              <WorkspaceBrand />
+              <SidebarSearch />
+            </div>
+            <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} onNavigate={() => setNavigationOpen(false)} />
+          </DialogContent>
+        </Dialog>
 
-        <main className={cn(
-          "mx-auto w-full flex-1 px-ds-base py-ds-lg sm:px-ds-lg xl:px-ds-xl",
-          "max-w-none",
-          isTimesheet && "lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto",
-        )}>
-          {children}
+        <main
+          className={cn(
+            "flex w-full min-w-0 flex-1 flex-col gap-ds-lg px-ds-base py-ds-lg sm:px-ds-lg xl:px-ds-xl",
+            isTimesheet && "lg:min-h-0 lg:overflow-y-auto",
+          )}
+        >
+          {pageHeaders === 0 ? (
+            <header className="flex flex-wrap items-center justify-between gap-ds-base">
+              <Suspense fallback={<HeaderTitle pageTitle={pageTitle} activeHref={activeNavHref ?? pathname} search={new URLSearchParams()} />}>
+                <HeaderTitleWithSearch pageTitle={pageTitle} activeHref={activeNavHref ?? pathname} />
+              </Suspense>
+              <HeaderUtilities standalone />
+            </header>
+          ) : null}
+          <div className={cn("min-w-0", isTimesheet && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col")}>{children}</div>
         </main>
       </div>
-    </div>
+    </ShellContext.Provider>
   );
 }

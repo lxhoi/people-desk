@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useState } from "react";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, HeaderUtilities } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -177,14 +177,17 @@ function InvoicesInner({
 
   return (
     <div className="grid gap-ds-lg">
-      <header className="flex flex-wrap items-end justify-between gap-ds-base">
+      <header className="flex flex-wrap items-center justify-between gap-ds-base">
         <div>
-          <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">Invoices</h1>
+          <h1 className="text-ds-h2 font-ds-strong text-ds-text">Invoices</h1>
         </div>
+        <div className="flex flex-wrap items-center gap-ds-sm">
         <Button onClick={() => setCreateOpen(true)}>
           <Plus className="size-ds-base" aria-hidden="true" />
           Create invoice
         </Button>
+        <HeaderUtilities />
+        </div>
       </header>
 
       {invoiceFeedback ? (
