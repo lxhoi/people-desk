@@ -200,10 +200,7 @@ export default function OverviewPage() {
     <AppShell pageTitle="Overview">
       <div className="grid gap-ds-lg">
         <header className={PAGE_HEADER_CLASS}>
-            <div>
-              <h1 className="text-ds-h2 font-ds-strong text-ds-text">{greeting}, {DEMO_USER.name}</h1>
-              <p className="text-ds-base text-ds-text-secondary">Here is how your week is going at {DEMO_COMPANY.name}.</p>
-            </div>
+            <h1 className="text-ds-h2 font-ds-strong text-ds-text">Overview</h1>
             <div className="flex flex-wrap items-center gap-ds-sm">
               <Button asChild>
                 <Link href="/time"><CirclePlay aria-hidden="true" className="size-ds-base" />Track time</Link>
@@ -211,6 +208,11 @@ export default function OverviewPage() {
               <HeaderUtilities />
             </div>
         </header>
+
+        <div>
+          <h2 className="text-ds-h3 font-ds-strong text-ds-text">{greeting}, {DEMO_USER.name}</h2>
+          <p className="text-ds-base text-ds-text-secondary">Here is how your week is going at {DEMO_COMPANY.name}.</p>
+        </div>
 
         {isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-ds-xs rounded-ds-lg border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-xs">
