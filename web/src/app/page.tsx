@@ -184,6 +184,8 @@ export default function OverviewPage() {
   };
   const filtersChanged = period !== "this" || project !== "all";
   const loading = !hydrated;
+  const hour = hydrated ? new Date().getHours() : 12;
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   const trendBadge =
     change === null ? (
@@ -195,14 +197,12 @@ export default function OverviewPage() {
     );
 
   return (
-    <AppShell>
+    <AppShell pageTitle="Overview">
       <div className="grid gap-ds-lg">
         <header className="flex flex-wrap items-end justify-between gap-ds-base">
             <div>
-              <h1 className="text-ds-h2 font-ds-strong text-ds-text">Overview</h1>
-              <p className="text-ds-base text-ds-text-secondary">
-                Hello, {DEMO_USER.name}. Here is how your week is going at {DEMO_COMPANY.name}.
-              </p>
+              <h1 className="text-ds-h2 font-ds-strong text-ds-text">{greeting}, {DEMO_USER.name}</h1>
+              <p className="text-ds-base text-ds-text-secondary">Here is how your week is going at {DEMO_COMPANY.name}.</p>
             </div>
             <Button asChild>
               <Link href="/time"><Play aria-hidden className="size-ds-control-xs" />Track time</Link>

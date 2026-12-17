@@ -218,7 +218,7 @@ function WorkspaceNavigation(props: { activeHref: string; onNavigate?: () => voi
   );
 }
 
-export function AppShell({ children, activeNavHref }: { children: ReactNode; activeNavHref?: string }) {
+export function AppShell({ children, activeNavHref, pageTitle }: { children: ReactNode; activeNavHref?: string; pageTitle?: string }) {
   const pathname = usePathname();
   const isTimesheet = pathname === "/time";
   const { data: state } = useAppState();
@@ -288,9 +288,15 @@ export function AppShell({ children, activeNavHref }: { children: ReactNode; act
               </DialogContent>
             </Dialog>
             <Link href="/" aria-label="peopleDesk home" className="flex shrink-0 items-center rounded-ds-base outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/peopledesk-logo.svg" alt="peopleDesk" width={100} height={24} className="h-ds-lg w-auto" />
+              {pageTitle ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/brand/peopledesk-mark.svg" alt="peopleDesk" width={24} height={24} className="size-ds-lg" />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src="/brand/peopledesk-logo.svg" alt="peopleDesk" width={100} height={24} className="h-ds-lg w-auto" />
+              )}
             </Link>
+            {pageTitle ? <p className="truncate text-ds-lg font-ds-strong text-ds-text">{pageTitle}</p> : null}
           </div>
 
           <div className="flex shrink-0 items-center gap-ds-xs sm:gap-ds-sm">
