@@ -152,7 +152,7 @@ export default function JobDetailPage() {
       <div className="grid gap-ds-md">
         <div>
           <Link href="/hiring" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">
-            ← Back to Hiring
+            ← Back to Job list
           </Link>
         </div>
 

@@ -247,7 +247,7 @@ export function InterviewerJobDetail({ job }: { job: Job }) {
   const myInterviews = useMyInterviews(job.id);
   return (
     <div className="grid gap-ds-md">
-      <Link href="/hiring" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">← Back to Hiring</Link>
+      <Link href="/hiring" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">← Back to Job list</Link>
       <header className="rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-lg py-ds-md">
         <h1 className="text-ds-h2 font-ds-strong text-ds-text">{job.title}</h1>
         <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{[job.department, job.location].join(" · ")}</p>
