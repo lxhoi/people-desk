@@ -23,7 +23,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, Select } from "@/components/ui/input";
 import { useAppMutation, useAppState, useResetAppState } from "@/lib/queries";
@@ -241,6 +240,10 @@ function HeaderTitleWithSearch(props: { pageTitle?: string; activeHref: string }
   return <HeaderTitle {...props} search={new URLSearchParams(searchParams.toString())} />;
 }
 
+/** The page's title row: a white bar across the top of the main column, title on the left, actions and HeaderUtilities on the right. */
+export const PAGE_HEADER_CLASS =
+  "sticky top-0 z-30 -mx-ds-base flex flex-wrap items-center justify-between gap-ds-base border-b border-ds-border bg-ds-bg-container px-ds-base py-ds-sm sm:-mx-ds-lg sm:px-ds-lg xl:-mx-ds-xl xl:px-ds-xl";
+
 type ShellContextValue = { openNavigation: () => void; registerHeader: () => () => void };
 const ShellContext = createContext<ShellContextValue | null>(null);
 
@@ -394,12 +397,12 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
 
         <main
           className={cn(
-            "flex w-full min-w-0 flex-1 flex-col gap-ds-lg px-ds-base py-ds-lg sm:px-ds-lg xl:px-ds-xl",
+            "flex w-full min-w-0 flex-1 flex-col gap-ds-lg px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl",
             isTimesheet && "lg:min-h-0 lg:overflow-y-auto",
           )}
         >
           {pageHeaders === 0 ? (
-            <header className="flex flex-wrap items-center justify-between gap-ds-base">
+            <header className={PAGE_HEADER_CLASS}>
               <Suspense fallback={<HeaderTitle pageTitle={pageTitle} activeHref={activeNavHref ?? pathname} search={new URLSearchParams()} />}>
                 <HeaderTitleWithSearch pageTitle={pageTitle} activeHref={activeNavHref ?? pathname} />
               </Suspense>

@@ -21,7 +21,7 @@ import type { Assessment } from "@/lib/types";
 import { cn, formatCount, formatDateTime, initials } from "@/lib/utils";
 import { isHiringAdmin } from "@/lib/permissions";
 import { AccessDenied } from "@/components/access-denied";
-import { HeaderUtilities } from "@/components/app-shell";
+import { HeaderUtilities, PAGE_HEADER_CLASS } from "@/components/app-shell";
 
 const CANDIDATE_FILTER_FIELDS: FilterField[] = [
   { id: "name", label: "Candidate", type: "text", operators: ["contains", "does not contain", "equals", "is not"] },
@@ -125,7 +125,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
       className={cn("grid min-w-0 scroll-mt-ds-xxl", embeddedJobId ? "rounded-ds-xl border border-ds-border bg-ds-bg-container" : "gap-ds-base")}
     >
       {!embeddedJobId ? (
-        <header className="flex flex-wrap items-end justify-between gap-ds-base">
+        <header className={PAGE_HEADER_CLASS}>
           <div>
             <nav aria-label="Breadcrumb" className="mb-ds-xs flex items-center gap-ds-xs text-ds-sm text-ds-text-secondary">
               <Link href="/hiring" className="font-ds-strong text-ds-primary-text-active hover:underline">Hiring</Link>

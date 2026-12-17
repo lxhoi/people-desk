@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { AppShell, HeaderUtilities } from "@/components/app-shell";
+import { AppShell, HeaderUtilities, PAGE_HEADER_CLASS } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { TimesheetView } from "@/components/time/timesheet-view";
 import { Button } from "@/components/ui/button";
@@ -1172,7 +1172,7 @@ function TimeTrackingContent() {
   return (
     <>
       <div className="flex min-w-0 flex-col gap-ds-base lg:min-h-0 lg:flex-1">
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-ds-base">
+        <header className={PAGE_HEADER_CLASS}>
           <h1 className="text-ds-h2 font-ds-strong text-ds-text">Time tracking</h1>
           <HeaderUtilities />
         </header>

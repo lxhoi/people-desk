@@ -6,7 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Check, CornerDownRight, Download, Filter, Lock, Plus, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
-import { AppShell, HeaderUtilities } from "@/components/app-shell";
+import { AppShell, HeaderUtilities, PAGE_HEADER_CLASS } from "@/components/app-shell";
 import { useToast } from "@/components/providers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -499,7 +499,7 @@ function ProjectsContent() {
   return (
     <>
       <div className="grid gap-ds-lg">
-        <header className="flex flex-wrap items-center justify-between gap-ds-base">
+        <header className={PAGE_HEADER_CLASS}>
           <div>
             <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">
               Projects

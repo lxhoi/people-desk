@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useState } from "react";
-import { AppShell, HeaderUtilities } from "@/components/app-shell";
+import { AppShell, HeaderUtilities, PAGE_HEADER_CLASS } from "@/components/app-shell";
 import {
   AssessmentFormDialog,
   JobFormDialog,
@@ -83,7 +83,6 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   const [viewingWorkflow, setViewingWorkflow] = useState<Workflow | null>(null);
   const [deletingWorkflow, setDeletingWorkflow] = useState<Workflow | null>(null);
   const [confirmDeleteJobs, setConfirmDeleteJobs] = useState<Job[] | null>(null);
-  const [selectedJobIds, setSelectedJobIds] = useState<Set<string>>(new Set());
 
   const [assessmentModalOpen, setAssessmentModalOpen] = useState(false);
   const [editingAssessment, setEditingAssessment] = useState<Assessment | null>(null);
@@ -133,7 +132,6 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
     });
     notify(`${confirmDeleteJobs.length} job description(s) deleted.`);
     setConfirmDeleteJobs(null);
-    setSelectedJobIds((previous) => new Set([...previous].filter((id) => !ids.has(id))));
   };
 
   const handleConfirmDeleteWorkflow = async () => {
@@ -193,7 +191,6 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
       matchesSearch && (activeSavedFilter !== "my-jobs" || job.hiringTeam?.includes("Hà Linh") || job.followers?.includes("Hà Linh")) && matchesFilters({ ...job, lifecycleStatus: lifecycleStatus(job) }, jobFilters, JOB_FILTER_FIELDS)
     );
   });
-  const selectedJobs = state.hiring.jobs.filter((job) => selectedJobIds.has(job.id));
   const jobsByDepartment = filteredJobs.reduce<Record<string, Job[]>>((groups, job) => {
     (groups[job.department] ??= []).push(job);
     return groups;
@@ -204,7 +201,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
   );
   return (
     <div className="grid gap-ds-md">
-      <header className="flex flex-wrap items-center justify-between gap-ds-base">
+      <header className={PAGE_HEADER_CLASS}>
         <div>
           <h1 className="text-ds-h2 font-ds-strong text-ds-text">
             {headingByTab[activeTab].title}
@@ -263,24 +260,6 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
               <Search className="pointer-events-none absolute left-ds-sm top-1/2 h-ds-base w-ds-base -translate-y-1/2 text-ds-text-secondary" />
               <Input aria-label="Search jobs" placeholder="Search jobs..." value={jobSearch} onChange={(event) => setJobSearch(event.target.value)} className="h-ds-control-lg rounded-ds-xl border-ds-border pl-ds-xxl" />
             </label>
-            <div className="flex flex-wrap items-center gap-ds-sm">
-              <label className="inline-flex min-h-ds-control-lg items-center gap-ds-xs text-ds-base font-normal text-ds-text">
-                <input
-                  type="checkbox"
-                  className="size-ds-base accent-ds-primary"
-                  checked={filteredJobs.length > 0 && filteredJobs.every((job) => selectedJobIds.has(job.id))}
-                  onChange={(event) => setSelectedJobIds(event.target.checked ? new Set(filteredJobs.map((job) => job.id)) : new Set())}
-                />
-                Select all
-              </label>
-              {selectedJobs.length ? (
-                <>
-                  <span className="text-ds-base tabular-nums text-ds-text-secondary">{formatCount(selectedJobs.length)} selected</span>
-                  <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedJobIds(new Set())}>Clear</Button>
-                  <Button type="button" size="sm" variant="danger" onClick={() => setConfirmDeleteJobs(selectedJobs)}>Delete selected</Button>
-                </>
-              ) : null}
-            </div>
           </div>
             <div className="grid gap-ds-md py-ds-base">
               {Object.entries(jobsByDepartment).map(([department, jobs]) => {
@@ -313,17 +292,6 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                       return (
                         <article key={job.id} className="overflow-hidden rounded-ds-xl border border-ds-border bg-ds-bg-container">
                           <div className="flex flex-wrap items-center justify-between gap-ds-base px-ds-base py-ds-base sm:px-ds-md">
-                            <input
-                              type="checkbox"
-                              aria-label={`Select ${job.title}`}
-                              className="size-ds-base shrink-0 self-start accent-ds-primary sm:mt-ds-xs"
-                              checked={selectedJobIds.has(job.id)}
-                              onChange={(event) => setSelectedJobIds((previous) => {
-                                const next = new Set(previous);
-                                if (event.target.checked) next.add(job.id); else next.delete(job.id);
-                                return next;
-                              })}
-                            />
                             <div className="min-w-0 flex-1">
                               <Link href={`/hiring/jobs/${job.id}`} className="text-ds-lg font-ds-strong text-ds-text hover:text-ds-primary-text-active hover:underline">{job.title}</Link>
                               <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">
