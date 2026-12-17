@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowDown, ArrowUp, CirclePlay, Info, Plus, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, Info, Plus, RotateCcw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { AppShell, HeaderUtilities, PAGE_HEADER_CLASS } from "@/components/app-shell";
+import { AppShell, HeaderUtilities, PAGE_HEADER_CLASS, QuickSearch } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -202,9 +202,7 @@ export default function OverviewPage() {
         <header className={PAGE_HEADER_CLASS}>
             <h1 className="text-ds-h2 font-ds-strong text-ds-text">Overview</h1>
             <div className="flex flex-wrap items-center gap-ds-sm">
-              <Button asChild>
-                <Link href="/time"><CirclePlay aria-hidden="true" className="size-ds-base" />Track time</Link>
-              </Button>
+              <QuickSearch />
               <HeaderUtilities />
             </div>
         </header>

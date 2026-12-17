@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { HrNotifications } from "@/components/hiring/hr-notifications";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
@@ -319,6 +319,35 @@ export function HeaderUtilities({ standalone = false }: { standalone?: boolean }
         </Button>
       ) : null}
     </div>
+  );
+}
+
+/** "Quick search ⌘K": a filled search field for a page's title row. ⌘K / Ctrl+K focuses it. */
+export function QuickSearch() {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <form role="search" className="relative w-ds-list-content" onSubmit={(event) => event.preventDefault()}>
+      <Search className="pointer-events-none absolute left-ds-sm top-1/2 size-ds-base -translate-y-1/2 text-ds-text-secondary" aria-hidden="true" />
+      <input
+        ref={inputRef}
+        type="search"
+        aria-label="Quick search"
+        aria-keyshortcuts="Meta+K Control+K"
+        placeholder="Quick search"
+        className="h-ds-control w-full rounded-ds-lg border border-transparent bg-ds-fill-tertiary pl-ds-xl pr-ds-xxl text-ds-base text-ds-text outline-none placeholder:text-ds-text-secondary focus-visible:border-ds-primary focus-visible:bg-ds-bg-container focus-visible:ring-2 focus-visible:ring-ds-primary"
+      />
+      <kbd aria-hidden="true" className="pointer-events-none absolute right-ds-sm top-1/2 -translate-y-1/2 font-sans text-ds-sm font-ds-strong text-ds-text-secondary">⌘K</kbd>
+    </form>
   );
 }
 
