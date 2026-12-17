@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Info, Play, Plus, RotateCcw, TriangleAlert, User } from "lucide-react";
+import { ArrowDown, ArrowUp, Info, Play, Plus, RotateCcw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
@@ -24,9 +24,10 @@ import {
 } from "@/lib/overview";
 import { CURRENT_USER_ID, isProjectInScope } from "@/lib/permissions";
 import { useAppState, useIsHydrated } from "@/lib/queries";
-import { PEOPLE } from "@/lib/seed";
+import { PEOPLE, personAvatar } from "@/lib/seed";
+import { Avatar } from "@/components/ui/avatar";
 import { addLocalDays, localDayKey, weekStartKey } from "@/lib/timesheet";
-import { DAILY_TIME_TARGET_SECONDS, cn, formatDurationHours, initials } from "@/lib/utils";
+import { DAILY_TIME_TARGET_SECONDS, cn, formatDurationHours } from "@/lib/utils";
 
 type Period = "this" | "last";
 
@@ -90,9 +91,7 @@ function PersonRow({ id, detail, tag }: { id: string; detail: string; tag?: Reac
   const name = personName(id);
   return (
     <li className="flex items-center gap-ds-sm">
-      <span aria-hidden className="flex size-ds-control shrink-0 items-center justify-center rounded-ds-full bg-ds-primary-bg text-ds-sm text-ds-primary-text-active">
-        {initials(name) || <User className="size-ds-control-xs" />}
-      </span>
+      <Avatar name={name} src={personAvatar(id)} decorative />
       <div className="min-w-0 flex-1">
         <p className="truncate text-ds-base font-ds-strong text-ds-text">{name}</p>
         <p className="truncate text-ds-base text-ds-text-secondary">{detail}</p>

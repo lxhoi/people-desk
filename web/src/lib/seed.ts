@@ -20,6 +20,13 @@ export const PEOPLE: Record<string, string> = {
   mai: "Ngọc Mai",
 };
 
+/** Profile photos of the people above, served from /public/avatars. */
+export const PEOPLE_AVATARS: Record<string, string> = Object.fromEntries(
+  Object.keys(PEOPLE).map((id) => [id, `/avatars/${id}.jpg`]),
+);
+
+export const personAvatar = (id: string): string | undefined => PEOPLE_AVATARS[id];
+
 export const JOB_STATUS_LABELS = {
   draft: "Draft",
   published: "Published",

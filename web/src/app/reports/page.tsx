@@ -44,7 +44,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
-import { PEOPLE } from "@/lib/seed";
+import { PEOPLE, personAvatar } from "@/lib/seed";
+import { Avatar } from "@/components/ui/avatar";
 import type { Invoice } from "@/lib/types";
 import { canSeeMoney, isProjectInScope } from "@/lib/permissions";
 import { formatDateDMY, formatDecimalHours } from "@/lib/utils";
@@ -2057,7 +2058,12 @@ function ReportsContent() {
                 }, 0);
                 return (
                   <TableRow key={id}>
-                    <TableCell className="font-semibold">{fullName}</TableCell>
+                    <TableCell className="font-semibold">
+                      <span className="flex items-center gap-ds-xs">
+                        <Avatar name={fullName} src={personAvatar(id)} size="sm" decorative />
+                        {fullName}
+                      </span>
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {personEntries.length}
                     </TableCell>

@@ -34,7 +34,8 @@ import {
 import { canSeeMoney } from "@/lib/permissions";
 import { useAppMutation, useAppState, useIsHydrated } from "@/lib/queries";
 import { projectSchema, taskSchema } from "@/lib/schemas";
-import { PEOPLE } from "@/lib/seed";
+import { PEOPLE, personAvatar } from "@/lib/seed";
+import { Avatar } from "@/components/ui/avatar";
 import type { Project, Task } from "@/lib/types";
 import { formatDecimalHours, uid } from "@/lib/utils";
 
@@ -986,7 +987,12 @@ function ProjectsContent() {
                             const hasAccess = selectedProject.members.includes(memberId);
                             return (
                               <TableRow key={memberId}>
-                                <TableCell className="font-medium text-ds-text">{memberName}</TableCell>
+                                <TableCell className="font-medium text-ds-text">
+                                  <span className="flex items-center gap-ds-xs">
+                                    <Avatar name={memberName} src={personAvatar(memberId)} size="sm" decorative />
+                                    {memberName}
+                                  </span>
+                                </TableCell>
                                 <TableCell className="text-ds-sm text-ds-text-secondary">
                                   {memberName === selectedProject.lead ? "Project Lead" : "Team Member"}
                                 </TableCell>

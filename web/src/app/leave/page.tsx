@@ -33,7 +33,8 @@ import {
 } from "@/components/ui/table";
 import { useAppMutation, useAppState } from "@/lib/queries";
 import { leaveRequestSchema } from "@/lib/schemas";
-import { PEOPLE } from "@/lib/seed";
+import { PEOPLE, personAvatar } from "@/lib/seed";
+import { Avatar } from "@/components/ui/avatar";
 import { localDayKey } from "@/lib/timesheet";
 import { formatDateDMY, uid } from "@/lib/utils";
 
@@ -105,7 +106,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
     ? state.leave
     : state.leave.filter((l) => l.person === "linh");
   const filteredRequests = visibleRequests
-    .map((item) => ({ ...item, person: PEOPLE[item.person] ?? item.person }))
+    .map((item) => ({ ...item, personId: item.person, person: PEOPLE[item.person] ?? item.person }))
     .filter((item) => matchesFilters(item, leaveFilters, LEAVE_FILTER_FIELDS));
 
   const pendingCount = filteredRequests.filter((request) => request.status === "Pending").length;
@@ -140,7 +141,10 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
             {filteredRequests.length ? filteredRequests.map((item) => (
               <TableRow key={item.id}>
                 <TableCell className="font-semibold">
-                  {PEOPLE[item.person] ?? item.person}
+                  <span className="flex items-center gap-ds-xs">
+                    <Avatar name={PEOPLE[item.person] ?? item.person} src={personAvatar(item.personId)} size="sm" decorative />
+                    {PEOPLE[item.person] ?? item.person}
+                  </span>
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
                   {item.from === item.to
