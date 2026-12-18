@@ -1221,7 +1221,7 @@ function TimeTrackingContent() {
                   >
                     <ChevronLeft className="size-ds-base" aria-hidden="true" />
                   </Button>
-                  <span className="px-ds-xs text-center text-ds-sm font-medium tabular-nums text-foreground sm:px-ds-sm sm:text-ds-base" aria-live="polite">
+                  <span className="px-ds-xs text-center text-ds-sm tabular-nums text-ds-text-secondary sm:px-ds-sm sm:text-ds-base" aria-live="polite">
                     {isCurrentPeriod && period === "day" && <span className="mr-ds-xs font-ds-strong text-ds-text">Today</span>}
                     {periodLabel}
                   </span>
