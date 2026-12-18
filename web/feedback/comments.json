@@ -1,1 +1,138 @@
-[]
+[
+  {
+    "id": "fb_mxsgeufwmmwb",
+    "createdAt": "2026-12-18T03:54:06.620Z",
+    "updatedAt": "2026-12-18T03:54:06.620Z",
+    "status": "open",
+    "route": "/",
+    "url": "/",
+    "comment": "https://www.figma.com/design/j9ctkfxxhslyFrXn7kBqo1/UX-UI-Working-Ground---peopleDesk?node-id=89311-25751&t=kmfU0nZ5DWOH9z8i-0 - thay icon logo này vào",
+    "selector": "body > div:nth-of-type(2) > aside > div:nth-of-type(1) > div:nth-of-type(1) > a > img",
+    "components": [
+      "LinkComponent",
+      "DesktopSidebar",
+      "DesktopSidebarWithSearch",
+      "AppShell",
+      "OverviewPage"
+    ],
+    "tag": "img",
+    "classes": "size-ds-control-lg",
+    "text": "",
+    "rect": {
+      "x": 20,
+      "y": 12,
+      "width": 40,
+      "height": 40
+    },
+    "viewport": {
+      "width": 1920,
+      "height": 929
+    },
+    "images": []
+  },
+  {
+    "id": "fb_mxsgjs13n6gm",
+    "createdAt": "2026-12-18T03:57:56.775Z",
+    "updatedAt": "2026-12-18T04:10:22.000Z",
+    "status": "resolved",
+    "route": "/",
+    "url": "/",
+    "comment": "không có devider ngăn giữ mục này",
+    "selector": "body > div:nth-of-type(2)",
+    "components": [
+      "AppShell",
+      "OverviewPage",
+      "RootErrorBoundary",
+      "ServerRoot",
+      "Root"
+    ],
+    "tag": "div",
+    "classes": "flex min-h-screen bg-ds-bg-layout text-ds-text",
+    "text": "OverviewTimeReportsLeaveHiringOverviewOverviewLumivoWorkspaceGood morning, Thảo VyHere is how your week is going at Lumivo.⌘KPeriod:This wee",
+    "rect": {
+      "x": 3.7109375,
+      "y": 862.3359375,
+      "width": 299.3515625,
+      "height": 66.64453125
+    },
+    "viewport": {
+      "width": 1920,
+      "height": 929
+    },
+    "region": {
+      "x": 3.7109375,
+      "y": 862.3359375,
+      "width": 299.3515625,
+      "height": 66.64453125
+    },
+    "images": []
+  },
+  {
+    "id": "fb_mxsgv7s8a8oz",
+    "createdAt": "2026-12-18T04:06:50.408Z",
+    "updatedAt": "2026-12-18T04:10:22.000Z",
+    "status": "resolved",
+    "route": "/",
+    "url": "/",
+    "comment": "overview thì không cần level2",
+    "selector": "body > div:nth-of-type(2) > aside > div:nth-of-type(2) > div:nth-of-type(3) > nav > ul > li > a",
+    "components": [
+      "LinkComponent",
+      "DesktopSidebar",
+      "DesktopSidebarWithSearch",
+      "AppShell",
+      "OverviewPage"
+    ],
+    "tag": "a",
+    "classes": "flex min-h-11 w-full items-center gap-ds-sm rounded-ds-lg px-ds-sm py-ds-xs text-left text-ds-base font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent lg:min-h-ds-control-lg bg-accent-soft text-ds-primary-text-active",
+    "text": "Overview",
+    "rect": {
+      "x": 93,
+      "y": 108,
+      "width": 195,
+      "height": 40
+    },
+    "viewport": {
+      "width": 1920,
+      "height": 929
+    },
+    "images": []
+  },
+  {
+    "id": "fb_mxsgx7c9n69m",
+    "createdAt": "2026-12-18T04:08:23.145Z",
+    "updatedAt": "2026-12-18T04:10:22.000Z",
+    "status": "resolved",
+    "route": "/projects",
+    "url": "/projects",
+    "comment": "đổi layout sang dạng icon + tên ngang",
+    "selector": "body > div:nth-of-type(2) > aside",
+    "components": [
+      "DesktopSidebar",
+      "DesktopSidebarWithSearch",
+      "AppShell",
+      "ProjectsPage",
+      "RootErrorBoundary"
+    ],
+    "tag": "aside",
+    "classes": "sticky top-0 hidden h-dvh shrink-0 border-r border-ds-border bg-ds-bg-container lg:flex",
+    "text": "OverviewTimeReportsLeaveHiringProjects & timeProjectsTime trackingLumivoWorkspace",
+    "rect": {
+      "x": 11.62109375,
+      "y": 60.6171875,
+      "width": 70.20703125,
+      "height": 397.2890625
+    },
+    "viewport": {
+      "width": 1920,
+      "height": 929
+    },
+    "region": {
+      "x": 11.62109375,
+      "y": 60.6171875,
+      "width": 70.20703125,
+      "height": 397.2890625
+    },
+    "images": []
+  }
+]

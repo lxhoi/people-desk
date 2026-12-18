@@ -39,7 +39,7 @@ type NavModule = {
   key: string;
   label: string;
   icon: typeof LayoutDashboard;
-  /** Label under the icon in the collapsed rail. */
+  /** Name beside the icon in the module rail. */
   short: string;
   href?: string;
   area?: AppArea;
@@ -443,8 +443,9 @@ function setSidebarCollapsed(collapsed: boolean) {
 }
 
 /**
- * Desktop sidebar as a 2-level menu: a rail of module icons on the left, and the active module's
- * tabs in a panel beside it. Collapsing hides the panel, leaving only the icons.
+ * Desktop sidebar as a 2-level menu: a rail of modules (icon + name side by side) on the left, and the
+ * active module's tabs in a panel beside it. A module with a single page (Overview) has no panel.
+ * Collapsing narrows the rail to icons and hides the panel.
  */
 function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: string; search: URLSearchParams }) {
   const collapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
@@ -452,15 +453,26 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
   const modules = visibleModules(role);
   const activeModule =
     modules.find((module) => moduleLeaves(module).some((leaf) => isHrefActive(leaf.href, activeHref, search))) ?? modules[0];
+  const showPanel = !collapsed && Boolean(activeModule?.items);
 
   return (
     <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh shrink-0 border-r border-ds-border bg-ds-bg-container lg:flex">
-      <div className="flex w-ds-menu-collapsed flex-col">
-        <div className="flex h-ds-layout-header shrink-0 items-center justify-center">
+      <div className={cn("flex flex-col", collapsed ? "w-ds-menu-collapsed" : "w-ds-dropdown")}>
+        <div
+          className={cn(
+            "flex h-ds-layout-header shrink-0 items-center",
+            collapsed ? "justify-center" : "justify-between gap-ds-xs pl-ds-sm pr-ds-xs",
+          )}
+        >
           <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/peopledesk-mark.svg" alt="" width={40} height={40} className="size-ds-control-lg" />
           </Link>
+          {collapsed ? null : (
+            <Button type="button" size="icon" variant="ghost" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}>
+              <PanelLeftClose className="size-ds-base" aria-hidden="true" />
+            </Button>
+          )}
         </div>
         {collapsed ? (
           <div className="flex justify-center pb-ds-xs">
@@ -482,33 +494,29 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
                 aria-label={module.label}
                 title={module.label}
                 onNavigate={() => setQuery("")}
-                className="group flex flex-col items-center gap-ds-xxs rounded-ds-lg py-ds-xxs outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+                className={cn(
+                  "flex min-h-ds-control-lg items-center gap-ds-xs rounded-ds-lg text-ds-base outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ds-primary",
+                  collapsed ? "justify-center" : "px-ds-sm",
+                  active
+                    ? "bg-ds-primary-bg font-ds-strong text-ds-primary-text-active"
+                    : "text-ds-text-secondary hover:bg-ds-bg-text-hover hover:text-ds-text",
+                )}
               >
-                <span
-                  className={cn(
-                    "grid size-ds-control-lg place-items-center rounded-ds-lg transition-colors",
-                    active ? "bg-ds-primary-bg text-ds-primary-text-active" : "text-ds-text-secondary group-hover:bg-ds-bg-text-hover group-hover:text-ds-text",
-                  )}
-                >
-                  <Icon className="size-ds-base" strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <span className={cn("text-center text-ds-xs", active ? "font-ds-strong text-ds-text" : "text-ds-text-secondary")}>{module.short}</span>
+                <Icon className="size-ds-base shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                {collapsed ? null : <span className="truncate">{module.short}</span>}
               </Link>
             );
           })}
         </nav>
-        <div className="flex h-ds-layout-header shrink-0 items-center justify-center border-t border-ds-border-secondary">
-          {collapsed ? <WorkspaceFooter compact /> : null}
+        <div className={cn("flex h-ds-layout-header shrink-0 items-center", collapsed ? "justify-center" : "px-ds-sm")}>
+          <WorkspaceFooter compact={collapsed} />
         </div>
       </div>
 
-      {collapsed ? null : (
+      {showPanel && activeModule ? (
         <div className="flex w-ds-list-content flex-col border-l border-ds-border-secondary">
-          <div className="flex h-ds-layout-header shrink-0 items-center justify-between gap-ds-xs pl-ds-base pr-ds-xs">
-            <p className="truncate text-ds-lg font-ds-strong text-ds-text">{activeModule?.label}</p>
-            <Button type="button" size="icon" variant="ghost" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}>
-              <PanelLeftClose className="size-ds-base" aria-hidden="true" />
-            </Button>
+          <div className="flex h-ds-layout-header shrink-0 items-center pl-ds-base pr-ds-xs">
+            <p className="truncate text-ds-lg font-ds-strong text-ds-text">{activeModule.label}</p>
           </div>
           <div className="px-ds-sm pb-ds-sm">
             <MenuSearch value={query} onChange={setQuery} />
@@ -516,7 +524,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
           <div className="flex-1 overflow-y-auto px-ds-sm pb-ds-sm">
             {query.trim() ? (
               <MenuSearchResults role={role} query={query} activeHref={activeHref} search={search} onNavigate={() => setQuery("")} />
-            ) : activeModule ? (
+            ) : (
               <nav aria-label={activeModule.label}>
                 <ul className="grid gap-ds-xxs">
                   {moduleLeaves(activeModule).map((leaf) => {
@@ -531,13 +539,10 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
                   })}
                 </ul>
               </nav>
-            ) : null}
-          </div>
-          <div className="flex h-ds-layout-header shrink-0 items-center border-t border-ds-border-secondary px-ds-base">
-            <WorkspaceFooter />
+            )}
           </div>
         </div>
-      )}
+      ) : null}
     </aside>
   );
 }
