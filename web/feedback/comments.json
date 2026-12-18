@@ -1,36 +1,5 @@
 [
   {
-    "id": "fb_mxsgeufwmmwb",
-    "createdAt": "2026-12-18T03:54:06.620Z",
-    "updatedAt": "2026-12-18T11:08:09.000Z",
-    "status": "resolved",
-    "route": "/",
-    "url": "/",
-    "comment": "https://www.figma.com/design/j9ctkfxxhslyFrXn7kBqo1/UX-UI-Working-Ground---peopleDesk?node-id=89311-25751&t=kmfU0nZ5DWOH9z8i-0 - thay icon logo này vào",
-    "selector": "body > div:nth-of-type(2) > aside > div:nth-of-type(1) > div:nth-of-type(1) > a > img",
-    "components": [
-      "LinkComponent",
-      "DesktopSidebar",
-      "DesktopSidebarWithSearch",
-      "AppShell",
-      "OverviewPage"
-    ],
-    "tag": "img",
-    "classes": "size-ds-control-lg",
-    "text": "",
-    "rect": {
-      "x": 20,
-      "y": 12,
-      "width": 40,
-      "height": 40
-    },
-    "viewport": {
-      "width": 1920,
-      "height": 929
-    },
-    "images": []
-  },
-  {
     "id": "fb_mxsgx7c9n69m",
     "createdAt": "2026-12-18T04:08:23.145Z",
     "updatedAt": "2026-12-18T04:10:22.000Z",
