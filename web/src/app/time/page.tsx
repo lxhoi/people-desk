@@ -1242,7 +1242,7 @@ function TimeTrackingContent() {
                     size="sm"
                     variant="ghost"
                     onClick={() => setSelectedDay(today)}
-                    className="h-ds-control-lg text-accent-hover hover:bg-accent-soft hover:text-accent-hover md:h-ds-xl"
+                    className="h-ds-control-lg bg-ds-fill-tertiary text-ds-text hover:bg-ds-fill-secondary hover:text-ds-text md:h-ds-xl"
                   >
                     Back to today
                   </Button>

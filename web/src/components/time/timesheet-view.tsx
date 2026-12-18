@@ -230,7 +230,7 @@ function TaskLink({
     <Link
       href={{ pathname: "/projects", query: { project: project.id, task: task.id } }}
       draggable={false}
-      className={`underline decoration-current/40 underline-offset-2 hover:decoration-current ${className}`}
+      className={`underline-offset-2 hover:underline ${className}`}
     >
       {task.name}
     </Link>
@@ -246,7 +246,7 @@ function TaskLabel({ task, project, taskId, projectId }: {
   return (
     <>
       <span className="flex items-center gap-ds-xxs font-semibold text-foreground">
-        <TaskLink task={task} project={project} fallback={taskId} className="font-semibold text-ds-primary-text-active" />
+        <TaskLink task={task} project={project} fallback={taskId} className="font-ds-strong text-ds-text" />
         {task && (
           <InfoTooltip
             icon={Info}
@@ -654,8 +654,7 @@ export function TimesheetView({
                             onClick={() => onSelectDay(day)}
                             className={cn(
                               "cursor-pointer whitespace-nowrap rounded-ds-base px-ds-xs py-ds-xs text-ds-sm font-medium text-muted outline-none transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent",
-                              (isToday || isSelected) && "text-accent-hover",
-                              isSelected && "bg-accent-soft hover:bg-accent-soft",
+                              isToday && "font-ds-strong text-ds-text",
                             )}
                           >
                             {isToday ? "Today · " : ""}{weekdayShort(day)} {formatShortDateDM(day)}
@@ -663,7 +662,7 @@ export function TimesheetView({
                         </th>
                       );
                     })}
-                    <th scope="col" className="border-l bg-background px-ds-base py-ds-sm text-right text-ds-sm font-semibold whitespace-nowrap text-foreground">
+                    <th scope="col" className="border-l bg-ds-fill-secondary px-ds-base py-ds-sm text-right text-ds-sm font-ds-strong whitespace-nowrap text-ds-text">
                       Week total
                     </th>
                   </tr>

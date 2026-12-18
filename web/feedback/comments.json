@@ -400,5 +400,162 @@
       "height": 1032
     },
     "images": []
+  },
+  {
+    "id": "fb_mxt4yqer5g2b",
+    "createdAt": "2026-12-18T15:21:25.299Z",
+    "updatedAt": "2026-12-18T15:30:00.000Z",
+    "status": "resolved",
+    "route": "/time",
+    "url": "/time",
+    "comment": "tên task màu đen, không gạch chân",
+    "selector": "body > div:nth-of-type(2) > div > main > div > div > div:nth-of-type(2) > div > div:nth-of-type(3) > div > div > div:nth-of-type(1) > span:nth-of-type(1) > a",
+    "components": [
+      "LinkComponent",
+      "TaskLink",
+      "TaskLabel",
+      "CardContent",
+      "Card"
+    ],
+    "tag": "a",
+    "classes": "underline decoration-current/40 underline-offset-2 hover:decoration-current font-semibold text-ds-primary-text-active",
+    "text": "Update project roster",
+    "rect": {
+      "x": 305.0868225097656,
+      "y": 306.4757080078125,
+      "width": 162.6041717529297,
+      "height": 24.010417938232422
+    },
+    "viewport": {
+      "width": 2133,
+      "height": 1032
+    },
+    "images": []
+  },
+  {
+    "id": "fb_mxt4za2rk9uf",
+    "createdAt": "2026-12-18T15:21:50.787Z",
+    "updatedAt": "2026-12-18T15:30:00.000Z",
+    "status": "resolved",
+    "route": "/time",
+    "url": "/time",
+    "comment": "cho thấy nút này có thể bấm, nền màu xám",
+    "selector": "body > div:nth-of-type(2) > div > main > div > div > div:nth-of-type(1) > div:nth-of-type(2) > button",
+    "components": [
+      "Button",
+      "TimeTrackingContent",
+      "AppShell",
+      "TimePage",
+      "RootErrorBoundary"
+    ],
+    "tag": "button",
+    "classes": "inline-flex items-center justify-center gap-ds-xs whitespace-nowrap rounded-ds-lg font-normal transition-[transform,color,background-color,border-color] duration-150 ease-ui active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer px-ds-sm text-ds-sm h-ds-control-lg text-accent-hover hover:bg-accent-soft hover:text-accent-hover md:h-ds-xl",
+    "text": "Back to today",
+    "rect": {
+      "x": 1286.21533203125,
+      "y": 86.18055725097656,
+      "width": 112.44792175292969,
+      "height": 31.99652862548828
+    },
+    "viewport": {
+      "width": 2133,
+      "height": 1032
+    },
+    "images": []
+  },
+  {
+    "id": "fb_mxt50149d6u4",
+    "createdAt": "2026-12-18T15:22:25.833Z",
+    "updatedAt": "2026-12-18T15:30:00.000Z",
+    "status": "resolved",
+    "route": "/time",
+    "url": "/time",
+    "comment": "sao chỗ này nền màu tím nhạt?",
+    "selector": "body > div:nth-of-type(2) > div > main > div > div > div:nth-of-type(2) > div > div:nth-of-type(1) > table > thead > tr > th:nth-of-type(7) > button",
+    "components": [
+      "CardContent",
+      "Card",
+      "TimesheetView",
+      "TimeTrackingContent",
+      "AppShell"
+    ],
+    "tag": "button",
+    "classes": "cursor-pointer whitespace-nowrap rounded-ds-base px-ds-xs py-ds-xs text-ds-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent text-accent-hover bg-accent-soft hover:bg-accent-soft",
+    "text": "Sat 19/12",
+    "rect": {
+      "x": 1576.822998046875,
+      "y": 156.3541717529297,
+      "width": 76.3888931274414,
+      "height": 37.93402862548828
+    },
+    "viewport": {
+      "width": 2133,
+      "height": 1032
+    },
+    "images": []
+  },
+  {
+    "id": "fb_mxt50chapi19",
+    "createdAt": "2026-12-18T15:22:40.558Z",
+    "updatedAt": "2026-12-18T15:30:00.000Z",
+    "status": "resolved",
+    "route": "/time",
+    "url": "/time",
+    "comment": "màu đen in đậm cho thời điểm hôm nay",
+    "selector": "body > div:nth-of-type(2) > div > main > div > div > div:nth-of-type(2) > div > div:nth-of-type(1) > table > thead > tr > th:nth-of-type(6) > button",
+    "components": [
+      "CardContent",
+      "Card",
+      "TimesheetView",
+      "TimeTrackingContent",
+      "AppShell"
+    ],
+    "tag": "button",
+    "classes": "cursor-pointer whitespace-nowrap rounded-ds-base px-ds-xs py-ds-xs text-ds-sm font-medium outline-none transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent text-accent-hover",
+    "text": "Today · Fri 18/12",
+    "rect": {
+      "x": 1328.2987060546875,
+      "y": 156.3541717529297,
+      "width": 122.70833587646484,
+      "height": 37.93402862548828
+    },
+    "viewport": {
+      "width": 2133,
+      "height": 1032
+    },
+    "images": []
+  },
+  {
+    "id": "fb_mxt50motvg08",
+    "createdAt": "2026-12-18T15:22:53.789Z",
+    "updatedAt": "2026-12-18T15:30:00.000Z",
+    "status": "resolved",
+    "route": "/time",
+    "url": "/time",
+    "comment": "xám đậm như",
+    "selector": "body > div:nth-of-type(2) > div > main > div > div > div:nth-of-type(2) > div > div:nth-of-type(1) > table > thead > tr > th:nth-of-type(9)",
+    "components": [
+      "CardContent",
+      "Card",
+      "TimesheetView",
+      "TimeTrackingContent",
+      "AppShell"
+    ],
+    "tag": "th",
+    "classes": "border-l bg-background px-ds-base py-ds-sm text-right text-ds-sm font-semibold whitespace-nowrap text-foreground",
+    "text": "Week total",
+    "rect": {
+      "x": 1895.8160400390625,
+      "y": 148.36805725097656,
+      "width": 204.40972900390625,
+      "height": 55.017364501953125
+    },
+    "viewport": {
+      "width": 2133,
+      "height": 1032
+    },
+    "images": [
+      "feedback/images/fb_mxt50motvg08-1.png"
+    ]
   }
 ]
