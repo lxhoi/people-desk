@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Info, Plus, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Info, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { AppShell, HeaderUtilities, PAGE_HEADER_CLASS, QuickSearch } from "@/components/app-shell";
+import { AppShell, HeaderUtilities, QuickSearch } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 import {
   ANNUAL_LEAVE_DAYS,
@@ -27,7 +27,7 @@ import { useAppState, useIsHydrated } from "@/lib/queries";
 import { PEOPLE, personAvatar } from "@/lib/seed";
 import { Avatar } from "@/components/ui/avatar";
 import { addLocalDays, localDayKey, weekStartKey } from "@/lib/timesheet";
-import { DAILY_TIME_TARGET_SECONDS, cn, formatDurationHours } from "@/lib/utils";
+import { cn, formatDurationHours } from "@/lib/utils";
 
 type Period = "this" | "last";
 
@@ -49,7 +49,7 @@ function OverviewCard({ title, action, children, className }: { title?: string; 
 
 function CardLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="text-ds-base text-ds-primary-text-active hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary rounded-ds-sm">
+    <Link href={href} className="text-ds-base text-ds-text-secondary hover:text-ds-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary rounded-ds-sm">
       {children}
     </Link>
   );
@@ -101,23 +101,275 @@ function PersonRow({ id, detail, tag }: { id: string; detail: string; tag?: Reac
   );
 }
 
-function Kpi({ title, hint, value, trend, caption }: { title: string; hint: string; value: string; trend: ReactNode; caption: string }) {
+type Trend = { direction: "up" | "down" | "flat"; text: string; tone?: "good" | "bad" | "neutral" };
+
+function TrendText({ trend }: { trend: Trend }) {
+  const tone = trend.tone ?? (trend.direction === "up" ? "good" : trend.direction === "down" ? "bad" : "neutral");
+  const Arrow = trend.direction === "up" ? ArrowUp : trend.direction === "down" ? ArrowDown : null;
   return (
-    <Card className="flex flex-col gap-ds-sm p-ds-lg">
-      <div className="grid gap-ds-xxs">
-        <p className="flex items-center gap-ds-xxs text-ds-base text-ds-text-secondary">
+    <span
+      className={cn(
+        "inline-flex items-center gap-ds-xxs text-ds-base font-ds-strong tabular-nums",
+        tone === "good" ? "text-ds-green-8" : tone === "bad" ? "text-ds-red-7" : "text-ds-text-secondary",
+      )}
+    >
+      {Arrow ? <Arrow aria-hidden className="size-ds-sm" /> : null}
+      {trend.text}
+    </span>
+  );
+}
+
+/** Coordinates (0–100 on both axes, y down) of a series scaled between its own min and max. */
+function scaleSeries(values: number[], max?: number, min?: number) {
+  const top = max ?? Math.max(...values);
+  const bottom = min ?? Math.min(...values);
+  const span = top - bottom || 1;
+  return values.map((value, index) => ({
+    x: values.length === 1 ? 50 : (index / (values.length - 1)) * 100,
+    y: 100 - ((value - bottom) / span) * 100,
+  }));
+}
+
+/** A smooth path through the points (Catmull-Rom turned into cubic Béziers, without overshoot). */
+function smoothPath(points: { x: number; y: number }[]) {
+  if (points.length === 0) return "";
+  let d = `M ${points[0].x} ${points[0].y}`;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const p0 = points[index - 1] ?? points[index];
+    const p1 = points[index];
+    const p2 = points[index + 1];
+    const p3 = points[index + 2] ?? p2;
+    // Keep control points between the two ends so the curve never overshoots (e.g. below 0h).
+    const low = Math.min(p1.y, p2.y);
+    const high = Math.max(p1.y, p2.y);
+    const clamp = (value: number) => Math.min(high, Math.max(low, value));
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: clamp(p1.y + (p2.y - p0.y) / 6) };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: clamp(p2.y - (p3.y - p1.y) / 6) };
+    d += ` C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${p2.x} ${p2.y}`;
+  }
+  return d;
+}
+
+/** Small trend chart at the bottom of a KPI card. */
+function Sparkline({ values, label }: { values: number[]; label: string }) {
+  const points = scaleSeries(values).map((point) => ({ x: point.x, y: 8 + point.y * 0.84 }));
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label} className="h-ds-xl w-full overflow-visible">
+      <path d={smoothPath(points)} fill="none" stroke="var(--color-ds-text-tertiary)" strokeWidth={1.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function Kpi({
+  title,
+  hint,
+  value,
+  trend,
+  caption,
+  series,
+  seriesLabel,
+}: {
+  title: string;
+  hint: string;
+  value: string;
+  trend?: Trend | null;
+  caption: string;
+  series?: number[];
+  seriesLabel: string;
+}) {
+  return (
+    <Card className="flex flex-col gap-ds-base p-ds-lg">
+      <div className="grid gap-ds-xs">
+        <p className="flex items-center gap-ds-xxs text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
           {title}
           <span title={hint} aria-label={hint} className="inline-flex text-ds-text-secondary">
-            <Info aria-hidden className="size-ds-control-xs" />
+            <Info aria-hidden className="size-ds-sm" />
           </span>
         </p>
-        <p className="text-ds-h2 font-normal text-ds-text tabular-nums">{value}</p>
+        <p className="text-ds-h1 font-ds-strong text-ds-text tabular-nums">{value}</p>
+        <p className="flex flex-wrap items-center gap-ds-xs">
+          {trend ? <TrendText trend={trend} /> : null}
+          <span className="text-ds-base text-ds-text-secondary">{caption}</span>
+        </p>
       </div>
-      <div className="flex items-center gap-ds-xs">
-        {trend}
-        <span className="text-ds-base text-ds-text-secondary">{caption}</span>
-      </div>
+      {series && series.length > 1 ? <Sparkline values={series} label={seriesLabel} /> : <div className="h-ds-xl" aria-hidden />}
     </Card>
+  );
+}
+
+/** A light purple filter button ("Period: This week"), opening a menu of options; × clears it back to the default. */
+function FilterChip<T extends string>({
+  label,
+  value,
+  defaultValue,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  defaultValue: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  const current = options.find((option) => option.value === value)?.label ?? value;
+  const changed = value !== defaultValue;
+  return (
+    <div className="inline-flex h-ds-control items-center rounded-ds-full bg-ds-primary-bg text-ds-primary-text-active">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className={cn(
+              "inline-flex h-full items-center gap-ds-xxs rounded-ds-full pl-ds-sm text-ds-base outline-none transition-colors hover:bg-ds-primary-bg-hover focus-visible:ring-2 focus-visible:ring-ds-primary",
+              changed ? "pr-ds-xxs" : "pr-ds-xs",
+            )}
+          >
+            <span>{label}:</span>
+            <span className="font-ds-strong">{current}</span>
+            <ChevronDown aria-hidden className="size-ds-sm" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" aria-label={label}>
+          {options.map((option) => (
+            <DropdownMenuItem
+              key={option.value}
+              role="menuitemradio"
+              aria-checked={option.value === value}
+              onSelect={() => onChange(option.value)}
+              className="gap-ds-xs"
+            >
+              <Check aria-hidden className={cn("size-ds-sm text-ds-primary-text-active", option.value !== value && "invisible")} />
+              {option.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {changed ? (
+        <button
+          type="button"
+          aria-label={`Clear ${label.toLowerCase()} filter`}
+          onClick={() => onChange(defaultValue)}
+          className="mr-ds-xxs grid size-ds-control-sm place-items-center rounded-ds-full outline-none transition-colors hover:bg-ds-primary-bg-hover focus-visible:ring-2 focus-visible:ring-ds-primary"
+        >
+          <X aria-hidden className="size-ds-sm" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Hours logged on each weekday: this week as a filled line, the week before as a dashed line. */
+function HoursChart({
+  days,
+  current,
+  previous,
+  currentLabel,
+  previousLabel,
+  today,
+}: {
+  days: string[];
+  current: (number | null)[];
+  previous: number[];
+  currentLabel: string;
+  previousLabel: string;
+  today: string;
+}) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const hours = (seconds: number) => seconds / 3600;
+  const peak = Math.max(8, ...previous.map(hours), ...current.map((value) => hours(value ?? 0)));
+  const max = Math.ceil(peak / 4) * 4;
+  const ticks = Array.from({ length: max / 4 + 1 }, (_, index) => max - index * 4);
+  const x = (index: number) => ((index + 0.5) / days.length) * 100;
+  const y = (seconds: number) => 100 - (hours(seconds) / max) * 100;
+  const currentPoints = current.flatMap((value, index) => (value === null ? [] : [{ x: x(index), y: y(value) }]));
+  const previousPoints = previous.map((value, index) => ({ x: x(index), y: y(value) }));
+  const currentPath = smoothPath(currentPoints);
+  const areaPath = currentPoints.length
+    ? `${currentPath} L ${currentPoints[currentPoints.length - 1].x} 100 L ${currentPoints[0].x} 100 Z`
+    : "";
+
+  return (
+    <div className="flex flex-1 flex-col gap-ds-base">
+      <ul className="flex flex-wrap items-center gap-ds-base text-ds-base text-ds-text-secondary" aria-label="Legend">
+        <li className="flex items-center gap-ds-xs">
+          <span aria-hidden className="size-ds-xs rounded-ds-full bg-ds-primary" />
+          {currentLabel}
+        </li>
+        <li className="flex items-center gap-ds-xs">
+          <span aria-hidden className="h-0 w-ds-base border-t-2 border-dashed border-ds-text-tertiary" />
+          {previousLabel}
+        </li>
+      </ul>
+      <div className="flex flex-1 gap-ds-xs">
+        <div className="flex min-h-ds-steps-desc flex-col justify-between pb-ds-lg text-right text-ds-sm tabular-nums text-ds-text-secondary" aria-hidden>
+          {ticks.map((tick) => (
+            <span key={tick} className="-my-ds-xs">{tick}h</span>
+          ))}
+        </div>
+        <div className="flex flex-1 flex-col">
+          <div className="relative min-h-ds-steps-desc flex-1">
+            {ticks.map((tick) => (
+              <div key={tick} aria-hidden className="absolute inset-x-0 border-t border-ds-border-secondary" style={{ top: `${100 - (tick / max) * 100}%` }} />
+            ))}
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full overflow-visible">
+              {areaPath ? <path d={areaPath} fill="var(--color-ds-primary-bg)" fillOpacity={0.7} /> : null}
+              <path d={smoothPath(previousPoints)} fill="none" stroke="var(--color-ds-text-tertiary)" strokeWidth={1.5} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+              {currentPath ? <path d={currentPath} fill="none" stroke="var(--color-ds-primary)" strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" /> : null}
+            </svg>
+            {current.map((value, index) =>
+              value === null ? null : (
+                <span
+                  key={days[index]}
+                  aria-hidden
+                  className={cn(
+                    "absolute size-ds-xs -translate-x-1/2 -translate-y-1/2 rounded-ds-full border-2 border-ds-primary bg-ds-bg-container",
+                    hovered === index && "bg-ds-primary",
+                  )}
+                  style={{ left: `${x(index)}%`, top: `${y(value)}%` }}
+                />
+              ),
+            )}
+            <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+              {days.map((day, index) => {
+                const value = current[index];
+                const description = `${formatWeekdayLabel(day)}: ${value === null ? "not yet" : formatDurationHours(value)} logged, ${formatDurationHours(previous[index])} the week before`;
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    aria-label={description}
+                    onMouseEnter={() => setHovered(index)}
+                    onMouseLeave={() => setHovered(null)}
+                    onFocus={() => setHovered(index)}
+                    onBlur={() => setHovered(null)}
+                    className="relative rounded-ds-sm outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+                  >
+                    {hovered === index ? (
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute left-1/2 z-10 grid -translate-x-1/2 -translate-y-full gap-ds-xxs whitespace-nowrap rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-left shadow-ds-secondary"
+                        style={{ top: `calc(${y(value ?? previous[index])}% - var(--spacing-ds-xs))` }}
+                      >
+                        <span className="text-ds-sm text-ds-text-secondary">{formatReadableDay(day)}</span>
+                        <span className="text-ds-base font-ds-strong text-ds-text">{value === null ? "Not yet" : `${formatDurationHours(value)} logged`}</span>
+                        <span className="text-ds-sm text-ds-text-secondary">{formatDurationHours(previous[index])} the week before</span>
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="grid pt-ds-xs" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} aria-hidden>
+            {days.map((day) => (
+              <span key={day} className={cn("text-center text-ds-sm text-ds-text-secondary", day === today && "font-ds-strong text-ds-text")}>
+                {formatWeekdayLabel(day)}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -162,7 +414,27 @@ export default function OverviewPage() {
   const teamSize = Object.keys(PEOPLE).length;
   const joinedRecently = NEW_MEMBERS.filter((member) => member.joined >= addLocalDays(today, -30) && member.joined <= today);
 
-  const hoursByDay = days.map((day) => ({ day, seconds: sumSeconds(weekEntries.filter((entry) => entry.day === day)) }));
+  const secondsOn = (day: string) => sumSeconds(scopedEntries.filter((entry) => entry.day === day));
+  // This week stops at today: days still ahead have nothing to plot yet.
+  const hoursByDay = days.map((day) => (period === "this" && day > today ? null : secondsOn(day)));
+  const previousHoursByDay = days.map((day) => secondsOn(addLocalDays(day, -7)));
+
+  // Sparklines: the 8 weeks up to the selected one, and the year's months up to now.
+  const recentWeeks = Array.from({ length: 8 }, (_, index) => addLocalDays(weekStart, (index - 7) * 7));
+  const hoursSeries = recentWeeks.map((start) => sumSeconds(scopedEntries.filter((entry) => inRange(entry.day, start, addLocalDays(start, 6)))));
+  const teamSeries = recentWeeks.map((start) => teamSize - NEW_MEMBERS.filter((member) => member.joined > addLocalDays(start, 6)).length);
+  const monthEnds = Array.from({ length: Number(today.slice(5, 7)) }, (_, index) =>
+    index + 1 === Number(today.slice(5, 7)) ? today : addLocalDays(`${year}-${String(index + 2).padStart(2, "0")}-01`, -1),
+  );
+  const leaveSeries = monthEnds.map((end) =>
+    Math.max(
+      0,
+      ANNUAL_LEAVE_DAYS -
+        myLeave
+          .filter((request) => request.status === "Approved" && request.type === "Annual leave" && request.from <= end)
+          .reduce((sum, request) => sum + leaveDaysInYear({ ...request, to: request.to > end ? end : request.to }, year), 0),
+    ),
+  );
   const projectTotals = projects
     .map((p) => ({ id: p.id, name: p.name, seconds: sumSeconds(weekEntries.filter((entry) => entry.project === p.id)) }))
     .filter((p) => p.seconds > 0)
@@ -187,45 +459,38 @@ export default function OverviewPage() {
   const hour = hydrated ? new Date().getHours() : 12;
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
-  const trendBadge =
-    change === null ? (
-      <Badge variant="muted">0%</Badge>
-    ) : change >= 0 ? (
-      <Badge variant="success" className="gap-ds-xxs"><ArrowUp aria-hidden className="size-ds-sm" />{change}%</Badge>
-    ) : (
-      <Badge variant="warning" className="gap-ds-xxs"><ArrowDown aria-hidden className="size-ds-sm" />{Math.abs(change)}%</Badge>
-    );
+  const hoursTrend: Trend =
+    change === null || change === 0
+      ? { direction: "flat", text: "0%" }
+      : { direction: change > 0 ? "up" : "down", text: `${Math.abs(change)}%` };
+  const periodOptions: { value: Period; label: string }[] = [
+    { value: "this", label: "This week" },
+    { value: "last", label: "Last week" },
+  ];
+  const projectOptions = [{ value: "all", label: "All projects" }, ...projects.map((p) => ({ value: p.id, label: p.name }))];
 
   return (
     <AppShell pageTitle="Overview">
       <div className="grid gap-ds-lg">
-        <header className={PAGE_HEADER_CLASS}>
-            <h1 className="text-ds-h2 font-ds-strong text-ds-text">Overview</h1>
-            <div className="flex flex-wrap items-center gap-ds-sm">
-              <QuickSearch />
-              <HeaderUtilities />
-            </div>
+        <header className="flex flex-wrap items-center justify-between gap-ds-base pt-ds-lg">
+          <div className="min-w-0">
+            <h1 className="text-ds-h3 font-ds-strong text-ds-text">{greeting}, {DEMO_USER.name}</h1>
+            <p className="text-ds-base text-ds-text-secondary">Here is how your week is going at {DEMO_COMPANY.name}.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-ds-sm">
+            <QuickSearch />
+            <HeaderUtilities />
+          </div>
         </header>
 
-        <div>
-          <h2 className="text-ds-h3 font-ds-strong text-ds-text">{greeting}, {DEMO_USER.name}</h2>
-          <p className="text-ds-base text-ds-text-secondary">Here is how your week is going at {DEMO_COMPANY.name}.</p>
-        </div>
-
-        <Card className="flex flex-wrap items-center gap-ds-xs p-ds-sm">
-          <Select aria-label="Period" value={period} onChange={(event) => setPeriod(event.target.value as Period)} className="w-ds-sidebar-sm">
-            <option value="this">This week</option>
-            <option value="last">Last week</option>
-          </Select>
-          <Select aria-label="Project" value={project} onChange={(event) => setProject(event.target.value)} className="w-ds-sidebar-sm">
-            <option value="all">All projects</option>
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </Select>
+        <div className="flex flex-wrap items-center gap-ds-xs" role="group" aria-label="Filters">
+          <FilterChip label="Period" value={period} defaultValue="this" options={periodOptions} onChange={setPeriod} />
+          <FilterChip label="Project" value={project} defaultValue="all" options={projectOptions} onChange={setProject} />
           <p className="flex-1 text-right text-ds-base text-ds-text-secondary">Showing results for {formatWeekRange(weekStart, weekEnd)}</p>
           <Button variant="ghost" onClick={resetFilters} disabled={!filtersChanged}>
             <RotateCcw aria-hidden className="size-ds-control-xs" />Reset
           </Button>
-        </Card>
+        </div>
 
         {isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-ds-xs rounded-ds-lg border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-xs">
@@ -240,8 +505,9 @@ export default function OverviewPage() {
             [0, 1, 2].map((key) => (
               <Card key={key} className="grid gap-ds-sm p-ds-lg">
                 <SkeletonBar className="w-2/5" />
-                <SkeletonBar className="h-ds-control w-3/5" />
+                <SkeletonBar className="h-ds-xxl w-3/5" />
                 <SkeletonBar />
+                <SkeletonBar className="h-ds-xl" />
               </Card>
             ))
           ) : (
@@ -250,22 +516,28 @@ export default function OverviewPage() {
                 title={period === "this" ? "Hours logged this week" : "Hours logged last week"}
                 hint="Your hours in the selected week"
                 value={isError ? "–" : formatDurationHours(weekSeconds)}
-                trend={isError ? null : trendBadge}
-                caption={isError ? "Data unavailable" : change === null ? "Start tracking to see trends" : "vs. same time the week before"}
+                trend={isError || change === null ? null : hoursTrend}
+                caption={isError ? "Data unavailable" : change === null ? "Start tracking to see trends" : "vs last week"}
+                series={isError ? undefined : hoursSeries}
+                seriesLabel="Hours logged over the last 8 weeks"
               />
               <Kpi
                 title="Leave balance"
                 hint={`${ANNUAL_LEAVE_DAYS} days of annual leave per year`}
                 value={isError ? "–" : `${Math.max(0, ANNUAL_LEAVE_DAYS - usedLeave)} days`}
-                trend={isError ? null : <Badge variant={pendingLeave ? "warning" : "muted"}>{pendingLeave} pending</Badge>}
-                caption={isError ? "Data unavailable" : `Annual leave left in ${year}`}
+                trend={isError ? null : { direction: "flat", text: `${pendingLeave} pending`, tone: "neutral" }}
+                caption={isError ? "Data unavailable" : `annual leave left in ${year}`}
+                series={isError ? undefined : leaveSeries}
+                seriesLabel={`Leave balance by month in ${year}`}
               />
               <Kpi
                 title="Team members"
                 hint="People in your workspace"
                 value={isError ? "–" : String(teamSize)}
-                trend={isError ? null : <Badge variant={joinedRecently.length ? "success" : "muted"} className="gap-ds-xxs">{joinedRecently.length ? <ArrowUp aria-hidden className="size-ds-sm" /> : null}{joinedRecently.length}</Badge>}
+                trend={isError ? null : { direction: joinedRecently.length ? "up" : "flat", text: String(joinedRecently.length) }}
                 caption={isError ? "Data unavailable" : "joined in the last 30 days"}
+                series={isError ? undefined : teamSeries}
+                seriesLabel="Team size over the last 8 weeks"
               />
             </>
           )}
@@ -274,26 +546,24 @@ export default function OverviewPage() {
         <section aria-label="Time" className="grid gap-ds-base lg:grid-cols-3">
           <OverviewCard className="lg:col-span-2" title="Hours logged per day" action={<CardLink href="/time">Open timesheet</CardLink>}>
             {loading ? (
-              days.map((day) => <div key={day} className="flex gap-ds-base"><SkeletonBar className="w-ds-input-number" /><SkeletonBar className="flex-1" /></div>)
+              <SkeletonBar className="min-h-ds-steps-desc flex-1" />
             ) : isError ? (
               <EmptyState small>Hours couldn&apos;t be loaded.</EmptyState>
-            ) : weekSeconds === 0 ? (
+            ) : weekSeconds === 0 && previousHoursByDay.every((seconds) => seconds === 0) ? (
               <EmptyState
                 action={<Button asChild variant="secondary"><Link href="/time"><Plus aria-hidden className="size-ds-control-xs" />Log time manually</Link></Button>}
               >
                 No time logged this week yet. Start a timer or add hours you already worked.
               </EmptyState>
             ) : (
-              <ul className="grid gap-ds-sm">
-                {hoursByDay.map(({ day, seconds }) => (
-                  <li key={day} className="flex items-center gap-ds-base">
-                    <span className={cn("w-ds-input-number text-ds-base text-ds-text", day === today && "font-ds-strong")}>
-                      {formatWeekdayLabel(day)}{day === today ? <span className="sr-only"> (today)</span> : null}
-                    </span>
-                    <ProgressLine value={seconds / DAILY_TIME_TARGET_SECONDS} label={`${formatWeekdayLabel(day)}: ${formatDurationHours(seconds)} of 8h`} info={formatDurationHours(seconds)} />
-                  </li>
-                ))}
-              </ul>
+              <HoursChart
+                days={days}
+                current={hoursByDay}
+                previous={previousHoursByDay}
+                currentLabel={period === "this" ? "This week" : "Last week"}
+                previousLabel="Week before"
+                today={today}
+              />
             )}
           </OverviewCard>
 

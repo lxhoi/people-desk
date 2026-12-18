@@ -526,6 +526,13 @@ export function createInitialState(): AppState {
       { id: "e-4", day: "2026-11-25", person: "tu", project: "studio", task: "tokens", startTime: "09:00", endTime: "12:30", seconds: 12600, source: "Timer" },
       { id: "e-5", day: "2026-11-26", person: "quang", project: "finance", task: "finance-close", startTime: "13:00", endTime: "18:00", seconds: 18000, source: "Timer" },
       { id: "e-6", day: "2026-11-27", person: "linh", project: "people", task: "leave-widget", startTime: "09:00", endTime: "13:00", seconds: 14400, source: "Timer" },
+      { id: "e-7", day: "2026-12-07", person: "linh", project: "atlas", task: "roster", startTime: "09:00", endTime: "15:30", seconds: 23400, source: "Timer" },
+      { id: "e-8", day: "2026-12-08", person: "linh", project: "people", task: "labels", startTime: "09:00", endTime: "16:00", seconds: 25200, source: "Timer" },
+      { id: "e-9", day: "2026-12-09", person: "linh", project: "atlas", task: "roster", startTime: "09:30", endTime: "14:30", seconds: 18000, source: "Manual" },
+      { id: "e-10", day: "2026-12-14", person: "linh", project: "people", task: "labels", startTime: "09:00", endTime: "15:00", seconds: 21600, source: "Timer" },
+      { id: "e-11", day: "2026-12-15", person: "linh", project: "atlas", task: "roster", startTime: "08:30", endTime: "16:30", seconds: 28800, source: "Timer" },
+      { id: "e-12", day: "2026-12-16", person: "linh", project: "people", task: "leave-widget", startTime: "09:00", endTime: "14:00", seconds: 18000, source: "Timer" },
+      { id: "e-13", day: "2026-12-17", person: "linh", project: "atlas", task: "roster", startTime: "09:00", endTime: "16:00", seconds: 25200, source: "Manual" },
     ],
     timesheetRows: [],
     invoices: [

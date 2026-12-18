@@ -9,12 +9,14 @@ import {
   Clock,
   LayoutDashboard,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   RotateCcw,
   Search,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { HrNotifications } from "@/components/hiring/hr-notifications";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,8 @@ type NavModule = {
   key: string;
   label: string;
   icon: typeof LayoutDashboard;
+  /** Label under the icon in the collapsed rail. */
+  short: string;
   href?: string;
   area?: AppArea;
   items?: NavLeaf[];
@@ -44,10 +48,11 @@ type NavModule = {
 
 /** Left navigation, following the peopleDesk IA (CS-05): one entry per module, pages nested under it. */
 const NAV_MODULES: NavModule[] = [
-  { key: "overview", label: "Overview", icon: LayoutDashboard, href: "/", area: "overview" },
+  { key: "overview", label: "Overview", short: "Overview", icon: LayoutDashboard, href: "/", area: "overview" },
   {
     key: "time",
     label: "Projects & time",
+    short: "Time",
     icon: Clock,
     items: [
       { href: "/projects", label: "Projects", area: "projects" },
@@ -57,6 +62,7 @@ const NAV_MODULES: NavModule[] = [
   {
     key: "reports",
     label: "Reports & invoices",
+    short: "Reports",
     icon: BarChart3,
     items: [
       { href: "/reports?scope=personal", label: "Personal report", area: "reports" },
@@ -67,12 +73,14 @@ const NAV_MODULES: NavModule[] = [
   {
     key: "leave",
     label: "Calendar & leave",
+    short: "Leave",
     icon: CalendarDays,
     items: [{ href: "/leave", label: "Leave requests", area: "leave" }],
   },
   {
     key: "hiring",
     label: "Hiring & candidates",
+    short: "Hiring",
     icon: Briefcase,
     items: [
       { href: "/hiring", label: "Job postings", area: "hiring" },
@@ -114,10 +122,7 @@ function WorkspaceNavigationLinks({
   role: Role;
   search: URLSearchParams;
 }) {
-  const modules = NAV_MODULES.map((module) => ({
-    ...module,
-    items: module.items?.filter((item) => canAccess(role, item.area) && !item.hide?.(role)),
-  })).filter((module) => (module.items ? module.items.length > 0 : module.area ? canAccess(role, module.area) : false));
+  const modules = visibleModules(role);
 
   const activeModule = modules.find((module) =>
     module.items ? module.items.some((item) => isHrefActive(item.href, activeHref, search)) : false,
@@ -202,19 +207,6 @@ function WorkspaceNavigationLinks({
         );
       })}
     </nav>
-  );
-}
-
-function WorkspaceNavigationWithSearch(props: { activeHref: string; onNavigate?: () => void; role: Role }) {
-  const searchParams = useSearchParams();
-  return <WorkspaceNavigationLinks {...props} search={new URLSearchParams(searchParams.toString())} />;
-}
-
-function WorkspaceNavigation(props: { activeHref: string; onNavigate?: () => void; role: Role }) {
-  return (
-    <Suspense fallback={<WorkspaceNavigationLinks {...props} search={new URLSearchParams()} />}>
-      <WorkspaceNavigationWithSearch {...props} />
-    </Suspense>
   );
 }
 
@@ -339,30 +331,229 @@ export function QuickSearch() {
   );
 }
 
-function SidebarSearch() {
+/** Every page a role can open, as one flat list, for the menu search. */
+function visibleModules(role: Role) {
+  return NAV_MODULES.map((module) => ({
+    ...module,
+    items: module.items?.filter((item) => canAccess(role, item.area) && !item.hide?.(role)),
+  })).filter((module) => (module.items ? module.items.length > 0 : module.area ? canAccess(role, module.area) : false));
+}
+
+function moduleLeaves(module: NavModule): NavLeaf[] {
+  return module.items ?? [{ href: module.href!, label: module.label, area: module.area! }];
+}
+
+function matchMenuTabs(role: Role, query: string) {
+  const needle = query.trim().toLowerCase();
+  return visibleModules(role).flatMap((module) =>
+    moduleLeaves(module)
+      .filter((leaf) => leaf.label.toLowerCase().includes(needle) || module.label.toLowerCase().includes(needle))
+      .map((leaf) => ({ ...leaf, moduleLabel: module.label })),
+  );
+}
+
+/** "Search menu": finds a menu tab by its name or its module's name. */
+function MenuSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <form role="search" className="relative" onSubmit={(event) => event.preventDefault()}>
       <Search className="pointer-events-none absolute left-ds-sm top-1/2 size-ds-sm -translate-y-1/2 text-ds-text-secondary" aria-hidden="true" />
       <input
         type="search"
-        aria-label="Search"
-        placeholder="Search people, projects…"
+        aria-label="Search menu"
+        placeholder="Search menu"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onChange("");
+        }}
         className="h-ds-control w-full rounded-ds-lg border border-ds-border bg-ds-bg-container pl-ds-xl pr-ds-sm text-ds-base text-ds-text outline-none placeholder:text-ds-text-placeholder focus-visible:border-ds-primary focus-visible:ring-2 focus-visible:ring-ds-primary"
       />
     </form>
   );
 }
 
-function WorkspaceBrand() {
+/** Menu tabs whose name matches the search, each with its module underneath. */
+function MenuSearchResults({
+  role,
+  query,
+  activeHref,
+  search,
+  onNavigate,
+}: {
+  role: Role;
+  query: string;
+  activeHref: string;
+  search: URLSearchParams;
+  onNavigate?: () => void;
+}) {
+  const results = matchMenuTabs(role, query);
+  if (results.length === 0) {
+    return (
+      <p role="status" className="px-ds-xs py-ds-sm text-ds-base text-ds-text-secondary">
+        No menu tabs match &ldquo;{query.trim()}&rdquo;.
+      </p>
+    );
+  }
   return (
-    <Link href="/" className="flex items-center gap-ds-sm rounded-ds-lg px-ds-xs py-ds-xxs outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
+    <ul className="grid gap-ds-xxs" aria-label="Menu search results">
+      {results.map((leaf) => {
+        const active = isHrefActive(leaf.href, activeHref, search);
+        return (
+          <li key={leaf.href}>
+            <Link href={leaf.href} aria-current={active ? "page" : undefined} onNavigate={onNavigate} className={cn(itemClass(active), "flex-col items-start gap-0")}>
+              <span>{leaf.label}</span>
+              <span className="text-ds-sm font-normal text-ds-text-secondary">{leaf.moduleLabel}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The people's company, pinned to the bottom of the sidebar. */
+function WorkspaceFooter({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={cn("flex items-center gap-ds-sm", compact && "justify-center")} title={compact ? `${DEMO_COMPANY.name} workspace` : undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={DEMO_COMPANY.logo} alt="" width={40} height={40} className="size-ds-control-lg shrink-0 rounded-ds-lg" />
-      <span>
-        <span className="block text-ds-base font-ds-strong text-ds-text">{DEMO_COMPANY.name}</span>
-        <span className="block text-ds-sm text-ds-text-secondary">Workspace</span>
-      </span>
-    </Link>
+      <img src={DEMO_COMPANY.logo} alt={compact ? `${DEMO_COMPANY.name} workspace` : ""} width={32} height={32} className="size-ds-control shrink-0 rounded-ds-lg" />
+      {compact ? null : (
+        <span className="min-w-0">
+          <span className="block truncate text-ds-base font-ds-strong text-ds-text">{DEMO_COMPANY.name}</span>
+          <span className="block text-ds-sm text-ds-text-secondary">Workspace</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/* Collapsed state of the desktop sidebar, kept across pages and visits. */
+const SIDEBAR_COLLAPSED_KEY = "peopledesk-sidebar-collapsed";
+const sidebarListeners = new Set<() => void>();
+function subscribeSidebar(listener: () => void) {
+  sidebarListeners.add(listener);
+  return () => {
+    sidebarListeners.delete(listener);
+  };
+}
+const readSidebarCollapsed = () => window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+function setSidebarCollapsed(collapsed: boolean) {
+  window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
+  sidebarListeners.forEach((listener) => listener());
+}
+
+/**
+ * Desktop sidebar as a 2-level menu: a rail of module icons on the left, and the active module's
+ * tabs in a panel beside it. Collapsing hides the panel, leaving only the icons.
+ */
+function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: string; search: URLSearchParams }) {
+  const collapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
+  const [query, setQuery] = useState("");
+  const modules = visibleModules(role);
+  const activeModule =
+    modules.find((module) => moduleLeaves(module).some((leaf) => isHrefActive(leaf.href, activeHref, search))) ?? modules[0];
+
+  return (
+    <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh shrink-0 border-r border-ds-border bg-ds-bg-container lg:flex">
+      <div className="flex w-ds-menu-collapsed flex-col">
+        <div className="flex h-ds-layout-header shrink-0 items-center justify-center">
+          <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/peopledesk-mark.svg" alt="" width={40} height={40} className="size-ds-control-lg" />
+          </Link>
+        </div>
+        {collapsed ? (
+          <div className="flex justify-center pb-ds-xs">
+            <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}>
+              <PanelLeftOpen className="size-ds-base" aria-hidden="true" />
+            </Button>
+          </div>
+        ) : null}
+        <nav aria-label="Modules" className="grid flex-1 content-start gap-ds-xxs overflow-y-auto px-ds-xs py-ds-xxs">
+          {modules.map((module) => {
+            const Icon = module.icon;
+            const active = module.key === activeModule?.key;
+            const firstHref = moduleLeaves(module)[0].href;
+            return (
+              <Link
+                key={module.key}
+                href={firstHref}
+                aria-current={active ? "true" : undefined}
+                aria-label={module.label}
+                title={module.label}
+                onNavigate={() => setQuery("")}
+                className="group flex flex-col items-center gap-ds-xxs rounded-ds-lg py-ds-xxs outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+              >
+                <span
+                  className={cn(
+                    "grid size-ds-control-lg place-items-center rounded-ds-lg transition-colors",
+                    active ? "bg-ds-primary-bg text-ds-primary-text-active" : "text-ds-text-secondary group-hover:bg-ds-bg-text-hover group-hover:text-ds-text",
+                  )}
+                >
+                  <Icon className="size-ds-base" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <span className={cn("text-center text-ds-xs", active ? "font-ds-strong text-ds-text" : "text-ds-text-secondary")}>{module.short}</span>
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="flex h-ds-layout-header shrink-0 items-center justify-center border-t border-ds-border-secondary">
+          {collapsed ? <WorkspaceFooter compact /> : null}
+        </div>
+      </div>
+
+      {collapsed ? null : (
+        <div className="flex w-ds-list-content flex-col border-l border-ds-border-secondary">
+          <div className="flex h-ds-layout-header shrink-0 items-center justify-between gap-ds-xs pl-ds-base pr-ds-xs">
+            <p className="truncate text-ds-lg font-ds-strong text-ds-text">{activeModule?.label}</p>
+            <Button type="button" size="icon" variant="ghost" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}>
+              <PanelLeftClose className="size-ds-base" aria-hidden="true" />
+            </Button>
+          </div>
+          <div className="px-ds-sm pb-ds-sm">
+            <MenuSearch value={query} onChange={setQuery} />
+          </div>
+          <div className="flex-1 overflow-y-auto px-ds-sm pb-ds-sm">
+            {query.trim() ? (
+              <MenuSearchResults role={role} query={query} activeHref={activeHref} search={search} onNavigate={() => setQuery("")} />
+            ) : activeModule ? (
+              <nav aria-label={activeModule.label}>
+                <ul className="grid gap-ds-xxs">
+                  {moduleLeaves(activeModule).map((leaf) => {
+                    const active = isHrefActive(leaf.href, activeHref, search);
+                    return (
+                      <li key={leaf.href}>
+                        <Link href={leaf.href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
+                          {leaf.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            ) : null}
+          </div>
+          <div className="flex h-ds-layout-header shrink-0 items-center border-t border-ds-border-secondary px-ds-base">
+            <WorkspaceFooter />
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+function DesktopSidebarWithSearch(props: { role: Role; activeHref: string }) {
+  const searchParams = useSearchParams();
+  return <DesktopSidebar {...props} search={new URLSearchParams(searchParams.toString())} />;
+}
+
+function MobileNavigationWithSearch(props: { role: Role; activeHref: string; query: string; onNavigate: () => void }) {
+  const searchParams = useSearchParams();
+  const search = new URLSearchParams(searchParams.toString());
+  return props.query.trim() ? (
+    <MenuSearchResults {...props} search={search} />
+  ) : (
+    <WorkspaceNavigationLinks role={props.role} activeHref={props.activeHref} onNavigate={props.onNavigate} search={search} />
   );
 }
 
@@ -371,6 +562,7 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
   const isTimesheet = pathname === "/time";
   const { data: state } = useAppState();
   const [navigationOpen, setNavigationOpen] = useState(false);
+  const [mobileQuery, setMobileQuery] = useState("");
   const [pageHeaders, setPageHeaders] = useState(0);
   const [shell] = useState<ShellContextValue>(() => ({
     openNavigation: () => setNavigationOpen(true),
@@ -394,23 +586,35 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
   return (
     <ShellContext.Provider value={shell}>
       <div className={cn("flex min-h-screen bg-ds-bg-layout text-ds-text", isTimesheet && "lg:h-dvh lg:min-h-0")}>
-        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-ds-border bg-ds-bg-container p-ds-sm lg:block">
-          <div className="mb-ds-lg grid gap-ds-base">
-            <WorkspaceBrand />
-            <SidebarSearch />
-          </div>
-          <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} />
-        </aside>
+        <Suspense fallback={<DesktopSidebar role={state.role} activeHref={activeNavHref ?? pathname} search={new URLSearchParams()} />}>
+          <DesktopSidebarWithSearch role={state.role} activeHref={activeNavHref ?? pathname} />
+        </Suspense>
 
         <Dialog open={navigationOpen} onOpenChange={setNavigationOpen}>
           <DialogContent className="inset-y-0 left-0 flex h-dvh max-h-none w-[min(19rem,calc(100vw-2rem))] translate-x-0 translate-y-0 flex-col gap-ds-md rounded-none border-0 border-r border-ds-border p-ds-base">
             <DialogTitle className="sr-only">{DEMO_COMPANY.name} workspace</DialogTitle>
             <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
             <div className="grid gap-ds-base pr-ds-xxl">
-              <WorkspaceBrand />
-              <SidebarSearch />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/peopledesk-logo.svg" alt="People Desk" height={32} className="h-ds-control w-auto self-start" />
+              <MenuSearch value={mobileQuery} onChange={setMobileQuery} />
             </div>
-            <WorkspaceNavigation role={state.role} activeHref={activeNavHref ?? pathname} onNavigate={() => setNavigationOpen(false)} />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <Suspense fallback={null}>
+                <MobileNavigationWithSearch
+                  role={state.role}
+                  activeHref={activeNavHref ?? pathname}
+                  query={mobileQuery}
+                  onNavigate={() => {
+                    setMobileQuery("");
+                    setNavigationOpen(false);
+                  }}
+                />
+              </Suspense>
+            </div>
+            <div className="border-t border-ds-border-secondary pt-ds-sm">
+              <WorkspaceFooter />
+            </div>
           </DialogContent>
         </Dialog>
 
