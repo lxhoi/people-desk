@@ -61,16 +61,17 @@
   --radius-ds-xl: 12px; /* borderRadiusXL */
   --radius-ds-xxl: 16px; /* borderRadiusXXL */
   --radius-ds-full: 9999px; /* borderRadiusFull */
-  --text-ds-xxs: 10px; /* fontSizeXXS */
+  /* App text is one step up the DS type scale (per Hoi, 18 Dec 2026): each token takes the next DS size. Headings unchanged. */
+  --text-ds-xxs: 11px; /* fontSizeXS */
   --text-ds-xxs--line-height: 1.67;
-  --text-ds-xs: 11px; /* fontSizeXS */
+  --text-ds-xs: 12px; /* fontSizeSM */
   --text-ds-xs--line-height: 1.67;
-  --text-ds-sm: 12px; /* fontSizeSM / lineHeightSM */
-  --text-ds-sm--line-height: 1.67;
-  --text-ds-base: 14px; /* fontSize / lineHeight */
-  --text-ds-base--line-height: 1.57;
-  --text-ds-lg: 16px; /* fontSizeLG / lineHeightLG */
-  --text-ds-lg--line-height: 1.5;
+  --text-ds-sm: 14px; /* fontSize / lineHeight */
+  --text-ds-sm--line-height: 1.57;
+  --text-ds-base: 16px; /* fontSizeLG / lineHeightLG */
+  --text-ds-base--line-height: 1.5;
+  --text-ds-lg: 20px; /* fontSizeXL / lineHeightHeading4 */
+  --text-ds-lg--line-height: 1.4;
   --text-ds-xl: 20px; /* fontSizeXL / lineHeightHeading4 */
   --text-ds-xl--line-height: 1.4;
   --text-ds-h3: 24px; /* fontSizeHeading3 */
