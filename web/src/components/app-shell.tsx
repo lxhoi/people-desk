@@ -9,10 +9,7 @@ import {
   Clock,
   FolderKanban,
   ClipboardCheck,
-  Ellipsis,
-  ExternalLink,
   LayoutDashboard,
-  Link as LinkIcon,
   Mail,
   Menu,
   PanelLeftClose,
@@ -31,7 +28,6 @@ import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef
 import { HrNotifications } from "@/components/hiring/hr-notifications";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -456,41 +452,8 @@ function setSidebarCollapsed(collapsed: boolean) {
   sidebarListeners.forEach((listener) => listener());
 }
 
-/** Colour of each module's icon tile: a DS background with a status/primary foreground that passes 3:1. */
-/** "...": actions for the page that is open, shown on the highlighted item. */
-function NavItemActions({ href, label }: { href: string; label: string }) {
-  const { notify } = useToast();
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-label={`More actions for ${label}`}
-          className="grid size-ds-control-sm shrink-0 place-items-center rounded-ds-base text-ds-text-secondary outline-none transition-colors hover:bg-ds-bg-text-hover hover:text-ds-text focus-visible:ring-2 focus-visible:ring-ds-primary"
-        >
-          <Ellipsis className="size-ds-base" aria-hidden="true" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="right">
-        <DropdownMenuItem icon={ExternalLink} onSelect={() => window.open(href, "_blank", "noopener")}>
-          Open in new tab
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          icon={LinkIcon}
-          onSelect={() => {
-            void navigator.clipboard?.writeText(new URL(href, window.location.origin).toString());
-            notify("Link copied.");
-          }}
-        >
-          Copy link
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-/** One clickable page in the desktop sidebar: icon, name, and a "..." menu when it is the current page. */
-function SidebarTab({ leaf, active, actions = true }: { leaf: NavLeaf; active: boolean; actions?: boolean }) {
+/** One clickable page in the desktop sidebar: icon and name. */
+function SidebarTab({ leaf, active }: { leaf: NavLeaf; active: boolean }) {
   const Icon = leaf.icon;
   return (
     <li className={cn("flex items-center gap-ds-xxs rounded-ds-xl pr-ds-xs transition-colors", active ? "bg-ds-fill-secondary" : "hover:bg-ds-bg-text-hover")}>
@@ -505,7 +468,6 @@ function SidebarTab({ leaf, active, actions = true }: { leaf: NavLeaf; active: b
         {Icon ? <Icon className="size-ds-base shrink-0" strokeWidth={2} aria-hidden="true" /> : null}
         <span className="truncate">{leaf.label}</span>
       </Link>
-      {active && actions ? <NavItemActions href={leaf.href} label={leaf.label} /> : null}
     </li>
   );
 }
@@ -513,7 +475,7 @@ function SidebarTab({ leaf, active, actions = true }: { leaf: NavLeaf; active: b
 /**
  * Desktop sidebar on a white background, lighter than the content area beside it: logo and collapse toggle on top, then
  * Overview and each module as a group title over its pages (icon and name, clickable). The current page
- * is highlighted with a "..." menu.
+ * is highlighted.
  * Collapsed, the sidebar closes fully: no background, only the logo and the expand toggle.
  */
 function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: string; search: URLSearchParams }) {
@@ -566,7 +528,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
             ) : (
               <ul key={module.key} className="grid gap-ds-xxs">
                 {moduleLeaves(module).map((leaf) => (
-                  <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} actions={false} />
+                  <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} />
                 ))}
               </ul>
             ),
@@ -580,7 +542,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
             .filter((module) => module.key === SETTINGS_KEY)
             .flatMap(moduleLeaves)
             .map((leaf) => (
-              <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} actions={false} />
+              <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} />
             ))}
         </ul>
       ) : null}
