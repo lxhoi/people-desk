@@ -1,4 +1,7 @@
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path id="Vector" d="M24.32 0H7.68C3.43845 0 0 3.43845 0 7.68V24.32C0 28.5616 3.43845 32 7.68 32H24.32C28.5616 32 32 28.5616 32 24.32V7.68C32 3.43845 28.5616 0 24.32 0Z" fill="#6D4AFF"/>
-<path id="Vector_2" d="M10.88 25.6V7.04H16C19.0048 7.04 21.44 9.4752 21.44 12.48C21.44 15.4848 19.0048 17.92 16 17.92H10.88" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<svg width="118" height="118" viewBox="0 22.0762 117.908 117.908" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="39.3027" y="22.0762" width="39.3027" height="39.3027" fill="#6D4AFF"/>
+<rect x="39.3027" y="100.682" width="39.3027" height="39.3027" fill="#6D4AFF"/>
+<rect x="78.6055" y="61.3789" width="39.3027" height="39.3027" fill="#6D4AFF"/>
+<path d="M117.908 61.3789V61.3789C117.908 39.6726 100.312 22.0762 78.6055 22.0762V22.0762L78.6055 61.3789L117.908 61.3789Z" fill="#6D4AFF"/>
+<path d="M0 100.682V100.682C2.84644e-06 78.9753 17.5964 61.3789 39.3027 61.3789V61.3789L39.3027 100.682L0 100.682Z" fill="#6D4AFF"/>
 </svg>

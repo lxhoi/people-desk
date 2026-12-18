@@ -2,8 +2,8 @@
   {
     "id": "fb_mxsgeufwmmwb",
     "createdAt": "2026-12-18T03:54:06.620Z",
-    "updatedAt": "2026-12-18T03:54:06.620Z",
-    "status": "open",
+    "updatedAt": "2026-12-18T11:08:09.000Z",
+    "status": "resolved",
     "route": "/",
     "url": "/",
     "comment": "https://www.figma.com/design/j9ctkfxxhslyFrXn7kBqo1/UX-UI-Working-Ground---peopleDesk?node-id=89311-25751&t=kmfU0nZ5DWOH9z8i-0 - thay icon logo này vào",
@@ -138,8 +138,8 @@
   {
     "id": "fb_mxsvo1gzl2rp",
     "createdAt": "2026-12-18T11:01:09.875Z",
-    "updatedAt": "2026-12-18T11:01:09.875Z",
-    "status": "open",
+    "updatedAt": "2026-12-18T11:08:09.000Z",
+    "status": "resolved",
     "route": "/",
     "url": "/",
     "comment": "thay logo, và khi toggle collapse logo vẫn ở đó, giữu nguyên",
