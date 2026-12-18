@@ -43,8 +43,6 @@ type NavModule = {
   key: string;
   label: string;
   icon: typeof LayoutDashboard;
-  /** One line under the name in the desktop sidebar. */
-  description: string;
   href?: string;
   area?: AppArea;
   items?: NavLeaf[];
@@ -52,11 +50,11 @@ type NavModule = {
 
 /** Left navigation, following the peopleDesk IA (CS-05): one entry per module, pages nested under it. */
 const NAV_MODULES: NavModule[] = [
-  { key: "overview", label: "Overview", description: "Your day at a glance", icon: LayoutDashboard, href: "/", area: "overview" },
+  { key: "overview", label: "Overview", icon: LayoutDashboard, href: "/", area: "overview" },
   {
     key: "time",
     label: "Projects & time",
-    description: "Projects and timesheets",
+   
     icon: Clock,
     items: [
       { href: "/projects", label: "Projects", area: "projects" },
@@ -66,7 +64,7 @@ const NAV_MODULES: NavModule[] = [
   {
     key: "reports",
     label: "Reports & invoices",
-    description: "Team reports and billing",
+   
     icon: BarChart3,
     items: [
       { href: "/reports?scope=personal", label: "Personal report", area: "reports" },
@@ -77,14 +75,14 @@ const NAV_MODULES: NavModule[] = [
   {
     key: "leave",
     label: "Calendar & leave",
-    description: "Time off and requests",
+   
     icon: CalendarDays,
     items: [{ href: "/leave", label: "Leave requests", area: "leave" }],
   },
   {
     key: "hiring",
     label: "Hiring & candidates",
-    description: "Jobs, workflows, candidates",
+   
     icon: Briefcase,
     items: [
       { href: "/hiring", label: "Job postings", area: "hiring" },
@@ -447,14 +445,6 @@ function setSidebarCollapsed(collapsed: boolean) {
 }
 
 /** Colour of each module's icon tile: a DS background with a status/primary foreground that passes 3:1. */
-const MODULE_TILE: Record<string, string> = {
-  overview: "bg-ds-primary-bg text-ds-primary-text-active",
-  time: "bg-ds-success-bg text-ds-green-8",
-  reports: "bg-ds-warning-bg text-ds-gold-9",
-  leave: "bg-ds-error-bg text-ds-red-7",
-  hiring: "bg-ds-info-bg text-ds-primary-text-active",
-};
-
 /** "...": actions for the page that is open, shown on the highlighted item. */
 function NavItemActions({ href, label }: { href: string; label: string }) {
   const { notify } = useToast();
@@ -490,9 +480,9 @@ function NavItemActions({ href, label }: { href: string; label: string }) {
 
 /**
  * Desktop sidebar on a light background, apart from the rounded content area: logo and collapse toggle
- * on top, then one entry per module (square icon tile, name and one-line description), then the open
+ * on top, then one entry per module (name only), then the open
  * module's pages as a titled group whose current page is highlighted with a "..." menu.
- * Collapsed, only the toggle stays.
+ * Collapsed, the logo and the toggle stay.
  */
 function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: string; search: URLSearchParams }) {
   const collapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
@@ -500,12 +490,22 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
   const activeModule =
     modules.find((module) => moduleLeaves(module).some((leaf) => isHrefActive(leaf.href, activeHref, search))) ?? modules[0];
 
+  const logo = (
+    <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/peopledesk-logo.svg" alt="People Desk" height={32} className="h-ds-control w-auto" />
+    </Link>
+  );
+
   if (collapsed) {
     return (
-      <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh shrink-0 flex-col items-center px-ds-xs pt-ds-sm lg:flex">
-        <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}>
-          <PanelLeftOpen className="size-ds-base" aria-hidden="true" />
-        </Button>
+      <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh shrink-0 flex-col lg:flex">
+        <div className="flex shrink-0 items-center gap-ds-xs py-ds-sm pl-ds-base pr-ds-xs">
+          {logo}
+          <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}>
+            <PanelLeftOpen className="size-ds-base" aria-hidden="true" />
+          </Button>
+        </div>
       </aside>
     );
   }
@@ -513,10 +513,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
   return (
     <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh w-ds-sidebar shrink-0 flex-col lg:flex">
       <div className="flex shrink-0 items-center justify-between gap-ds-xs py-ds-sm pl-ds-base pr-ds-xs">
-        <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/peopledesk-logo.svg" alt="People Desk" height={32} className="h-ds-control w-auto" />
-        </Link>
+        {logo}
         <Button type="button" size="icon" variant="ghost" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}>
           <PanelLeftClose className="size-ds-base" aria-hidden="true" />
         </Button>
@@ -525,7 +522,6 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
       <div className="flex min-h-0 flex-1 flex-col gap-ds-lg overflow-y-auto px-ds-sm pb-ds-sm pt-ds-xs">
         <nav aria-label="Modules" className="grid gap-ds-xxs">
           {modules.map((module) => {
-            const Icon = module.icon;
             const active = module.key === activeModule?.key;
             return (
               <Link
@@ -533,17 +529,11 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
                 href={moduleLeaves(module)[0].href}
                 aria-current={active ? "true" : undefined}
                 className={cn(
-                  "flex items-center gap-ds-sm rounded-ds-xl p-ds-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ds-primary",
-                  active ? "bg-ds-fill-secondary" : "hover:bg-ds-bg-text-hover",
+                  "flex min-h-ds-control-lg items-center rounded-ds-xl px-ds-sm text-ds-base outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ds-primary",
+                  active ? "bg-ds-fill-secondary font-ds-strong text-ds-text" : "text-ds-text-secondary hover:bg-ds-bg-text-hover hover:text-ds-text",
                 )}
               >
-                <span className={cn("grid size-ds-control-lg shrink-0 place-items-center rounded-ds-lg", MODULE_TILE[module.key])}>
-                  <Icon className="size-ds-md" strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-ds-base font-ds-strong text-ds-text">{module.label}</span>
-                  <span className="block truncate text-ds-sm text-ds-text-secondary">{module.description}</span>
-                </span>
+                <span className="truncate">{module.label}</span>
               </Link>
             );
           })}
@@ -671,7 +661,7 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
         <main
           className={cn(
             "flex w-full min-w-0 flex-1 flex-col gap-ds-lg bg-ds-bg-layout px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl",
-            "lg:my-ds-xs lg:mr-ds-xs lg:min-h-0 lg:overflow-y-auto lg:rounded-ds-xxl lg:shadow-ds-tertiary",
+            "lg:min-h-0 lg:overflow-y-auto",
           )}
         >
           {pageHeaders === 0 ? (

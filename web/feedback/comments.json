@@ -134,5 +134,135 @@
       "height": 397.2890625
     },
     "images": []
+  },
+  {
+    "id": "fb_mxsvo1gzl2rp",
+    "createdAt": "2026-12-18T11:01:09.875Z",
+    "updatedAt": "2026-12-18T11:01:09.875Z",
+    "status": "open",
+    "route": "/",
+    "url": "/",
+    "comment": "thay logo, và khi toggle collapse logo vẫn ở đó, giữu nguyên",
+    "selector": "body > div:nth-of-type(2) > div > aside > div:nth-of-type(1) > a > img",
+    "components": [
+      "LinkComponent",
+      "DesktopSidebar",
+      "DesktopSidebarWithSearch",
+      "AppShell",
+      "OverviewPage"
+    ],
+    "tag": "img",
+    "classes": "h-ds-control w-auto",
+    "text": "",
+    "rect": {
+      "x": 16,
+      "y": 12,
+      "width": 133.359375,
+      "height": 32
+    },
+    "viewport": {
+      "width": 1920,
+      "height": 929
+    },
+    "images": []
+  },
+  {
+    "id": "fb_mxsvojd4rtml",
+    "createdAt": "2026-12-18T11:01:33.064Z",
+    "updatedAt": "2026-12-18T11:03:17.000Z",
+    "status": "resolved",
+    "route": "/",
+    "url": "/",
+    "comment": "không đóng khung",
+    "selector": "body > div:nth-of-type(2) > div > main",
+    "components": [
+      "AppShell",
+      "OverviewPage",
+      "RootErrorBoundary",
+      "ServerRoot",
+      "Root"
+    ],
+    "tag": "main",
+    "classes": "flex w-full min-w-0 flex-1 flex-col gap-ds-lg bg-ds-bg-layout px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl lg:my-ds-xs lg:mr-ds-xs lg:min-h-0 lg:overflow-y-auto lg:rounded-ds-xxl lg:shadow-ds-tertiary",
+    "text": "Good evening, Thảo VyHere is how your week is going at Lumivo.⌘KPeriod:This weekProject:All projectsShowing results for 14 – 20 Dec 2026Rese",
+    "rect": {
+      "x": 256,
+      "y": 8,
+      "width": 1656,
+      "height": 913
+    },
+    "viewport": {
+      "width": 1920,
+      "height": 929
+    },
+    "images": []
+  },
+  {
+    "id": "fb_mxsvore69n0u",
+    "createdAt": "2026-12-18T11:01:43.470Z",
+    "updatedAt": "2026-12-18T11:03:17.000Z",
+    "status": "resolved",
+    "route": "/",
+    "url": "/",
+    "comment": "bỏ hết icon",
+    "selector": "body > div:nth-of-type(2) > div > aside > div:nth-of-type(2)",
+    "components": [
+      "DesktopSidebar",
+      "DesktopSidebarWithSearch",
+      "AppShell",
+      "OverviewPage",
+      "RootErrorBoundary"
+    ],
+    "tag": "div",
+    "classes": "flex min-h-0 flex-1 flex-col gap-ds-lg overflow-y-auto px-ds-sm pb-ds-sm pt-ds-xs",
+    "text": "OverviewYour day at a glanceProjects & timeProjects and timesheetsReports & invoicesTeam reports and billingCalendar & leaveTime off and req",
+    "rect": {
+      "x": 14.19140625,
+      "y": 68.19140625,
+      "width": 54.515625,
+      "height": 308.91015625
+    },
+    "viewport": {
+      "width": 1920,
+      "height": 929
+    },
+    "region": {
+      "x": 14.19140625,
+      "y": 12.19140625,
+      "width": 54.515625,
+      "height": 308.91015625
+    },
+    "images": []
+  },
+  {
+    "id": "fb_mxsvp34g5fpx",
+    "createdAt": "2026-12-18T11:01:58.672Z",
+    "updatedAt": "2026-12-18T11:03:17.000Z",
+    "status": "resolved",
+    "route": "/",
+    "url": "/",
+    "comment": "chỉ lấy tên tab\n, gỡ ở toàn bộ tab",
+    "selector": "body > div:nth-of-type(2) > div > aside > div:nth-of-type(2) > nav > a:nth-of-type(1) > span:nth-of-type(2) > span:nth-of-type(2)",
+    "components": [
+      "LinkComponent",
+      "DesktopSidebar",
+      "DesktopSidebarWithSearch",
+      "AppShell",
+      "OverviewPage"
+    ],
+    "tag": "span",
+    "classes": "block truncate text-ds-sm text-ds-text-secondary",
+    "text": "Your day at a glance",
+    "rect": {
+      "x": 72,
+      "y": 93.96875,
+      "width": 114.453125,
+      "height": 20.03125
+    },
+    "viewport": {
+      "width": 1920,
+      "height": 929
+    },
+    "images": []
   }
 ]
