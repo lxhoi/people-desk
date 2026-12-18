@@ -336,8 +336,8 @@
   {
     "id": "fb_mxt2z86k898m",
     "createdAt": "2026-12-18T14:25:49.100Z",
-    "updatedAt": "2026-12-18T15:10:00.000Z",
-    "status": "open",
+    "updatedAt": "2026-12-18T15:22:00.000Z",
+    "status": "resolved",
     "route": "/time",
     "url": "/time",
     "comment": "chỉ in đậm ngày hiện tại, fri 18 thì màu xám nhạt hơn",

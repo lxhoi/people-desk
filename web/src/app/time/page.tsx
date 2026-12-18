@@ -1202,7 +1202,7 @@ function TimeTrackingContent() {
                     variant="ghost"
                     aria-pressed={period === mode}
                     onClick={() => setPeriod(mode)}
-                    className="h-ds-control-lg rounded-ds-base px-ds-xs text-muted hover:bg-surface hover:text-foreground aria-pressed:bg-surface aria-pressed:text-accent-hover aria-pressed:shadow-ds-tertiary min-[360px]:px-ds-sm md:h-ds-xl"
+                    className="h-ds-control-lg rounded-ds-base px-ds-xs text-muted hover:bg-surface hover:text-foreground aria-pressed:bg-surface aria-pressed:text-ds-text aria-pressed:shadow-ds-tertiary min-[360px]:px-ds-sm md:h-ds-xl"
                   >
                     {mode === "day" ? "Day" : mode === "week" ? "Week" : "Calendar"}
                   </Button>

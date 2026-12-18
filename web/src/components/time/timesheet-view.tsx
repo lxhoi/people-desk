@@ -529,10 +529,10 @@ export function TimesheetView({
                       aria-pressed={active}
                       aria-current={day === today ? "date" : undefined}
                       onClick={() => onSelectDay(day)}
-                      className="grid min-h-ds-xxl min-w-0 cursor-pointer content-center gap-ds-xxs rounded-ds-lg px-ds-xxs text-center text-ds-text transition-colors outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-pressed:bg-accent-soft"
+                      className="grid min-h-ds-xxl min-w-0 cursor-pointer content-center gap-ds-xxs rounded-ds-lg px-ds-xxs text-center font-normal text-ds-text transition-colors aria-[current=date]:font-ds-strong outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-pressed:bg-accent-soft"
                     >
-                      <span className="text-ds-xs font-ds-strong sm:text-ds-sm">{weekdayShort(day)} {Number(day.slice(8))}</span>
-                      <span className="text-ds-base font-ds-strong tabular-nums">{duration(total)}</span>
+                      <span className="text-ds-xs sm:text-ds-sm">{weekdayShort(day)} {Number(day.slice(8))}</span>
+                      <span className="text-ds-base tabular-nums">{duration(total)}</span>
                     </button>
                   );
                 })}
