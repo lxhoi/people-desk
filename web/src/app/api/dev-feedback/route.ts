@@ -30,6 +30,8 @@ export type FeedbackComment = {
   text: string;
   rect: { x: number; y: number; width: number; height: number };
   viewport: { width: number; height: number };
+  /** Dragged region, offset from the element's top-left (px). Absent when the whole element was picked. */
+  region?: { x: number; y: number; width: number; height: number };
   /** Pasted screenshots, paths relative to web/ (e.g. feedback/images/fb_x-1.png) */
   images?: string[];
 };
@@ -111,6 +113,7 @@ export async function POST(request: Request) {
     text: body.text ?? "",
     rect: body.rect ?? { x: 0, y: 0, width: 0, height: 0 },
     viewport: body.viewport ?? { width: 0, height: 0 },
+    region: body.region,
     images: await saveImages(id, body.images),
   };
   const items = await readAll();

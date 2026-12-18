@@ -23,13 +23,39 @@ const IGNORED_COMPONENTS = new Set([
   "AppRouter", "Router", "HotReload", "ReactDevOverlay", "ErrorBoundary", "ErrorBoundaryHandler",
   "LoadingBoundary", "RedirectBoundary", "RedirectErrorBoundary", "HTTPAccessFallbackBoundary",
   "HTTPAccessFallbackErrorBoundary", "InnerLayoutRouter", "OuterLayoutRouter", "RenderFromTemplateContext",
-  "ScrollAndFocusHandler", "InnerScrollAndFocusHandler", "SegmentViewNode", "SegmentStateProvider",
+  "ScrollAndFocusHandler", "InnerScrollAndFocusHandler", "InnerScrollHandler", "ScrollHandler", "SegmentViewNode", "SegmentStateProvider",
   "SegmentBoundaryTriggerNode", "DevRootHTTPAccessFallbackBoundary", "AppDevOverlayErrorBoundary",
   "ClientPageRoot", "ClientSegmentRoot", "LayoutRouter", "Head", "Providers", "QueryClientProvider",
   "Slot", "SlotClone", "Primitive", "Presence", "Portal", "DismissableLayer", "FocusScope",
 ]);
 
 type Rect = { x: number; y: number; width: number; height: number };
+/** What the comment is about: an element, or a dragged region inside an element. */
+type Selection = { el: Element; region?: Rect };
+
+/** Region offsets are stored relative to the element, so they follow scroll and layout. */
+function regionRect(el: Element, region?: Rect): Rect {
+  const r = el.getBoundingClientRect();
+  return region ? { x: r.left + region.x, y: r.top + region.y, width: region.width, height: region.height } : toRect(r);
+}
+
+function normalize(a: { x: number; y: number }, b: { x: number; y: number }): Rect {
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
+}
+
+/** Smallest element that fully contains the dragged rectangle. */
+function containerFor(rect: Rect): Element {
+  const hit = document
+    .elementsFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+    .find((n) => !isOverlayNode(n));
+  let node: Element | null = hit ?? document.body;
+  while (node && node !== document.body) {
+    const r = node.getBoundingClientRect();
+    if (r.left <= rect.x + 1 && r.top <= rect.y + 1 && r.right >= rect.x + rect.width - 1 && r.bottom >= rect.y + rect.height - 1) break;
+    node = node.parentElement;
+  }
+  return node ?? document.body;
+}
 
 function isOverlayNode(node: EventTarget | null) {
   return node instanceof Element && !!node.closest(`[${UI_ATTR}]`);
@@ -99,7 +125,8 @@ export function FeedbackOverlay() {
   const [panelOpen, setPanelOpen] = React.useState(false);
   const [showAllPages, setShowAllPages] = React.useState(false);
   const [hovered, setHovered] = React.useState<Element | null>(null);
-  const [selected, setSelected] = React.useState<Element | null>(null);
+  const [selected, setSelected] = React.useState<Selection | null>(null);
+  const [dragRect, setDragRect] = React.useState<Rect | null>(null);
   const [draft, setDraft] = React.useState("");
   const [draftImages, setDraftImages] = React.useState<string[]>([]);
   const [saving, setSaving] = React.useState(false);
@@ -180,20 +207,41 @@ export function FeedbackOverlay() {
       }
       if (picking && hovered && e.key === "Enter") {
         e.preventDefault();
-        setSelected(hovered);
+        setSelected({ el: hovered });
+        setHovered(null);
         setDraft("");
         setDraftImages([]);
-        stopPicking();
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [picking, hovered, selected, stopPicking]);
 
-  // While picking, swallow pointer events so the app does not react to clicks.
+  // While picking (and no comment box is open), swallow pointer events so the
+  // app does not react. Click picks an element; drag picks a free region.
+  const active = picking && !selected;
   React.useEffect(() => {
-    if (!picking) return;
+    if (!active) return;
+    let start: { x: number; y: number } | null = null;
+    let drag: Rect | null = null;
+    let suppressClick = false;
+    const open = (sel: Selection) => {
+      setSelected(sel);
+      setHovered(null);
+      setDraft("");
+      setDraftImages([]);
+      setError(null);
+    };
     const onMove = (e: MouseEvent) => {
+      if (start) {
+        const rect = normalize(start, { x: e.clientX, y: e.clientY });
+        if (drag || rect.width > 4 || rect.height > 4) {
+          drag = rect;
+          setDragRect(rect);
+          setHovered(null);
+          return;
+        }
+      }
       const target = e.target;
       if (isOverlayNode(target) || !(target instanceof Element)) return;
       childStack.current = [];
@@ -204,35 +252,58 @@ export function FeedbackOverlay() {
       e.preventDefault();
       e.stopPropagation();
     };
-    const onClick = (e: MouseEvent) => {
-      if (isOverlayNode(e.target)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const el = hoveredRef.current ?? (e.target instanceof Element ? e.target : null);
-      if (el) {
-        setSelected(el);
-        setDraft("");
-        setDraftImages([]);
-        setError(null);
-      }
-      setHovered(null);
-      setPicking(false);
+    const onDown = (e: MouseEvent) => {
+      if (isOverlayNode(e.target) || e.button !== 0) return;
+      block(e);
+      start = { x: e.clientX, y: e.clientY };
+      drag = null;
     };
-    document.addEventListener("mousemove", onMove, true);
-    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "dblclick", "submit"]) {
+    const onUp = (e: MouseEvent) => {
+      if (!start) return;
+      block(e);
+      // Measure from the release point too: fast drags may send no pointermove.
+      drag = normalize(start, { x: e.clientX, y: e.clientY });
+      if (drag.width > 4 && drag.height > 4) {
+        const el = containerFor(drag);
+        const r = el.getBoundingClientRect();
+        open({ el, region: { x: drag.x - r.left, y: drag.y - r.top, width: drag.width, height: drag.height } });
+        suppressClick = true;
+      }
+      start = null;
+      drag = null;
+      setDragRect(null);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (suppressClick) {
+        suppressClick = false;
+        block(e);
+        return;
+      }
+      if (isOverlayNode(e.target)) return;
+      block(e);
+      const el = hoveredRef.current ?? (e.target instanceof Element ? e.target : null);
+      if (el) open({ el });
+    };
+    document.addEventListener("pointermove", onMove, true);
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("pointerup", onUp, true);
+    for (const type of ["mousedown", "mouseup", "dblclick", "submit", "dragstart", "selectstart"]) {
       document.addEventListener(type, block, true);
     }
     document.addEventListener("click", onClick, true);
     document.body.style.cursor = "crosshair";
     return () => {
-      document.removeEventListener("mousemove", onMove, true);
-      for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "dblclick", "submit"]) {
+      document.removeEventListener("pointermove", onMove, true);
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("pointerup", onUp, true);
+      for (const type of ["mousedown", "mouseup", "dblclick", "submit", "dragstart", "selectstart"]) {
         document.removeEventListener(type, block, true);
       }
       document.removeEventListener("click", onClick, true);
       document.body.style.cursor = "";
+      setDragRect(null);
     };
-  }, [picking]);
+  }, [active]);
 
   const addImageFiles = (files: File[]) => {
     const images = files.filter((f) => f.type.startsWith("image/"));
@@ -258,6 +329,7 @@ export function FeedbackOverlay() {
 
   const save = async () => {
     if (!selected || !canSave) return;
+    const { el, region } = selected;
     setSaving(true);
     setError(null);
     try {
@@ -269,12 +341,13 @@ export function FeedbackOverlay() {
           url: window.location.pathname + window.location.search,
           comment: draft,
           images: draftImages,
-          selector: cssPath(selected),
-          components: componentNames(selected),
-          tag: selected.tagName.toLowerCase(),
-          classes: typeof selected.className === "string" ? selected.className : "",
-          text: (selected.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 140),
-          rect: toRect(selected.getBoundingClientRect()),
+          selector: cssPath(el),
+          components: componentNames(el),
+          tag: el.tagName.toLowerCase(),
+          classes: typeof el.className === "string" ? el.className : "",
+          text: (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 140),
+          rect: regionRect(el, region),
+          region,
           viewport: { width: window.innerWidth, height: window.innerHeight },
         }),
       });
@@ -306,8 +379,8 @@ export function FeedbackOverlay() {
   const listed = (showAllPages ? comments : pageComments).slice().reverse();
   const openTotal = comments.filter((c) => c.status === "open").length;
 
-  const hoverRect = picking && hovered ? toRect(hovered.getBoundingClientRect()) : null;
-  const selectedRect = selected ? toRect(selected.getBoundingClientRect()) : null;
+  const hoverRect = active && hovered ? toRect(hovered.getBoundingClientRect()) : null;
+  const selectedRect = selected ? regionRect(selected.el, selected.region) : null;
 
   const popoverStyle: React.CSSProperties | undefined = selectedRect
     ? (() => {
@@ -334,11 +407,26 @@ export function FeedbackOverlay() {
         </div>
       ) : null}
 
+      {/* Region being dragged */}
+      {dragRect ? (
+        <div
+          className="pointer-events-none fixed z-[1000] rounded-ds-xs border-2 border-dashed border-ds-primary bg-ds-primary-bg/40"
+          style={{ left: dragRect.x, top: dragRect.y, width: dragRect.width, height: dragRect.height }}
+        >
+          <span className="absolute bottom-full left-0 mb-ds-xxs whitespace-nowrap rounded-ds-sm bg-ds-bg-spotlight px-ds-xs py-ds-xxs text-ds-sm text-ds-text-light-solid">
+            Vùng · {Math.round(dragRect.width)}×{Math.round(dragRect.height)}
+          </span>
+        </div>
+      ) : null}
+
       {/* Selected element + comment box */}
       {selectedRect && selected ? (
         <>
           <div
-            className="pointer-events-none fixed z-[1000] rounded-ds-xs border-2 border-ds-primary"
+            className={cn(
+              "pointer-events-none fixed z-[1000] rounded-ds-xs border-2 border-ds-primary",
+              selected.region && "border-dashed bg-ds-primary-bg/40"
+            )}
             style={{ left: selectedRect.x, top: selectedRect.y, width: selectedRect.width, height: selectedRect.height }}
           />
           <div
@@ -350,9 +438,13 @@ export function FeedbackOverlay() {
             <div className="flex items-start justify-between gap-ds-xs">
               <div className="min-w-0">
                 <p className="truncate text-ds-sm font-ds-strong text-ds-text">
-                  {componentNames(selected).length ? componentNames(selected).slice(0, 3).join(" ‹ ") : describe(selected)}
+                  {selected.region ? "Vùng trong " : ""}
+                  {componentNames(selected.el).length ? componentNames(selected.el).slice(0, 3).join(" ‹ ") : describe(selected.el)}
                 </p>
-                <p className="truncate text-ds-sm text-ds-text-secondary">{describe(selected)}</p>
+                <p className="truncate text-ds-sm text-ds-text-secondary">
+                  {describe(selected.el)}
+                  {selected.region ? ` · ${Math.round(selected.region.width)}×${Math.round(selected.region.height)}` : ""}
+                </p>
               </div>
               <Button variant="ghost" size="icon" aria-label="Đóng" onClick={() => setSelected(null)}>
                 <X className="size-ds-base" />
@@ -427,7 +519,8 @@ export function FeedbackOverlay() {
       {openOnPage.map((c) => {
         const el = findElement(c.selector);
         if (!el) return null;
-        const r = el.getBoundingClientRect();
+        const box = regionRect(el, c.region);
+        const r = { left: box.x, top: box.y, width: box.width, height: box.height, right: box.x + box.width, bottom: box.y + box.height };
         if (r.bottom < 0 || r.top > window.innerHeight) return null;
         const n = pageComments.indexOf(c) + 1;
         return (
@@ -522,6 +615,7 @@ export function FeedbackOverlay() {
                         {n}
                       </span>
                       <p className="min-w-0 flex-1 truncate text-ds-sm text-ds-text-secondary">
+                        {c.region ? "Vùng trong " : ""}
                         {c.components[0] ? `<${c.components[0]}>` : c.tag}
                         {showAllPages ? ` · ${c.route}` : ""}
                       </p>
@@ -586,9 +680,9 @@ export function FeedbackOverlay() {
           <span className="rounded-ds-full bg-ds-primary-bg px-ds-xs text-ds-sm text-ds-primary-text-active">{openTotal}</span>
         </Button>
       </div>
-      {picking ? (
+      {active ? (
         <p className="pointer-events-none fixed bottom-ds-xxl left-1/2 z-[1001] mb-ds-sm -translate-x-1/2 whitespace-nowrap rounded-ds-sm bg-ds-bg-spotlight px-ds-xs py-ds-xxs text-ds-sm text-ds-text-light-solid">
-          Click để comment · ↑/↓ chọn khối cha/con · Enter chọn · Esc thoát
+          Click để chọn khối · Kéo để chọn vùng · ↑/↓ khối cha/con · Esc thoát
         </p>
       ) : null}
     </div>
