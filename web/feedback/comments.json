@@ -369,5 +369,36 @@
       "height": 63.27691650390625
     },
     "images": []
+  },
+  {
+    "id": "fb_mxt4xj3qxrt5",
+    "createdAt": "2026-12-18T15:20:29.174Z",
+    "updatedAt": "2026-12-18T15:25:00.000Z",
+    "status": "resolved",
+    "route": "/time",
+    "url": "/time",
+    "comment": "màu xám (đâmj hơn)",
+    "selector": "body > div:nth-of-type(2) > div > main > div > div > div:nth-of-type(2) > div > div:nth-of-type(1) > table > tfoot > tr > td:nth-of-type(8)",
+    "components": [
+      "CardContent",
+      "Card",
+      "TimesheetView",
+      "TimeTrackingContent",
+      "AppShell"
+    ],
+    "tag": "td",
+    "classes": "border-l border-line bg-accent-soft px-ds-base py-ds-sm text-right font-semibold tabular-nums text-accent-hover",
+    "text": "11:13",
+    "rect": {
+      "x": 1895.8160400390625,
+      "y": 908.9236450195312,
+      "width": 204.40972900390625,
+      "height": 49.114585876464844
+    },
+    "viewport": {
+      "width": 2133,
+      "height": 1032
+    },
+    "images": []
   }
 ]

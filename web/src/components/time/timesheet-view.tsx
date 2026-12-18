@@ -752,7 +752,7 @@ export function TimesheetView({
                         <DailyTotal seconds={dailyTotals.get(day) ?? 0} />
                       </td>
                     ))}
-                    <td className="border-l border-line bg-accent-soft px-ds-base py-ds-sm text-right font-semibold tabular-nums text-accent-hover">
+                    <td className="border-l border-line bg-ds-fill-secondary px-ds-base py-ds-sm text-right font-ds-strong tabular-nums text-ds-text">
                       {duration(weekTotal)}
                     </td>
                   </tr>
