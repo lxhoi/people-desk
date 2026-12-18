@@ -20,6 +20,7 @@ import {
   Receipt,
   RotateCcw,
   Search,
+  Settings,
   UserRound,
   Users,
   Workflow,
@@ -98,7 +99,11 @@ const NAV_MODULES: NavModule[] = [
       { href: "/hiring?tab=assessments", label: "Assessments", icon: ClipboardCheck, area: "hiringSetup" },
     ],
   },
+  { key: "settings", label: "Settings", icon: Settings, href: "/settings", area: "settings" },
 ];
+
+/** Settings sits at the foot of the desktop sidebar, apart from the module list. */
+const SETTINGS_KEY = "settings";
 
 /** Matches a nav href (path plus optional query) against the current location. */
 function isHrefActive(href: string, pathname: string, search: URLSearchParams) {
@@ -547,7 +552,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
 
       <div className="flex min-h-0 flex-1 flex-col gap-ds-lg overflow-y-auto px-ds-sm pb-ds-sm pt-ds-xs">
         <nav aria-label="Main navigation" className="grid gap-ds-lg">
-          {modules.map((module) =>
+          {modules.filter((module) => module.key !== SETTINGS_KEY).map((module) =>
             module.items ? (
               <div key={module.key} className="grid gap-ds-xxs">
                 <p id={`sidebar-group-${module.key}`} className="px-ds-sm pb-ds-xxs text-ds-sm text-ds-text-secondary">
@@ -569,6 +574,17 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
           )}
         </nav>
       </div>
+
+      {modules.some((module) => module.key === SETTINGS_KEY) ? (
+        <ul aria-label="Settings" className="grid shrink-0 gap-ds-xxs border-t border-ds-border-secondary px-ds-sm pt-ds-sm">
+          {modules
+            .filter((module) => module.key === SETTINGS_KEY)
+            .flatMap(moduleLeaves)
+            .map((leaf) => (
+              <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} actions={false} />
+            ))}
+        </ul>
+      ) : null}
 
       <div className="flex shrink-0 items-center px-ds-base py-ds-sm">
         <WorkspaceFooter />

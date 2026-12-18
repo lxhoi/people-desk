@@ -19,12 +19,13 @@ export type AppArea =
   | "hiring"
   | "hiringSetup"
   | "careers"
-  | "surveys";
+  | "surveys"
+  | "settings";
 
 const AREAS: Record<Role, AppArea[]> = {
-  employee: ["overview", "time", "projects", "leave", "reports", "careers"],
-  manager: ["overview", "time", "projects", "leave", "reports", "invoices", "hiring", "careers"],
-  admin: ["overview", "time", "projects", "leave", "reports", "invoices", "hiring", "hiringSetup", "careers"],
+  employee: ["overview", "time", "projects", "leave", "reports", "careers", "settings"],
+  manager: ["overview", "time", "projects", "leave", "reports", "invoices", "hiring", "careers", "settings"],
+  admin: ["overview", "time", "projects", "leave", "reports", "invoices", "hiring", "hiringSetup", "careers", "settings"],
   candidate: ["careers"],
   respondent: ["surveys"],
 };

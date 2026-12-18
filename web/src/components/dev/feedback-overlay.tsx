@@ -605,7 +605,7 @@ export function FeedbackOverlay() {
                     onMouseEnter={() => setFocusedId(c.id)}
                     onMouseLeave={() => setFocusedId(null)}
                     className={cn(
-                      "grid gap-ds-xxs rounded-ds-lg border p-ds-sm",
+                      "grid min-w-0 grid-cols-1 gap-ds-xxs rounded-ds-lg border p-ds-sm",
                       focusedId === c.id ? "border-ds-primary-border bg-ds-primary-bg" : "border-ds-border-secondary",
                       c.status === "resolved" && "opacity-60"
                     )}
@@ -633,7 +633,7 @@ export function FeedbackOverlay() {
                       </Button>
                     </div>
                     {c.comment ? (
-                      <p className={cn("whitespace-pre-wrap text-ds-base text-ds-text", c.status === "resolved" && "line-through")}>{c.comment}</p>
+                      <p className={cn("whitespace-pre-wrap wrap-anywhere text-ds-base text-ds-text", c.status === "resolved" && "line-through")}>{c.comment}</p>
                     ) : null}
                     {c.images?.length ? (
                       <div className="flex flex-wrap gap-ds-xs">

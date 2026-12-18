@@ -197,7 +197,7 @@ function Kpi({
   );
 }
 
-/** A light purple filter button ("Period: This week"), opening a menu of options; × clears it back to the default. */
+/** A gray filter button ("Period: This week"), opening a menu of options; × clears it back to the default. */
 function FilterChip<T extends string>({
   label,
   value,
@@ -214,13 +214,13 @@ function FilterChip<T extends string>({
   const current = options.find((option) => option.value === value)?.label ?? value;
   const changed = value !== defaultValue;
   return (
-    <div className="inline-flex h-ds-control items-center rounded-ds-full bg-ds-primary-bg text-ds-primary-text-active">
+    <div className="inline-flex h-ds-control items-center rounded-ds-full bg-ds-fill-tertiary text-ds-text">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             className={cn(
-              "inline-flex h-full items-center gap-ds-xxs rounded-ds-full pl-ds-sm text-ds-base outline-none transition-colors hover:bg-ds-primary-bg-hover focus-visible:ring-2 focus-visible:ring-ds-primary",
+              "inline-flex h-full items-center gap-ds-xxs rounded-ds-full pl-ds-sm text-ds-base outline-none transition-colors hover:bg-ds-fill-secondary focus-visible:ring-2 focus-visible:ring-ds-primary",
               changed ? "pr-ds-xxs" : "pr-ds-xs",
             )}
           >
@@ -249,7 +249,7 @@ function FilterChip<T extends string>({
           type="button"
           aria-label={`Clear ${label.toLowerCase()} filter`}
           onClick={() => onChange(defaultValue)}
-          className="mr-ds-xxs grid size-ds-control-sm place-items-center rounded-ds-full outline-none transition-colors hover:bg-ds-primary-bg-hover focus-visible:ring-2 focus-visible:ring-ds-primary"
+          className="mr-ds-xxs grid size-ds-control-sm place-items-center rounded-ds-full outline-none transition-colors hover:bg-ds-fill-secondary focus-visible:ring-2 focus-visible:ring-ds-primary"
         >
           <X aria-hidden className="size-ds-sm" />
         </button>

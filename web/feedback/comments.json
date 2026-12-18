@@ -31,74 +31,6 @@
     "images": []
   },
   {
-    "id": "fb_mxsgjs13n6gm",
-    "createdAt": "2026-12-18T03:57:56.775Z",
-    "updatedAt": "2026-12-18T04:10:22.000Z",
-    "status": "resolved",
-    "route": "/",
-    "url": "/",
-    "comment": "không có devider ngăn giữ mục này",
-    "selector": "body > div:nth-of-type(2)",
-    "components": [
-      "AppShell",
-      "OverviewPage",
-      "RootErrorBoundary",
-      "ServerRoot",
-      "Root"
-    ],
-    "tag": "div",
-    "classes": "flex min-h-screen bg-ds-bg-layout text-ds-text",
-    "text": "OverviewTimeReportsLeaveHiringOverviewOverviewLumivoWorkspaceGood morning, Thảo VyHere is how your week is going at Lumivo.⌘KPeriod:This wee",
-    "rect": {
-      "x": 3.7109375,
-      "y": 862.3359375,
-      "width": 299.3515625,
-      "height": 66.64453125
-    },
-    "viewport": {
-      "width": 1920,
-      "height": 929
-    },
-    "region": {
-      "x": 3.7109375,
-      "y": 862.3359375,
-      "width": 299.3515625,
-      "height": 66.64453125
-    },
-    "images": []
-  },
-  {
-    "id": "fb_mxsgv7s8a8oz",
-    "createdAt": "2026-12-18T04:06:50.408Z",
-    "updatedAt": "2026-12-18T04:21:08.345Z",
-    "status": "resolved",
-    "route": "/",
-    "url": "/",
-    "comment": "overview thì không cần level2",
-    "selector": "body > div:nth-of-type(2) > aside > div:nth-of-type(2) > div:nth-of-type(3) > nav > ul > li > a",
-    "components": [
-      "LinkComponent",
-      "DesktopSidebar",
-      "DesktopSidebarWithSearch",
-      "AppShell",
-      "OverviewPage"
-    ],
-    "tag": "a",
-    "classes": "flex min-h-11 w-full items-center gap-ds-sm rounded-ds-lg px-ds-sm py-ds-xs text-left text-ds-base font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent lg:min-h-ds-control-lg bg-accent-soft text-ds-primary-text-active",
-    "text": "Overview",
-    "rect": {
-      "x": 93,
-      "y": 108,
-      "width": 195,
-      "height": 40
-    },
-    "viewport": {
-      "width": 1920,
-      "height": 929
-    },
-    "images": []
-  },
-  {
     "id": "fb_mxsgx7c9n69m",
     "createdAt": "2026-12-18T04:08:23.145Z",
     "updatedAt": "2026-12-18T04:10:22.000Z",
@@ -136,44 +68,13 @@
     "images": []
   },
   {
-    "id": "fb_mxsvo1gzl2rp",
-    "createdAt": "2026-12-18T11:01:09.875Z",
-    "updatedAt": "2026-12-18T11:08:09.000Z",
+    "id": "fb_mxt1zaeilxp6",
+    "createdAt": "2026-12-18T13:57:52.362Z",
+    "updatedAt": "2026-12-18T14:10:00.000Z",
     "status": "resolved",
     "route": "/",
     "url": "/",
-    "comment": "thay logo, và khi toggle collapse logo vẫn ở đó, giữu nguyên",
-    "selector": "body > div:nth-of-type(2) > div > aside > div:nth-of-type(1) > a > img",
-    "components": [
-      "LinkComponent",
-      "DesktopSidebar",
-      "DesktopSidebarWithSearch",
-      "AppShell",
-      "OverviewPage"
-    ],
-    "tag": "img",
-    "classes": "h-ds-control w-auto",
-    "text": "",
-    "rect": {
-      "x": 16,
-      "y": 12,
-      "width": 133.359375,
-      "height": 32
-    },
-    "viewport": {
-      "width": 1920,
-      "height": 929
-    },
-    "images": []
-  },
-  {
-    "id": "fb_mxsvojd4rtml",
-    "createdAt": "2026-12-18T11:01:33.064Z",
-    "updatedAt": "2026-12-18T11:03:17.000Z",
-    "status": "resolved",
-    "route": "/",
-    "url": "/",
-    "comment": "không đóng khung",
+    "comment": "background nút xám, không màu",
     "selector": "body > div:nth-of-type(2) > div > main",
     "components": [
       "AppShell",
@@ -183,29 +84,35 @@
       "Root"
     ],
     "tag": "main",
-    "classes": "flex w-full min-w-0 flex-1 flex-col gap-ds-lg bg-ds-bg-layout px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl lg:my-ds-xs lg:mr-ds-xs lg:min-h-0 lg:overflow-y-auto lg:rounded-ds-xxl lg:shadow-ds-tertiary",
+    "classes": "flex w-full min-w-0 flex-1 flex-col gap-ds-lg bg-ds-bg-layout px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl lg:min-h-0 lg:overflow-y-auto",
     "text": "Good evening, Thảo VyHere is how your week is going at Lumivo.⌘KPeriod:This weekProject:All projectsShowing results for 14 – 20 Dec 2026Rese",
     "rect": {
-      "x": 256,
-      "y": 8,
-      "width": 1656,
-      "height": 913
+      "x": 284.7786560058594,
+      "y": 92.16580200195312,
+      "width": 346.5148010253906,
+      "height": 50.703125
     },
     "viewport": {
-      "width": 1920,
-      "height": 929
+      "width": 2133,
+      "height": 967
+    },
+    "region": {
+      "x": 28.7890625,
+      "y": 92.16580200195312,
+      "width": 346.5148010253906,
+      "height": 50.703125
     },
     "images": []
   },
   {
-    "id": "fb_mxsvore69n0u",
-    "createdAt": "2026-12-18T11:01:43.470Z",
-    "updatedAt": "2026-12-18T11:03:17.000Z",
+    "id": "fb_mxt2076fjlkw",
+    "createdAt": "2026-12-18T13:58:34.839Z",
+    "updatedAt": "2026-12-18T14:10:00.000Z",
     "status": "resolved",
     "route": "/",
     "url": "/",
-    "comment": "bỏ hết icon",
-    "selector": "body > div:nth-of-type(2) > div > aside > div:nth-of-type(2)",
+    "comment": "thêm tab settings",
+    "selector": "body > div:nth-of-type(2) > div > aside",
     "components": [
       "DesktopSidebar",
       "DesktopSidebarWithSearch",
@@ -213,55 +120,24 @@
       "OverviewPage",
       "RootErrorBoundary"
     ],
-    "tag": "div",
-    "classes": "flex min-h-0 flex-1 flex-col gap-ds-lg overflow-y-auto px-ds-sm pb-ds-sm pt-ds-xs",
-    "text": "OverviewYour day at a glanceProjects & timeProjects and timesheetsReports & invoicesTeam reports and billingCalendar & leaveTime off and req",
+    "tag": "aside",
+    "classes": "sticky top-0 hidden h-dvh w-ds-sidebar shrink-0 flex-col bg-ds-bg-container lg:flex",
+    "text": "OverviewProjects & timeProjectsTime trackingReports & invoicesPersonal reportTeam reportInvoicesCalendar & leaveLeave requestsHiring & candi",
     "rect": {
-      "x": 14.19140625,
-      "y": 68.19140625,
-      "width": 54.515625,
-      "height": 308.91015625
+      "x": 13.151041984558105,
+      "y": 846.0720825195312,
+      "width": 232.94272327423096,
+      "height": 62.170166015625
     },
     "viewport": {
-      "width": 1920,
-      "height": 929
+      "width": 2133,
+      "height": 967
     },
     "region": {
-      "x": 14.19140625,
-      "y": 12.19140625,
-      "width": 54.515625,
-      "height": 308.91015625
-    },
-    "images": []
-  },
-  {
-    "id": "fb_mxsvp34g5fpx",
-    "createdAt": "2026-12-18T11:01:58.672Z",
-    "updatedAt": "2026-12-18T11:03:17.000Z",
-    "status": "resolved",
-    "route": "/",
-    "url": "/",
-    "comment": "chỉ lấy tên tab\n, gỡ ở toàn bộ tab",
-    "selector": "body > div:nth-of-type(2) > div > aside > div:nth-of-type(2) > nav > a:nth-of-type(1) > span:nth-of-type(2) > span:nth-of-type(2)",
-    "components": [
-      "LinkComponent",
-      "DesktopSidebar",
-      "DesktopSidebarWithSearch",
-      "AppShell",
-      "OverviewPage"
-    ],
-    "tag": "span",
-    "classes": "block truncate text-ds-sm text-ds-text-secondary",
-    "text": "Your day at a glance",
-    "rect": {
-      "x": 72,
-      "y": 93.96875,
-      "width": 114.453125,
-      "height": 20.03125
-    },
-    "viewport": {
-      "width": 1920,
-      "height": 929
+      "x": 13.151041984558105,
+      "y": 846.0720825195312,
+      "width": 232.94272327423096,
+      "height": 62.170166015625
     },
     "images": []
   }
