@@ -7,15 +7,22 @@ import {
   CalendarDays,
   ChevronDown,
   Clock,
+  FolderKanban,
+  ClipboardCheck,
   Ellipsis,
   ExternalLink,
   LayoutDashboard,
   Link as LinkIcon,
+  Mail,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Receipt,
   RotateCcw,
   Search,
+  UserRound,
+  Users,
+  Workflow,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -38,7 +45,7 @@ import { ExternalRoleGate, RoleSelect } from "@/components/demo-role";
 import { cn } from "@/lib/utils";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 
-type NavLeaf = { href: string; label: string; area: AppArea; hide?: (role: Role) => boolean };
+type NavLeaf = { href: string; label: string; area: AppArea; icon?: typeof LayoutDashboard; hide?: (role: Role) => boolean };
 type NavModule = {
   key: string;
   label: string;
@@ -57,8 +64,8 @@ const NAV_MODULES: NavModule[] = [
    
     icon: Clock,
     items: [
-      { href: "/projects", label: "Projects", area: "projects" },
-      { href: "/time", label: "Time tracking", area: "time" },
+      { href: "/projects", label: "Projects", icon: FolderKanban, area: "projects" },
+      { href: "/time", label: "Time tracking", icon: Clock, area: "time" },
     ],
   },
   {
@@ -67,9 +74,9 @@ const NAV_MODULES: NavModule[] = [
    
     icon: BarChart3,
     items: [
-      { href: "/reports?scope=personal", label: "Personal report", area: "reports" },
-      { href: "/reports?scope=team", label: "Team report", area: "reports", hide: (role) => role === "employee" },
-      { href: "/invoices", label: "Invoices", area: "invoices" },
+      { href: "/reports?scope=personal", label: "Personal report", icon: UserRound, area: "reports" },
+      { href: "/reports?scope=team", label: "Team report", icon: Users, area: "reports", hide: (role) => role === "employee" },
+      { href: "/invoices", label: "Invoices", icon: Receipt, area: "invoices" },
     ],
   },
   {
@@ -77,7 +84,7 @@ const NAV_MODULES: NavModule[] = [
     label: "Calendar & leave",
    
     icon: CalendarDays,
-    items: [{ href: "/leave", label: "Leave requests", area: "leave" }],
+    items: [{ href: "/leave", label: "Leave requests", icon: CalendarDays, area: "leave" }],
   },
   {
     key: "hiring",
@@ -85,10 +92,10 @@ const NAV_MODULES: NavModule[] = [
    
     icon: Briefcase,
     items: [
-      { href: "/hiring", label: "Job postings", area: "hiring" },
-      { href: "/hiring?tab=workflows", label: "Hiring workflows", area: "hiringSetup" },
-      { href: "/hiring?tab=templates", label: "Email templates", area: "hiringSetup" },
-      { href: "/hiring?tab=assessments", label: "Assessments", area: "hiringSetup" },
+      { href: "/hiring", label: "Job postings", icon: Briefcase, area: "hiring" },
+      { href: "/hiring?tab=workflows", label: "Hiring workflows", icon: Workflow, area: "hiringSetup" },
+      { href: "/hiring?tab=templates", label: "Email templates", icon: Mail, area: "hiringSetup" },
+      { href: "/hiring?tab=assessments", label: "Assessments", icon: ClipboardCheck, area: "hiringSetup" },
     ],
   },
 ];
@@ -342,7 +349,7 @@ function visibleModules(role: Role) {
 }
 
 function moduleLeaves(module: NavModule): NavLeaf[] {
-  return module.items ?? [{ href: module.href!, label: module.label, area: module.area! }];
+  return module.items ?? [{ href: module.href!, label: module.label, area: module.area!, icon: module.icon }];
 }
 
 function matchMenuTabs(role: Role, query: string) {
@@ -478,17 +485,36 @@ function NavItemActions({ href, label }: { href: string; label: string }) {
   );
 }
 
+/** One clickable page in the desktop sidebar: icon, name, and a "..." menu when it is the current page. */
+function SidebarTab({ leaf, active }: { leaf: NavLeaf; active: boolean }) {
+  const Icon = leaf.icon;
+  return (
+    <li className={cn("flex items-center gap-ds-xxs rounded-ds-xl pr-ds-xs transition-colors", active ? "bg-ds-fill-secondary" : "hover:bg-ds-bg-text-hover")}>
+      <Link
+        href={leaf.href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex min-h-ds-control-lg min-w-0 flex-1 items-center gap-ds-xs rounded-ds-xl px-ds-sm text-ds-base outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
+          active ? "font-ds-strong text-ds-text" : "text-ds-text-secondary hover:text-ds-text",
+        )}
+      >
+        {Icon ? <Icon className="size-ds-base shrink-0" strokeWidth={1.75} aria-hidden="true" /> : null}
+        <span className="truncate">{leaf.label}</span>
+      </Link>
+      {active ? <NavItemActions href={leaf.href} label={leaf.label} /> : null}
+    </li>
+  );
+}
+
 /**
- * Desktop sidebar on a light background, apart from the rounded content area: logo and collapse toggle
- * on top, then one entry per module (name only), then the open
- * module's pages as a titled group whose current page is highlighted with a "..." menu.
+ * Desktop sidebar on a light background beside the content area: logo and collapse toggle on top, then
+ * Overview and each module as a group title over its pages (icon and name, clickable). The current page
+ * is highlighted with a "..." menu.
  * Collapsed, the sidebar closes fully: no background, only the logo and the expand toggle.
  */
 function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: string; search: URLSearchParams }) {
   const collapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
   const modules = visibleModules(role);
-  const activeModule =
-    modules.find((module) => moduleLeaves(module).some((leaf) => isHrefActive(leaf.href, activeHref, search))) ?? modules[0];
 
   const logo = (
     <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
@@ -520,58 +546,28 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-ds-lg overflow-y-auto px-ds-sm pb-ds-sm pt-ds-xs">
-        <nav aria-label="Modules" className="grid gap-ds-xxs">
-          {modules.map((module) => {
-            const active = module.key === activeModule?.key;
-            return (
-              <Link
-                key={module.key}
-                href={moduleLeaves(module)[0].href}
-                aria-current={active ? "true" : undefined}
-                className={cn(
-                  "flex min-h-ds-control-lg items-center rounded-ds-xl px-ds-sm text-ds-base outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ds-primary",
-                  active ? "bg-ds-fill-secondary font-ds-strong text-ds-text" : "text-ds-text-secondary hover:bg-ds-bg-text-hover hover:text-ds-text",
-                )}
-              >
-                <span className="truncate">{module.label}</span>
-              </Link>
-            );
-          })}
+        <nav aria-label="Main navigation" className="grid gap-ds-lg">
+          {modules.map((module) =>
+            module.items ? (
+              <div key={module.key} className="grid gap-ds-xxs">
+                <p id={`sidebar-group-${module.key}`} className="px-ds-sm pb-ds-xxs text-ds-sm font-ds-strong text-ds-text-secondary">
+                  {module.label}
+                </p>
+                <ul aria-labelledby={`sidebar-group-${module.key}`} className="grid gap-ds-xxs">
+                  {module.items.map((leaf) => (
+                    <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} />
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <ul key={module.key} className="grid gap-ds-xxs">
+                {moduleLeaves(module).map((leaf) => (
+                  <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} />
+                ))}
+              </ul>
+            ),
+          )}
         </nav>
-
-        {activeModule?.items ? (
-          <nav aria-labelledby="sidebar-group-title" className="grid gap-ds-xs">
-            <p id="sidebar-group-title" className="px-ds-sm text-ds-lg font-ds-strong text-ds-text">
-              {activeModule.label}
-            </p>
-            <ul className="grid gap-ds-xxs">
-              {activeModule.items.map((leaf) => {
-                const active = isHrefActive(leaf.href, activeHref, search);
-                return (
-                  <li
-                    key={leaf.href}
-                    className={cn(
-                      "flex items-center gap-ds-xxs rounded-ds-xl pr-ds-xs transition-colors",
-                      active ? "bg-ds-fill-secondary" : "hover:bg-ds-bg-text-hover",
-                    )}
-                  >
-                    <Link
-                      href={leaf.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex min-h-ds-control-lg min-w-0 flex-1 items-center rounded-ds-xl px-ds-sm text-ds-base outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
-                        active ? "font-ds-strong text-ds-text" : "text-ds-text-secondary hover:text-ds-text",
-                      )}
-                    >
-                      <span className="truncate">{leaf.label}</span>
-                    </Link>
-                    {active ? <NavItemActions href={leaf.href} label={leaf.label} /> : null}
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        ) : null}
       </div>
 
       <div className="flex shrink-0 items-center px-ds-base py-ds-sm">
