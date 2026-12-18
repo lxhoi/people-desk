@@ -486,7 +486,7 @@ function NavItemActions({ href, label }: { href: string; label: string }) {
 }
 
 /** One clickable page in the desktop sidebar: icon, name, and a "..." menu when it is the current page. */
-function SidebarTab({ leaf, active }: { leaf: NavLeaf; active: boolean }) {
+function SidebarTab({ leaf, active, actions = true }: { leaf: NavLeaf; active: boolean; actions?: boolean }) {
   const Icon = leaf.icon;
   return (
     <li className={cn("flex items-center gap-ds-xxs rounded-ds-xl pr-ds-xs transition-colors", active ? "bg-ds-fill-secondary" : "hover:bg-ds-bg-text-hover")}>
@@ -495,19 +495,19 @@ function SidebarTab({ leaf, active }: { leaf: NavLeaf; active: boolean }) {
         aria-current={active ? "page" : undefined}
         className={cn(
           "flex min-h-ds-control-lg min-w-0 flex-1 items-center gap-ds-xs rounded-ds-xl px-ds-sm text-ds-base outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
-          active ? "font-ds-strong text-ds-text" : "text-ds-text-secondary hover:text-ds-text",
+          active ? "font-ds-strong text-ds-text" : "font-medium text-ds-text",
         )}
       >
-        {Icon ? <Icon className="size-ds-base shrink-0" strokeWidth={1.75} aria-hidden="true" /> : null}
+        {Icon ? <Icon className="size-ds-base shrink-0" strokeWidth={2} aria-hidden="true" /> : null}
         <span className="truncate">{leaf.label}</span>
       </Link>
-      {active ? <NavItemActions href={leaf.href} label={leaf.label} /> : null}
+      {active && actions ? <NavItemActions href={leaf.href} label={leaf.label} /> : null}
     </li>
   );
 }
 
 /**
- * Desktop sidebar on a light background beside the content area: logo and collapse toggle on top, then
+ * Desktop sidebar on a white background, lighter than the content area beside it: logo and collapse toggle on top, then
  * Overview and each module as a group title over its pages (icon and name, clickable). The current page
  * is highlighted with a "..." menu.
  * Collapsed, the sidebar closes fully: no background, only the logo and the expand toggle.
@@ -537,7 +537,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
   }
 
   return (
-    <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh w-ds-sidebar shrink-0 flex-col lg:flex">
+    <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh w-ds-sidebar shrink-0 flex-col bg-ds-bg-container lg:flex">
       <div className="flex shrink-0 items-center justify-between gap-ds-xs py-ds-sm pl-ds-base pr-ds-xs">
         {logo}
         <Button type="button" size="icon" variant="ghost" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}>
@@ -550,7 +550,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
           {modules.map((module) =>
             module.items ? (
               <div key={module.key} className="grid gap-ds-xxs">
-                <p id={`sidebar-group-${module.key}`} className="px-ds-sm pb-ds-xxs text-ds-sm font-ds-strong text-ds-text-secondary">
+                <p id={`sidebar-group-${module.key}`} className="px-ds-sm pb-ds-xxs text-ds-sm text-ds-text-secondary">
                   {module.label}
                 </p>
                 <ul aria-labelledby={`sidebar-group-${module.key}`} className="grid gap-ds-xxs">
@@ -562,7 +562,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
             ) : (
               <ul key={module.key} className="grid gap-ds-xxs">
                 {moduleLeaves(module).map((leaf) => (
-                  <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} />
+                  <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} actions={false} />
                 ))}
               </ul>
             ),
@@ -621,7 +621,7 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
   return (
     <ShellContext.Provider value={shell}>
       <div className="min-h-screen bg-ds-bg-layout lg:h-dvh lg:min-h-0">
-      <div className="flex min-h-screen text-ds-text lg:h-full lg:min-h-0 lg:bg-ds-fill-secondary">
+      <div className="flex min-h-screen text-ds-text lg:h-full lg:min-h-0">
         <Suspense fallback={<DesktopSidebar role={state.role} activeHref={activeNavHref ?? pathname} search={new URLSearchParams()} />}>
           <DesktopSidebarWithSearch role={state.role} activeHref={activeNavHref ?? pathname} />
         </Suspense>
