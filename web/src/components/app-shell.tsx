@@ -7,7 +7,10 @@ import {
   CalendarDays,
   ChevronDown,
   Clock,
+  Ellipsis,
+  ExternalLink,
   LayoutDashboard,
+  Link as LinkIcon,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -20,6 +23,7 @@ import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef
 import { HrNotifications } from "@/components/hiring/hr-notifications";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -39,8 +43,8 @@ type NavModule = {
   key: string;
   label: string;
   icon: typeof LayoutDashboard;
-  /** Name beside the icon in the module rail. */
-  short: string;
+  /** One line under the name in the desktop sidebar. */
+  description: string;
   href?: string;
   area?: AppArea;
   items?: NavLeaf[];
@@ -48,11 +52,11 @@ type NavModule = {
 
 /** Left navigation, following the peopleDesk IA (CS-05): one entry per module, pages nested under it. */
 const NAV_MODULES: NavModule[] = [
-  { key: "overview", label: "Overview", short: "Overview", icon: LayoutDashboard, href: "/", area: "overview" },
+  { key: "overview", label: "Overview", description: "Your day at a glance", icon: LayoutDashboard, href: "/", area: "overview" },
   {
     key: "time",
     label: "Projects & time",
-    short: "Time",
+    description: "Projects and timesheets",
     icon: Clock,
     items: [
       { href: "/projects", label: "Projects", area: "projects" },
@@ -62,7 +66,7 @@ const NAV_MODULES: NavModule[] = [
   {
     key: "reports",
     label: "Reports & invoices",
-    short: "Reports",
+    description: "Team reports and billing",
     icon: BarChart3,
     items: [
       { href: "/reports?scope=personal", label: "Personal report", area: "reports" },
@@ -73,14 +77,14 @@ const NAV_MODULES: NavModule[] = [
   {
     key: "leave",
     label: "Calendar & leave",
-    short: "Leave",
+    description: "Time off and requests",
     icon: CalendarDays,
     items: [{ href: "/leave", label: "Leave requests", area: "leave" }],
   },
   {
     key: "hiring",
     label: "Hiring & candidates",
-    short: "Hiring",
+    description: "Jobs, workflows, candidates",
     icon: Briefcase,
     items: [
       { href: "/hiring", label: "Job postings", area: "hiring" },
@@ -442,107 +446,147 @@ function setSidebarCollapsed(collapsed: boolean) {
   sidebarListeners.forEach((listener) => listener());
 }
 
+/** Colour of each module's icon tile: a DS background with a status/primary foreground that passes 3:1. */
+const MODULE_TILE: Record<string, string> = {
+  overview: "bg-ds-primary-bg text-ds-primary-text-active",
+  time: "bg-ds-success-bg text-ds-green-8",
+  reports: "bg-ds-warning-bg text-ds-gold-9",
+  leave: "bg-ds-error-bg text-ds-red-7",
+  hiring: "bg-ds-info-bg text-ds-primary-text-active",
+};
+
+/** "...": actions for the page that is open, shown on the highlighted item. */
+function NavItemActions({ href, label }: { href: string; label: string }) {
+  const { notify } = useToast();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`More actions for ${label}`}
+          className="grid size-ds-control-sm shrink-0 place-items-center rounded-ds-base text-ds-text-secondary outline-none transition-colors hover:bg-ds-bg-text-hover hover:text-ds-text focus-visible:ring-2 focus-visible:ring-ds-primary"
+        >
+          <Ellipsis className="size-ds-base" aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" side="right">
+        <DropdownMenuItem onSelect={() => window.open(href, "_blank", "noopener")}>
+          <ExternalLink className="mr-ds-xs size-ds-sm" aria-hidden="true" />
+          Open in new tab
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            void navigator.clipboard?.writeText(new URL(href, window.location.origin).toString());
+            notify("Link copied.");
+          }}
+        >
+          <LinkIcon className="mr-ds-xs size-ds-sm" aria-hidden="true" />
+          Copy link
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 /**
- * Desktop sidebar as a 2-level menu: a rail of modules (icon + name side by side) on the left, and the
- * active module's tabs in a panel beside it. A module with a single page (Overview) has no panel.
- * Collapsing narrows the rail to icons and hides the panel.
+ * Desktop sidebar on a light background, apart from the rounded content area: logo and collapse toggle
+ * on top, then one entry per module (square icon tile, name and one-line description), then the open
+ * module's pages as a titled group whose current page is highlighted with a "..." menu.
+ * Collapsed, only the toggle stays.
  */
 function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: string; search: URLSearchParams }) {
   const collapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
-  const [query, setQuery] = useState("");
   const modules = visibleModules(role);
   const activeModule =
     modules.find((module) => moduleLeaves(module).some((leaf) => isHrefActive(leaf.href, activeHref, search))) ?? modules[0];
-  const showPanel = !collapsed && Boolean(activeModule?.items);
+
+  if (collapsed) {
+    return (
+      <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh shrink-0 flex-col items-center px-ds-xs pt-ds-sm lg:flex">
+        <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}>
+          <PanelLeftOpen className="size-ds-base" aria-hidden="true" />
+        </Button>
+      </aside>
+    );
+  }
 
   return (
-    <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh shrink-0 border-r border-ds-border bg-ds-bg-container lg:flex">
-      <div className={cn("flex flex-col", collapsed ? "w-ds-menu-collapsed" : "w-ds-dropdown")}>
-        <div
-          className={cn(
-            "flex h-ds-layout-header shrink-0 items-center",
-            collapsed ? "justify-center" : "justify-between gap-ds-xs pl-ds-sm pr-ds-xs",
-          )}
-        >
-          <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/peopledesk-mark.svg" alt="" width={40} height={40} className="size-ds-control-lg" />
-          </Link>
-          {collapsed ? null : (
-            <Button type="button" size="icon" variant="ghost" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}>
-              <PanelLeftClose className="size-ds-base" aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-        {collapsed ? (
-          <div className="flex justify-center pb-ds-xs">
-            <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}>
-              <PanelLeftOpen className="size-ds-base" aria-hidden="true" />
-            </Button>
-          </div>
-        ) : null}
-        <nav aria-label="Modules" className="grid flex-1 content-start gap-ds-xxs overflow-y-auto px-ds-xs py-ds-xxs">
+    <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh w-ds-sidebar shrink-0 flex-col lg:flex">
+      <div className="flex shrink-0 items-center justify-between gap-ds-xs py-ds-sm pl-ds-base pr-ds-xs">
+        <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/peopledesk-logo.svg" alt="People Desk" height={32} className="h-ds-control w-auto" />
+        </Link>
+        <Button type="button" size="icon" variant="ghost" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}>
+          <PanelLeftClose className="size-ds-base" aria-hidden="true" />
+        </Button>
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-ds-lg overflow-y-auto px-ds-sm pb-ds-sm pt-ds-xs">
+        <nav aria-label="Modules" className="grid gap-ds-xxs">
           {modules.map((module) => {
             const Icon = module.icon;
             const active = module.key === activeModule?.key;
-            const firstHref = moduleLeaves(module)[0].href;
             return (
               <Link
                 key={module.key}
-                href={firstHref}
+                href={moduleLeaves(module)[0].href}
                 aria-current={active ? "true" : undefined}
-                aria-label={module.label}
-                title={module.label}
-                onNavigate={() => setQuery("")}
                 className={cn(
-                  "flex min-h-ds-control-lg items-center gap-ds-xs rounded-ds-lg text-ds-base outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ds-primary",
-                  collapsed ? "justify-center" : "px-ds-sm",
-                  active
-                    ? "bg-ds-primary-bg font-ds-strong text-ds-primary-text-active"
-                    : "text-ds-text-secondary hover:bg-ds-bg-text-hover hover:text-ds-text",
+                  "flex items-center gap-ds-sm rounded-ds-xl p-ds-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ds-primary",
+                  active ? "bg-ds-fill-secondary" : "hover:bg-ds-bg-text-hover",
                 )}
               >
-                <Icon className="size-ds-base shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                {collapsed ? null : <span className="truncate">{module.short}</span>}
+                <span className={cn("grid size-ds-control-lg shrink-0 place-items-center rounded-ds-lg", MODULE_TILE[module.key])}>
+                  <Icon className="size-ds-md" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-ds-base font-ds-strong text-ds-text">{module.label}</span>
+                  <span className="block truncate text-ds-sm text-ds-text-secondary">{module.description}</span>
+                </span>
               </Link>
             );
           })}
         </nav>
-        <div className={cn("flex h-ds-layout-header shrink-0 items-center", collapsed ? "justify-center" : "px-ds-sm")}>
-          <WorkspaceFooter compact={collapsed} />
-        </div>
+
+        {activeModule?.items ? (
+          <nav aria-labelledby="sidebar-group-title" className="grid gap-ds-xs">
+            <p id="sidebar-group-title" className="px-ds-sm text-ds-lg font-ds-strong text-ds-text">
+              {activeModule.label}
+            </p>
+            <ul className="grid gap-ds-xxs">
+              {activeModule.items.map((leaf) => {
+                const active = isHrefActive(leaf.href, activeHref, search);
+                return (
+                  <li
+                    key={leaf.href}
+                    className={cn(
+                      "flex items-center gap-ds-xxs rounded-ds-xl pr-ds-xs transition-colors",
+                      active ? "bg-ds-fill-secondary" : "hover:bg-ds-bg-text-hover",
+                    )}
+                  >
+                    <Link
+                      href={leaf.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-ds-control-lg min-w-0 flex-1 items-center rounded-ds-xl px-ds-sm text-ds-base outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
+                        active ? "font-ds-strong text-ds-text" : "text-ds-text-secondary hover:text-ds-text",
+                      )}
+                    >
+                      <span className="truncate">{leaf.label}</span>
+                    </Link>
+                    {active ? <NavItemActions href={leaf.href} label={leaf.label} /> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        ) : null}
       </div>
 
-      {showPanel && activeModule ? (
-        <div className="flex w-ds-list-content flex-col border-l border-ds-border-secondary">
-          <div className="flex h-ds-layout-header shrink-0 items-center pl-ds-base pr-ds-xs">
-            <p className="truncate text-ds-lg font-ds-strong text-ds-text">{activeModule.label}</p>
-          </div>
-          <div className="px-ds-sm pb-ds-sm">
-            <MenuSearch value={query} onChange={setQuery} />
-          </div>
-          <div className="flex-1 overflow-y-auto px-ds-sm pb-ds-sm">
-            {query.trim() ? (
-              <MenuSearchResults role={role} query={query} activeHref={activeHref} search={search} onNavigate={() => setQuery("")} />
-            ) : (
-              <nav aria-label={activeModule.label}>
-                <ul className="grid gap-ds-xxs">
-                  {moduleLeaves(activeModule).map((leaf) => {
-                    const active = isHrefActive(leaf.href, activeHref, search);
-                    return (
-                      <li key={leaf.href}>
-                        <Link href={leaf.href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
-                          {leaf.label}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </nav>
-            )}
-          </div>
-        </div>
-      ) : null}
+      <div className="flex shrink-0 items-center px-ds-base py-ds-sm">
+        <WorkspaceFooter />
+      </div>
     </aside>
   );
 }
@@ -590,7 +634,8 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
 
   return (
     <ShellContext.Provider value={shell}>
-      <div className={cn("flex min-h-screen bg-ds-bg-layout text-ds-text", isTimesheet && "lg:h-dvh lg:min-h-0")}>
+      <div className="min-h-screen bg-ds-bg-layout lg:h-dvh lg:min-h-0">
+      <div className="flex min-h-screen text-ds-text lg:h-full lg:min-h-0 lg:bg-ds-fill-secondary">
         <Suspense fallback={<DesktopSidebar role={state.role} activeHref={activeNavHref ?? pathname} search={new URLSearchParams()} />}>
           <DesktopSidebarWithSearch role={state.role} activeHref={activeNavHref ?? pathname} />
         </Suspense>
@@ -625,8 +670,8 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
 
         <main
           className={cn(
-            "flex w-full min-w-0 flex-1 flex-col gap-ds-lg px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl",
-            isTimesheet && "lg:min-h-0 lg:overflow-y-auto",
+            "flex w-full min-w-0 flex-1 flex-col gap-ds-lg bg-ds-bg-layout px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl",
+            "lg:my-ds-xs lg:mr-ds-xs lg:min-h-0 lg:overflow-y-auto lg:rounded-ds-xxl lg:shadow-ds-tertiary",
           )}
         >
           {pageHeaders === 0 ? (
@@ -639,6 +684,7 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
           ) : null}
           <div className={cn("min-w-0", isTimesheet && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col")}>{children}</div>
         </main>
+      </div>
       </div>
     </ShellContext.Provider>
   );
