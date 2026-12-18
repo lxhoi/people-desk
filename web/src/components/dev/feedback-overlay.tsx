@@ -432,7 +432,7 @@ export function FeedbackOverlay() {
           <div
             role="dialog"
             aria-label="Thêm feedback"
-            className="fixed z-[1001] grid w-ds-sidebar-lg gap-ds-xs rounded-ds-lg border border-ds-border bg-ds-bg-container p-ds-sm shadow-ds-secondary"
+            className="fixed z-[1001] grid w-ds-sidebar-lg grid-cols-1 gap-ds-xs rounded-ds-lg border border-ds-border bg-ds-bg-container p-ds-sm shadow-ds-secondary"
             style={popoverStyle}
           >
             <div className="flex items-start justify-between gap-ds-xs">
