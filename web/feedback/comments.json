@@ -332,42 +332,5 @@
       "height": 1032
     },
     "images": []
-  },
-  {
-    "id": "fb_mxt2z86k898m",
-    "createdAt": "2026-12-18T14:25:49.100Z",
-    "updatedAt": "2026-12-18T14:30:00.000Z",
-    "status": "resolved",
-    "route": "/time",
-    "url": "/time",
-    "comment": "chỉ in đậm ngày hiện tại, fri 18 thì màu xám nhạt hơn",
-    "selector": "body > div:nth-of-type(2) > div > main > div > div",
-    "components": [
-      "TimeTrackingContent",
-      "AppShell",
-      "TimePage",
-      "RootErrorBoundary",
-      "ServerRoot"
-    ],
-    "tag": "div",
-    "classes": "flex min-w-0 flex-col gap-ds-base lg:min-h-0 lg:flex-1",
-    "text": "Time trackingDayWeekCalendarTodayFri, 18 Dec 2026Track timeMon 140:00Tue 150:00Wed 160:25Thu 172:45Fri 188:03Sat 190:00Sun 200:00Week total1",
-    "rect": {
-      "x": 1277.19189453125,
-      "y": 144.7265625,
-      "width": 210.7552490234375,
-      "height": 63.27691650390625
-    },
-    "viewport": {
-      "width": 2133,
-      "height": 1032
-    },
-    "region": {
-      "x": 989.2057800292969,
-      "y": 144.7265625,
-      "width": 210.7552490234375,
-      "height": 63.27691650390625
-    },
-    "images": []
   }
 ]
