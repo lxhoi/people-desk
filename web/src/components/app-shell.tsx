@@ -482,7 +482,7 @@ function NavItemActions({ href, label }: { href: string; label: string }) {
  * Desktop sidebar on a light background, apart from the rounded content area: logo and collapse toggle
  * on top, then one entry per module (name only), then the open
  * module's pages as a titled group whose current page is highlighted with a "..." menu.
- * Collapsed, the logo and the toggle stay.
+ * Collapsed, the sidebar closes fully: no background, only the expand toggle.
  */
 function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: string; search: URLSearchParams }) {
   const collapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
@@ -499,9 +499,8 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
 
   if (collapsed) {
     return (
-      <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh shrink-0 flex-col lg:flex">
-        <div className="flex shrink-0 items-center gap-ds-xs py-ds-sm pl-ds-base pr-ds-xs">
-          {logo}
+      <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh shrink-0 flex-col bg-ds-bg-layout lg:flex">
+        <div className="flex shrink-0 items-center py-ds-sm pl-ds-base">
           <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}>
             <PanelLeftOpen className="size-ds-base" aria-hidden="true" />
           </Button>
