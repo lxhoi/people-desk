@@ -239,7 +239,7 @@ function resolveTabTitle(activeHref: string, search: URLSearchParams) {
 
 function HeaderTitle({ pageTitle, activeHref, search }: { pageTitle?: string; activeHref: string; search: URLSearchParams }) {
   const title = pageTitle ?? resolveTabTitle(activeHref, search);
-  return title ? <p className="truncate text-ds-h2 font-ds-strong text-ds-text">{title}</p> : null;
+  return title ? <p className="truncate text-ds-h3 font-ds-strong text-ds-text">{title}</p> : null;
 }
 
 function HeaderTitleWithSearch(props: { pageTitle?: string; activeHref: string }) {
@@ -472,17 +472,16 @@ function NavItemActions({ href, label }: { href: string; label: string }) {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="right">
-        <DropdownMenuItem onSelect={() => window.open(href, "_blank", "noopener")}>
-          <ExternalLink className="mr-ds-xs size-ds-sm" aria-hidden="true" />
+        <DropdownMenuItem icon={ExternalLink} onSelect={() => window.open(href, "_blank", "noopener")}>
           Open in new tab
         </DropdownMenuItem>
         <DropdownMenuItem
+          icon={LinkIcon}
           onSelect={() => {
             void navigator.clipboard?.writeText(new URL(href, window.location.origin).toString());
             notify("Link copied.");
           }}
         >
-          <LinkIcon className="mr-ds-xs size-ds-sm" aria-hidden="true" />
           Copy link
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -6,8 +6,13 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Download,
+  FolderOpen,
+  Link2,
+  Pencil,
   Plus,
   Printer,
+  Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -972,7 +977,7 @@ function ReportsContent() {
     <div className="grid gap-ds-md">
       {/* Top Page Title & + New report dropdown */}
       <header className={PAGE_HEADER_CLASS}>
-        <h1 className="text-ds-h2 font-ds-strong text-ds-text">Reports</h1>
+        <h1 className="text-ds-h3 font-ds-strong text-ds-text">Reports</h1>
         <div className="flex flex-wrap items-center gap-ds-sm">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -1344,7 +1349,7 @@ function ReportsContent() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem asChild>
+                      <DropdownMenuItem icon={Download} asChild>
                         <a
                           download={`report-${selectedProject.id}-${fromDate}-to-${toDate}.csv`}
                           href={csvData}
@@ -1357,7 +1362,7 @@ function ReportsContent() {
                           Export CSV
                         </a>
                       </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => void copyFilteredLink()}>
+                      <DropdownMenuItem icon={Link2} onSelect={() => void copyFilteredLink()}>
                         Copy filtered link
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -1739,7 +1744,7 @@ function ReportsContent() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem asChild>
+                      <DropdownMenuItem icon={Download} asChild>
                         <a
                           download={`report-${fromDate}-to-${toDate}.csv`}
                           href={csvData}
@@ -1752,7 +1757,7 @@ function ReportsContent() {
                           Export CSV
                         </a>
                       </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => void copyFilteredLink()}>
+                      <DropdownMenuItem icon={Link2} onSelect={() => void copyFilteredLink()}>
                         Copy filtered link
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -1912,11 +1917,11 @@ function ReportsContent() {
                               <td className="px-ds-base py-ds-xs text-right" onClick={(event) => event.stopPropagation()}>
                                 {canManageProjects || canDeleteRow ? (
                                   <RowActionsMenu label={`More actions for ${item.name}`}>
-                                    <DropdownMenuItem onSelect={() => setEditItem({ kind: editKind, id: item.id, name: item.name })}>
+                                    <DropdownMenuItem icon={Pencil} onSelect={() => setEditItem({ kind: editKind, id: item.id, name: item.name })}>
                                       Edit
                                     </DropdownMenuItem>
                                     {canDeleteRow ? (
-                                      <DropdownMenuItem destructive onSelect={() => {
+                                      <DropdownMenuItem icon={Trash2} destructive onSelect={() => {
                                         if (editKind === "project") setDeleteProject({ id: item.id, name: item.name });
                                         else setDeleteTaskIds([item.id]);
                                       }}>
@@ -2175,6 +2180,7 @@ function ReportsContent() {
                     <TableCell className="text-right">
                       <RowActionsMenu label={`More actions for ${saved.name}`}>
                         <DropdownMenuItem
+                          icon={FolderOpen}
                           onSelect={() => {
                             setPeriod(saved.period);
                             if (saved.from && saved.to) {
@@ -2190,6 +2196,7 @@ function ReportsContent() {
                           Open
                         </DropdownMenuItem>
                         <DropdownMenuItem
+                          icon={Trash2}
                           destructive
                           onSelect={() => {
                             const next = savedReports.filter((r) => r.id !== saved.id);

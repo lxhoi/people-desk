@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { Archive, ArrowUpRight, CalendarClock, ChevronDown, CircleCheck, CircleX, Download, FilePen, Pencil, Send, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -159,17 +159,17 @@ export default function JobDetailPage() {
         <section aria-labelledby="job-overview-title" className="rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-md sm:px-ds-lg">
           <header className="flex flex-wrap items-center justify-between gap-ds-base py-ds-md">
             <div>
-              <h1 id="job-overview-title" className="text-ds-h2 font-ds-strong text-ds-text">{job.title}</h1>
+              <h1 id="job-overview-title" className="text-ds-h3 font-ds-strong text-ds-text">{job.title}</h1>
               <p className="mt-ds-xs text-ds-base text-ds-text-secondary">{job.department} · {job.location}</p>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild><Button variant="secondary">Job status: {lifecycleStatus === "closed" ? "Archived" : lifecycleStatus === "open" ? "Open" : "Draft"} <ChevronDown className="size-ds-base" aria-hidden="true" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem disabled={lifecycleStatus === "open" || !canOpenJob} onSelect={() => changeLifecycleStatus("open")}>
+                <DropdownMenuItem icon={CircleCheck} disabled={lifecycleStatus === "open" || !canOpenJob} onSelect={() => changeLifecycleStatus("open")}>
                   <span><span className="block">Mark as Open</span>{!canOpenJob ? <span className="mt-ds-xxs block max-w-ds-sidebar text-ds-sm font-normal text-ds-text-secondary">Missing required job details: title, department, location, description or workflow.</span> : null}</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem disabled={lifecycleStatus === "draft"} onSelect={() => changeLifecycleStatus("draft")}>Mark as Draft</DropdownMenuItem>
-                <DropdownMenuItem disabled={lifecycleStatus === "closed"} destructive onSelect={() => changeLifecycleStatus("closed")}><span><span className="block">Archive</span><span className="mt-ds-xxs block text-ds-sm font-normal">Close this job and hide it from the job list.</span></span></DropdownMenuItem>
+                <DropdownMenuItem icon={FilePen} disabled={lifecycleStatus === "draft"} onSelect={() => changeLifecycleStatus("draft")}>Mark as Draft</DropdownMenuItem>
+                <DropdownMenuItem icon={Archive} disabled={lifecycleStatus === "closed"} destructive onSelect={() => changeLifecycleStatus("closed")}><span><span className="block">Archive</span><span className="mt-ds-xxs block text-ds-sm font-normal">Close this job and hide it from the job list.</span></span></DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </header>
@@ -331,6 +331,7 @@ export default function JobDetailPage() {
                     {item.outcome === "active" ? (
                       <RowActionsMenu label={`More actions for ${item.name}`}>
                         <DropdownMenuItem
+                          icon={CircleCheck}
                           onSelect={() => {
                             setAcceptMode("next");
                             setAcceptCandidate(item);
@@ -340,6 +341,7 @@ export default function JobDetailPage() {
                         </DropdownMenuItem>
                         {item.interviews[item.stage]?.status === "Change requested" ? (
                           <DropdownMenuItem
+                            icon={CalendarClock}
                             onSelect={() => {
                               setAcceptMode("current");
                               setAcceptCandidate(item);
@@ -348,7 +350,7 @@ export default function JobDetailPage() {
                             Offer new times
                           </DropdownMenuItem>
                         ) : null}
-                        <DropdownMenuItem destructive onSelect={() => setDeclineCandidate(item)}>
+                        <DropdownMenuItem icon={CircleX} destructive onSelect={() => setDeclineCandidate(item)}>
                           Decline
                         </DropdownMenuItem>
                       </RowActionsMenu>
@@ -390,12 +392,12 @@ export default function JobDetailPage() {
                 <ChevronDown aria-hidden="true" className={`size-ds-base text-ds-text-secondary transition-transform ${jobDescriptionExpanded ? "rotate-180" : ""}`} />
               </button>
               <RowActionsMenu label="Job description actions">
-                <DropdownMenuItem asChild><a download={`${job.id}-job-description.txt`} href={jdHref}>Download</a></DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setJobEditorOpen(true)}>Edit</DropdownMenuItem>
-                <DropdownMenuItem disabled={job.status !== "published" && lifecycleStatus !== "open"} onSelect={handleToggleStatus}>
+                <DropdownMenuItem icon={Download} asChild><a download={`${job.id}-job-description.txt`} href={jdHref}>Download</a></DropdownMenuItem>
+                <DropdownMenuItem icon={Pencil} onSelect={() => setJobEditorOpen(true)}>Edit</DropdownMenuItem>
+                <DropdownMenuItem icon={job.status === "published" ? Undo2 : Send} disabled={job.status !== "published" && lifecycleStatus !== "open"} onSelect={handleToggleStatus}>
                   {job.status === "published" ? "Unpublish" : "Publish"}
                 </DropdownMenuItem>
-                <DropdownMenuItem destructive onSelect={() => setConfirmDeleteOpen(true)}>Delete</DropdownMenuItem>
+                <DropdownMenuItem icon={Trash2} destructive onSelect={() => setConfirmDeleteOpen(true)}>Delete</DropdownMenuItem>
               </RowActionsMenu>
             </CardHeader>
             {jobDescriptionExpanded ? <div id="job-description-content"><JobDescriptionContent job={job} /></div> : null}

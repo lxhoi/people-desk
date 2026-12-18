@@ -25,20 +25,60 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
   invalid?: boolean;
 }
 
+const TEXTAREA_CLASS =
+  "flex w-full rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base text-ds-text placeholder:text-ds-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50";
+
+/**
+ * Multi-line text field. With `maxLength`, a character counter ("12 / 500") sits under the field's right edge,
+ * as in the DS TextArea with showCount. Works controlled and with react-hook-form's register().
+ */
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, invalid, rows = 3, ...props }, ref) => (
-    <textarea
-      ref={ref}
-      rows={rows}
-      aria-invalid={invalid || props["aria-invalid"]}
-      className={cn(
-        "flex w-full rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base text-ds-text placeholder:text-ds-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
-        invalid && "border-(length:--ds-line-width-bold) border-ds-error text-ds-red-7 focus-visible:ring-ds-error",
-        className
-      )}
-      {...props}
-    />
-  )
+  ({ className, invalid, rows = 3, maxLength, onChange, ...props }, ref) => {
+    const innerRef = React.useRef<HTMLTextAreaElement>(null);
+    const [count, setCount] = React.useState(() => String(props.value ?? props.defaultValue ?? "").length);
+    const setRefs = React.useCallback(
+      (node: HTMLTextAreaElement | null) => {
+        innerRef.current = node;
+        if (typeof ref === "function") ref(node);
+        else if (ref) ref.current = node;
+      },
+      [ref],
+    );
+    // Values set from outside (a controlled value, or a form reset) do not fire onChange: re-read the field after each render.
+    React.useEffect(() => {
+      if (maxLength === undefined || !innerRef.current) return;
+      const length = innerRef.current.value.length;
+      if (length !== count) setCount(length);
+    });
+
+    const field = (
+      <textarea
+        ref={setRefs}
+        rows={rows}
+        maxLength={maxLength}
+        aria-invalid={invalid || props["aria-invalid"]}
+        className={cn(
+          TEXTAREA_CLASS,
+          invalid && "border-(length:--ds-line-width-bold) border-ds-error text-ds-red-7 focus-visible:ring-ds-error",
+          className
+        )}
+        onChange={(event) => {
+          setCount(event.target.value.length);
+          onChange?.(event);
+        }}
+        {...props}
+      />
+    );
+    if (maxLength === undefined) return field;
+    return (
+      <span className="grid gap-ds-xxs">
+        {field}
+        <span aria-live="polite" className={cn("justify-self-end text-ds-sm tabular-nums", count >= maxLength ? "text-ds-red-7" : "text-ds-text-secondary")}>
+          {count} / {maxLength}
+        </span>
+      </span>
+    );
+  }
 );
 Textarea.displayName = "Textarea";
 

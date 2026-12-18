@@ -42,6 +42,8 @@ const ROW_LAYOUT = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-ds-sm
 const ROW_TIME = "col-start-1 row-start-2 flex min-w-0 flex-wrap items-baseline gap-x-ds-xs gap-y-ds-xxs tabular-nums sm:col-start-2 sm:row-start-1 sm:justify-end sm:gap-x-ds-base";
 const ROW_ACTIONS = "col-start-2 row-span-2 row-start-1 flex items-center gap-ds-xs sm:col-start-3 sm:row-span-1";
 const SECONDARY_ACTION = "border-line bg-surface text-foreground hover:bg-surface-muted";
+/** Start timer: tinted primary so it stands out from the row's other actions. */
+const START_TIMER_STYLE = "border-ds-primary-border bg-ds-primary-bg font-ds-strong text-ds-primary-text-active hover:bg-ds-primary-bg-hover";
 const STOP_TIMER_STYLE = "border-ds-error bg-ds-error text-white hover:bg-ds-error-hover";
 
 const RECURRENCE_LABELS: Record<NonNullable<TimeEntry["recurrence"]>, string> = {
@@ -487,7 +489,7 @@ export function TimesheetView({
           <Button
             size="sm"
             variant={timerIsActive ? "danger" : "secondary"}
-            className={cn("h-ds-control-lg sm:h-ds-xl", timerIsActive ? STOP_TIMER_STYLE : SECONDARY_ACTION)}
+            className={cn("h-ds-control-lg sm:h-ds-xl", timerIsActive ? STOP_TIMER_STYLE : START_TIMER_STYLE)}
             disabled={!timerIsActive && (!task || task.deleted || task.status !== "open")}
             aria-label={`${startLabel} ${task?.name ?? "task"}`}
             title={timerTitle}
@@ -527,17 +529,17 @@ export function TimesheetView({
                       aria-pressed={active}
                       aria-current={day === today ? "date" : undefined}
                       onClick={() => onSelectDay(day)}
-                      className="grid min-h-ds-xxl min-w-0 cursor-pointer content-center gap-ds-xxs rounded-ds-lg px-ds-xxs text-center text-muted transition-colors outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-hover"
+                      className="grid min-h-ds-xxl min-w-0 cursor-pointer content-center gap-ds-xxs rounded-ds-lg px-ds-xxs text-center text-ds-text transition-colors outline-none hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-pressed:bg-accent-soft"
                     >
-                      <span className="text-ds-xs font-medium sm:text-ds-sm">{weekdayShort(day)} {Number(day.slice(8))}</span>
-                      <span className="text-ds-base font-medium tabular-nums">{duration(total)}</span>
+                      <span className="text-ds-xs font-ds-strong sm:text-ds-sm">{weekdayShort(day)} {Number(day.slice(8))}</span>
+                      <span className="text-ds-base font-ds-strong tabular-nums">{duration(total)}</span>
                     </button>
                   );
                 })}
               </div>
               <div className="flex items-center justify-between gap-ds-xs border-t border-line px-ds-xs pt-ds-xs text-ds-sm text-muted sm:min-w-24 sm:flex-col sm:justify-center sm:gap-ds-xxs sm:border-t-0 sm:border-l sm:px-ds-sm sm:pt-0">
                 <span>Week total</span>
-                <strong className="text-ds-base font-semibold tabular-nums text-accent-hover">{duration(weekTotal)}</strong>
+                <strong className="text-ds-base font-ds-strong tabular-nums text-ds-text">{duration(weekTotal)}</strong>
               </div>
             </div>
 
@@ -583,7 +585,7 @@ export function TimesheetView({
                           <Button
                             size="sm"
                             variant={timerIsActive ? "danger" : "secondary"}
-                            className={cn("h-ds-control-lg sm:h-ds-xl", timerIsActive ? STOP_TIMER_STYLE : SECONDARY_ACTION)}
+                            className={cn("h-ds-control-lg sm:h-ds-xl", timerIsActive ? STOP_TIMER_STYLE : START_TIMER_STYLE)}
                             disabled={!timerIsActive && (!task || task.deleted || task.status !== "open")}
                             aria-label={`${timerIsActive ? "Stop" : "Start"} ${task?.name ?? row.task}`}
                             title={timerTitle}

@@ -200,7 +200,7 @@ export function InterviewerHiring() {
   return (
     <div className="grid gap-ds-md">
       <header>
-        <h1 className="text-ds-h2 font-ds-strong text-ds-text">Hiring</h1>
+        <h1 className="text-ds-h3 font-ds-strong text-ds-text">Hiring</h1>
         <p className="mt-ds-xs text-ds-base text-ds-text-secondary">
           Interviews assigned to you and the jobs you help hire for. HR manages jobs, workflows and candidate decisions.
         </p>
@@ -249,7 +249,7 @@ export function InterviewerJobDetail({ job }: { job: Job }) {
     <div className="grid gap-ds-md">
       <Link href="/hiring" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">← Back to Job list</Link>
       <header className="rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-lg py-ds-md">
-        <h1 className="text-ds-h2 font-ds-strong text-ds-text">{job.title}</h1>
+        <h1 className="text-ds-h3 font-ds-strong text-ds-text">{job.title}</h1>
         <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{[job.department, job.location].join(" · ")}</p>
       </header>
       <Card>

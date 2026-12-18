@@ -1173,7 +1173,7 @@ function TimeTrackingContent() {
     <>
       <div className="flex min-w-0 flex-col gap-ds-base lg:min-h-0 lg:flex-1">
         <header className={PAGE_HEADER_CLASS}>
-          <h1 className="text-ds-h2 font-ds-strong text-ds-text">Time tracking</h1>
+          <h1 className="text-ds-h3 font-ds-strong text-ds-text">Time tracking</h1>
           <HeaderUtilities />
         </header>
 
@@ -1222,7 +1222,7 @@ function TimeTrackingContent() {
                     <ChevronLeft className="size-ds-base" aria-hidden="true" />
                   </Button>
                   <span className="px-ds-xs text-center text-ds-sm font-medium tabular-nums text-foreground sm:px-ds-sm sm:text-ds-base" aria-live="polite">
-                    {isCurrentPeriod && period === "day" && <span className="mr-ds-xs text-accent-hover">Today</span>}
+                    {isCurrentPeriod && period === "day" && <span className="mr-ds-xs font-ds-strong text-ds-text">Today</span>}
                     {periodLabel}
                   </span>
                   <Button
@@ -1481,6 +1481,7 @@ function TimeTrackingContent() {
             <Field label="Description / Notes" error={manualForm.formState.errors.notes?.message}>
               <Textarea
                 rows={2}
+                maxLength={500}
                 placeholder="Add description or notes for this task..."
                 invalid={Boolean(manualForm.formState.errors.notes)}
                 {...manualForm.register("notes")}

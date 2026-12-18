@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus } from "lucide-react";
+import { CircleCheck, CircleX, Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -116,7 +116,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
     <div className="grid gap-ds-base">
       <header className={PAGE_HEADER_CLASS}>
         <div>
-          <h1 className="text-ds-h2 font-ds-strong text-ds-text">Leave requests</h1>
+          <h1 className="text-ds-h3 font-ds-strong text-ds-text">Leave requests</h1>
         </div>
         <div className="flex flex-wrap items-center gap-ds-sm">
           <Button onClick={() => setOpen(true)}>
@@ -177,8 +177,8 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
                   <TableCell className="text-right">
                     {item.status === "Pending" ? (
                       <RowActionsMenu label={`More actions for ${PEOPLE[item.person] ?? item.person} on ${formatDateDMY(item.from)}`}>
-                        <DropdownMenuItem onSelect={() => handleDecision(item.id, "Approved")}>Approve</DropdownMenuItem>
-                        <DropdownMenuItem destructive onSelect={() => handleDecision(item.id, "Rejected")}>Reject</DropdownMenuItem>
+                        <DropdownMenuItem icon={CircleCheck} onSelect={() => handleDecision(item.id, "Approved")}>Approve</DropdownMenuItem>
+                        <DropdownMenuItem icon={CircleX} destructive onSelect={() => handleDecision(item.id, "Rejected")}>Reject</DropdownMenuItem>
                       </RowActionsMenu>
                     ) : null}
                   </TableCell>
@@ -235,6 +235,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
             <Field label="Reason / notes" error={form.formState.errors.notes?.message}>
               <Textarea
                 rows={3}
+                maxLength={500}
                 invalid={Boolean(form.formState.errors.notes)}
                 {...form.register("notes")}
               />

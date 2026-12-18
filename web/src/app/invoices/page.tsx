@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { CircleCheck, Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import React, { Suspense, useState } from "react";
 import { AppShell, HeaderUtilities, PAGE_HEADER_CLASS } from "@/components/app-shell";
@@ -179,7 +179,7 @@ function InvoicesInner({
     <div className="grid gap-ds-lg">
       <header className={PAGE_HEADER_CLASS}>
         <div>
-          <h1 className="text-ds-h2 font-ds-strong text-ds-text">Invoices</h1>
+          <h1 className="text-ds-h3 font-ds-strong text-ds-text">Invoices</h1>
         </div>
         <div className="flex flex-wrap items-center gap-ds-sm">
         <Button onClick={() => setCreateOpen(true)}>
@@ -254,7 +254,7 @@ function InvoicesInner({
                 <TableCell className="text-right">
                   {inv.status !== "Paid" && (
                     <RowActionsMenu label={`More actions for ${inv.number}`}>
-                      <DropdownMenuItem onSelect={() => markPaid(inv)}>Mark paid</DropdownMenuItem>
+                      <DropdownMenuItem icon={CircleCheck} onSelect={() => markPaid(inv)}>Mark paid</DropdownMenuItem>
                     </RowActionsMenu>
                   )}
                 </TableCell>

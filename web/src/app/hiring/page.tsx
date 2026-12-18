@@ -3,11 +3,16 @@
 import {
   ArrowUpRight,
   ChevronDown,
+  Columns3,
   Eye,
   EyeOff,
   Pencil,
   Plus,
   Search,
+  Send,
+  Trash2,
+  TrendingUp,
+  Undo2,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -203,7 +208,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
     <div className="grid gap-ds-md">
       <header className={PAGE_HEADER_CLASS}>
         <div>
-          <h1 className="text-ds-h2 font-ds-strong text-ds-text">
+          <h1 className="text-ds-h3 font-ds-strong text-ds-text">
             {headingByTab[activeTab].title}
           </h1>
           {headingByTab[activeTab].subtitle ? (
@@ -305,11 +310,11 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                             <div className="flex items-center gap-ds-sm">
                               <div className="text-right text-ds-sm text-ds-text-secondary"><p>Active candidates</p><p className="mt-ds-xxs text-ds-lg font-ds-strong tabular-nums text-ds-text">{formatCount(applications.filter((item) => item.outcome === "active").length)}</p><Link href={`/hiring/jobs/${job.id}?tab=candidates`} className="mt-ds-xxs block font-ds-strong text-ds-primary-text-active hover:underline focus-visible:rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">View candidates</Link></div>
                               <RowActionsMenu label={`More actions for ${job.title}`}>
-                                <DropdownMenuItem onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => setForecastJob(job)}>View hiring forecast</DropdownMenuItem>
-                                <DropdownMenuItem asChild><Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate workflow</Link></DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => handleToggleJobStatus(job)}>{job.status === "published" ? "Unpublish" : "Publish"}</DropdownMenuItem>
-                                <DropdownMenuItem destructive onSelect={() => setConfirmDeleteJobs([job])}>Delete</DropdownMenuItem>
+                                <DropdownMenuItem icon={Pencil} onSelect={() => { setEditingJob(job); setJobModalOpen(true); }}>Edit</DropdownMenuItem>
+                                <DropdownMenuItem icon={TrendingUp} onSelect={() => setForecastJob(job)}>View hiring forecast</DropdownMenuItem>
+                                <DropdownMenuItem icon={Columns3} asChild><Link href={`/hiring/pipeline?job=${job.id}`}>Open candidate workflow</Link></DropdownMenuItem>
+                                <DropdownMenuItem icon={job.status === "published" ? Undo2 : Send} onSelect={() => handleToggleJobStatus(job)}>{job.status === "published" ? "Unpublish" : "Publish"}</DropdownMenuItem>
+                                <DropdownMenuItem icon={Trash2} destructive onSelect={() => setConfirmDeleteJobs([job])}>Delete</DropdownMenuItem>
                               </RowActionsMenu>
                             </div>
                           </div>
@@ -391,8 +396,8 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                     </Button>
                     {workflow.id !== DEFAULT_PIPELINE_ID ? (
                       <RowActionsMenu label={`More actions for ${workflow.name}`}>
-                        <DropdownMenuItem onSelect={() => setViewingWorkflow(workflow)}>View</DropdownMenuItem>
-                        <DropdownMenuItem destructive onSelect={() => setDeletingWorkflow(workflow)}>Delete</DropdownMenuItem>
+                        <DropdownMenuItem icon={Eye} onSelect={() => setViewingWorkflow(workflow)}>View</DropdownMenuItem>
+                        <DropdownMenuItem icon={Trash2} destructive onSelect={() => setDeletingWorkflow(workflow)}>Delete</DropdownMenuItem>
                       </RowActionsMenu>
                     ) : null}
                   </div>
@@ -435,8 +440,9 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                   </TableCell>
                   <TableCell className="text-right">
                     <RowActionsMenu label={`More actions for ${test.title}`}>
-                      <DropdownMenuItem onSelect={() => setPreviewAssessment(test)}>Preview</DropdownMenuItem>
+                      <DropdownMenuItem icon={Eye} onSelect={() => setPreviewAssessment(test)}>Preview</DropdownMenuItem>
                       <DropdownMenuItem
+                        icon={Pencil}
                         onSelect={() => {
                           setEditingAssessment(test);
                           setAssessmentModalOpen(true);
@@ -444,7 +450,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                       >
                         Edit
                       </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => handleToggleTest(test)}>
+                      <DropdownMenuItem icon={test.status === "published" ? Undo2 : Send} onSelect={() => handleToggleTest(test)}>
                         {test.status === "published" ? "Unpublish" : "Publish"}
                       </DropdownMenuItem>
                     </RowActionsMenu>

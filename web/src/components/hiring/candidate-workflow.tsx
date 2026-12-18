@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Filter } from "lucide-react";
+import { CalendarClock, CircleX, ClipboardCheck, Filter } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import {
@@ -132,7 +132,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
               <span aria-hidden="true">/</span>
               {job ? <Link href={`/hiring/jobs/${job.id}`} className="font-ds-strong text-ds-primary-text-active hover:underline">{job.title}</Link> : null}
             </nav>
-            <h1 className="mt-ds-xxs text-ds-h2 font-ds-strong text-ds-text">
+            <h1 className="mt-ds-xxs text-ds-h3 font-ds-strong text-ds-text">
               Candidate workflow
             </h1>
           </div>
@@ -206,11 +206,11 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
               </div>
               {selected.outcome === "active" ? (
                 <RowActionsMenu label={`More actions for ${selected.name}`}>
-                  <DropdownMenuItem onSelect={() => setAcceptOpen(true)}>Review stage</DropdownMenuItem>
+                  <DropdownMenuItem icon={ClipboardCheck} onSelect={() => setAcceptOpen(true)}>Review stage</DropdownMenuItem>
                   {selected.interviews[selected.stage]?.status === "Change requested" ? (
-                    <DropdownMenuItem onSelect={() => setAcceptOpen(true)}>Respond to schedule request</DropdownMenuItem>
+                    <DropdownMenuItem icon={CalendarClock} onSelect={() => setAcceptOpen(true)}>Respond to schedule request</DropdownMenuItem>
                   ) : null}
-                  <DropdownMenuItem destructive onSelect={() => setDeclineOpen(true)}>Decline</DropdownMenuItem>
+                  <DropdownMenuItem icon={CircleX} destructive onSelect={() => setDeclineOpen(true)}>Decline</DropdownMenuItem>
                 </RowActionsMenu>
               ) : null}
             </div>

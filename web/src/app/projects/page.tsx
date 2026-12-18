@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { Check, CornerDownRight, Download, Filter, Lock, Plus, Search } from "lucide-react";
+import { Check, CircleCheck, CornerDownRight, Download, Filter, FolderOpen, ListPlus, Lock, Pencil, Plus, RotateCcw, Search, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { AppShell, HeaderUtilities, PAGE_HEADER_CLASS } from "@/components/app-shell";
@@ -501,7 +501,7 @@ function ProjectsContent() {
       <div className="grid gap-ds-lg">
         <header className={PAGE_HEADER_CLASS}>
           <div>
-            <h1 className="text-ds-h2 font-semibold tracking-tight text-foreground">
+            <h1 className="text-ds-h3 font-ds-strong text-ds-text">
               Projects
             </h1>
           </div>
@@ -595,11 +595,11 @@ function ProjectsContent() {
                     <TableCell className="whitespace-nowrap">{project.members.length} members</TableCell>
                     <TableCell className="text-right">
                       <RowActionsMenu label={`More actions for ${project.name}`}>
-                        <DropdownMenuItem onSelect={() => openProjectDetail(project)}>Open tasks</DropdownMenuItem>
+                        <DropdownMenuItem icon={FolderOpen} onSelect={() => openProjectDetail(project)}>Open tasks</DropdownMenuItem>
                         {canManageProjects ? (
                           <>
-                            <DropdownMenuItem onSelect={() => openProjectModal(project)}>Edit project</DropdownMenuItem>
-                            <DropdownMenuItem destructive onSelect={() => setConfirmDeleteProject(project)}>Delete project</DropdownMenuItem>
+                            <DropdownMenuItem icon={Pencil} onSelect={() => openProjectModal(project)}>Edit project</DropdownMenuItem>
+                            <DropdownMenuItem icon={Trash2} destructive onSelect={() => setConfirmDeleteProject(project)}>Delete project</DropdownMenuItem>
                           </>
                         ) : null}
                       </RowActionsMenu>
@@ -901,19 +901,20 @@ function ProjectsContent() {
                               {!isSubtask || canUpdateTask || canDeleteTask ? (
                                 <RowActionsMenu label={`More actions for ${task.name}`}>
                                   {!isSubtask ? (
-                                    <DropdownMenuItem onSelect={() => openTaskModal(undefined, task.id)}>
+                                    <DropdownMenuItem icon={ListPlus} onSelect={() => openTaskModal(undefined, task.id)}>
                                       Add sub-task
                                     </DropdownMenuItem>
                                   ) : null}
                                   <DropdownMenuItem
+                                    icon={task.status === "done" ? RotateCcw : CircleCheck}
                                     disabled={!canUpdateTask}
                                     title={!canUpdateTask ? "You can only update tasks you created" : undefined}
                                     onSelect={() => toggleTaskDone(task.id)}
                                   >
                                     {task.status === "done" ? "Reopen" : "Complete"}
                                   </DropdownMenuItem>
-                                  {canUpdateTask ? <DropdownMenuItem onSelect={() => openTaskModal(task)}>Edit</DropdownMenuItem> : null}
-                                  {canDeleteTask ? <DropdownMenuItem destructive onSelect={() => setConfirmDeleteTask(task)}>Delete</DropdownMenuItem> : null}
+                                  {canUpdateTask ? <DropdownMenuItem icon={Pencil} onSelect={() => openTaskModal(task)}>Edit</DropdownMenuItem> : null}
+                                  {canDeleteTask ? <DropdownMenuItem icon={Trash2} destructive onSelect={() => setConfirmDeleteTask(task)}>Delete</DropdownMenuItem> : null}
                                 </RowActionsMenu>
                               ) : null}
                             </TableCell>
@@ -1011,6 +1012,7 @@ function ProjectsContent() {
                                   <TableCell className="text-right">
                                     <RowActionsMenu label={`More actions for ${memberName}`}>
                                       <DropdownMenuItem
+                                        icon={hasAccess ? UserMinus : UserPlus}
                                         destructive={hasAccess}
                                         onSelect={async () => {
                                           await mutation.mutateAsync((draft) => {
@@ -1294,6 +1296,7 @@ function ProjectsContent() {
                     <Field label="Description">
                       <Textarea
                         rows={3}
+                        maxLength={500}
                         value={settingsDraft.description}
                         onChange={(e) => setSettingsChanges((s) => ({ ...s, description: e.target.value }))}
                       />
@@ -1383,7 +1386,7 @@ function ProjectsContent() {
               </Field>
             </div>
             <Field label="Description" error={projectForm.formState.errors.description?.message}>
-              <Textarea rows={3} invalid={Boolean(projectForm.formState.errors.description)} {...projectForm.register("description")} />
+              <Textarea rows={3} maxLength={500} invalid={Boolean(projectForm.formState.errors.description)} {...projectForm.register("description")} />
             </Field>
             <DialogFooter>
               <Button
@@ -1463,7 +1466,7 @@ function ProjectsContent() {
               <Input invalid={Boolean(taskForm.formState.errors.name)} {...taskForm.register("name")} />
             </Field>
             <Field label="Description" error={taskForm.formState.errors.description?.message as string}>
-              <Textarea rows={3} {...taskForm.register("description")} />
+              <Textarea rows={3} maxLength={500} {...taskForm.register("description")} />
             </Field>
             <div className="grid gap-ds-sm sm:grid-cols-2">
               <Field label="Type">
