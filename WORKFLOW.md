@@ -64,4 +64,4 @@ Khi review một tính năng, chấm từng màn theo 7 tiêu chí UI và cả f
 
 ## Feedback trực tiếp trên localhost
 
-Khi chạy `npm run dev`, thanh **Chọn phần tử / Feedback** ở giữa cạnh dưới app cho phép hover, chọn từng div/component và comment. Comment lưu ở `web/feedback/comments.json` (cách dùng: `web/feedback/README.md`). Khi được nhờ "xử lý feedback", đọc các mục `status: "open"`, tìm code theo `components` và `route`, sửa theo DS, rồi đổi `status` thành `resolved`.
+Khi chạy `npm run dev`, thanh **Chọn phần tử / Feedback** ở giữa cạnh dưới app cho phép hover, chọn từng div/component và comment. Comment lưu ở `web/feedback/comments.json` (cách dùng: `web/feedback/README.md`). Khi được nhờ "xử lý feedback", đọc các mục `status: "open"`, tìm code theo `components` và `route`, xem ảnh đính kèm trong `images` nếu có, sửa theo DS, rồi đổi `status` thành `resolved`.

@@ -30,7 +30,37 @@ export type FeedbackComment = {
   text: string;
   rect: { x: number; y: number; width: number; height: number };
   viewport: { width: number; height: number };
+  /** Pasted screenshots, paths relative to web/ (e.g. feedback/images/fb_x-1.png) */
+  images?: string[];
 };
+
+const IMAGE_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
+const MAX_IMAGES = 6;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const IMAGE_DIR = path.join(process.cwd(), "feedback", "images");
+
+async function saveImages(id: string, dataUrls: unknown): Promise<string[]> {
+  if (!Array.isArray(dataUrls)) return [];
+  await fs.mkdir(IMAGE_DIR, { recursive: true });
+  const saved: string[] = [];
+  for (const [i, url] of dataUrls.slice(0, MAX_IMAGES).entries()) {
+    const match = typeof url === "string" ? /^data:(image\/[a-z+]+);base64,(.+)$/.exec(url) : null;
+    const ext = match ? IMAGE_TYPES[match[1]] : undefined;
+    if (!match || !ext) continue;
+    const bytes = Buffer.from(match[2], "base64");
+    if (bytes.length > MAX_IMAGE_BYTES) continue;
+    const name = `${id}-${i + 1}.${ext}`;
+    await fs.writeFile(path.join(IMAGE_DIR, name), bytes);
+    saved.push(`feedback/images/${name}`);
+  }
+  return saved;
+}
+
+async function deleteImages(images: string[] | undefined) {
+  for (const img of images ?? []) {
+    await fs.rm(path.join(IMAGE_DIR, path.basename(img)), { force: true });
+  }
+}
 
 const FILE = path.join(process.cwd(), "feedback", "comments.json");
 const isDev = process.env.NODE_ENV === "development";
@@ -59,19 +89,21 @@ export async function GET() {
 
 export async function POST(request: Request) {
   if (!isDev) return notFound();
-  const body = (await request.json()) as Partial<FeedbackComment>;
-  if (!body.comment?.trim() || !body.selector) {
-    return NextResponse.json({ error: "comment and selector are required" }, { status: 400 });
+  const body = (await request.json()) as Partial<Omit<FeedbackComment, "images">> & { images?: unknown };
+  const hasImages = Array.isArray(body.images) && body.images.length > 0;
+  if ((!body.comment?.trim() && !hasImages) || !body.selector) {
+    return NextResponse.json({ error: "comment (or an image) and selector are required" }, { status: 400 });
   }
   const now = new Date().toISOString();
+  const id = `fb_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const item: FeedbackComment = {
-    id: `fb_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    id,
     createdAt: now,
     updatedAt: now,
     status: "open",
     route: body.route ?? "/",
     url: body.url ?? "",
-    comment: body.comment.trim(),
+    comment: body.comment?.trim() ?? "",
     selector: body.selector,
     components: body.components ?? [],
     tag: body.tag ?? "",
@@ -79,6 +111,7 @@ export async function POST(request: Request) {
     text: body.text ?? "",
     rect: body.rect ?? { x: 0, y: 0, width: 0, height: 0 },
     viewport: body.viewport ?? { width: 0, height: 0 },
+    images: await saveImages(id, body.images),
   };
   const items = await readAll();
   items.push(item);
@@ -103,8 +136,9 @@ export async function DELETE(request: Request) {
   if (!isDev) return notFound();
   const id = new URL(request.url).searchParams.get("id");
   const items = await readAll();
-  const next = items.filter((i) => i.id !== id);
-  if (next.length === items.length) return notFound();
-  await writeAll(next);
+  const target = items.find((i) => i.id === id);
+  if (!target) return notFound();
+  await deleteImages(target.images);
+  await writeAll(items.filter((i) => i.id !== id));
   return NextResponse.json({ ok: true });
 }

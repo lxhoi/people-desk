@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MessageSquarePlus, MousePointerClick, RotateCcw, Trash2, X } from "lucide-react";
+import { Check, ImagePlus, MessageSquarePlus, MousePointerClick, RotateCcw, Trash2, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import type { FeedbackComment } from "@/app/api/dev-feedback/route";
@@ -101,12 +101,14 @@ export function FeedbackOverlay() {
   const [hovered, setHovered] = React.useState<Element | null>(null);
   const [selected, setSelected] = React.useState<Element | null>(null);
   const [draft, setDraft] = React.useState("");
+  const [draftImages, setDraftImages] = React.useState<string[]>([]);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [comments, setComments] = React.useState<FeedbackComment[]>([]);
   const [focusedId, setFocusedId] = React.useState<string | null>(null);
   const [, setTick] = React.useState(0);
   const childStack = React.useRef<Element[]>([]);
+  const fileInput = React.useRef<HTMLInputElement>(null);
   const hoveredRef = React.useRef<Element | null>(null);
   React.useEffect(() => {
     hoveredRef.current = hovered;
@@ -180,6 +182,7 @@ export function FeedbackOverlay() {
         e.preventDefault();
         setSelected(hovered);
         setDraft("");
+        setDraftImages([]);
         stopPicking();
       }
     };
@@ -209,6 +212,7 @@ export function FeedbackOverlay() {
       if (el) {
         setSelected(el);
         setDraft("");
+        setDraftImages([]);
         setError(null);
       }
       setHovered(null);
@@ -230,8 +234,30 @@ export function FeedbackOverlay() {
     };
   }, [picking]);
 
+  const addImageFiles = (files: File[]) => {
+    const images = files.filter((f) => f.type.startsWith("image/"));
+    if (!images.length) return false;
+    for (const file of images) {
+      if (file.size > 8 * 1024 * 1024) {
+        setError("Ảnh lớn hơn 8 MB, hãy chụp nhỏ lại.");
+        continue;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          const url = reader.result;
+          setDraftImages((list) => (list.length >= 6 ? list : [...list, url]));
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+    return true;
+  };
+
+  const canSave = draft.trim().length > 0 || draftImages.length > 0;
+
   const save = async () => {
-    if (!selected || !draft.trim()) return;
+    if (!selected || !canSave) return;
     setSaving(true);
     setError(null);
     try {
@@ -242,6 +268,7 @@ export function FeedbackOverlay() {
           route: pathname,
           url: window.location.pathname + window.location.search,
           comment: draft,
+          images: draftImages,
           selector: cssPath(selected),
           components: componentNames(selected),
           tag: selected.tagName.toLowerCase(),
@@ -256,6 +283,7 @@ export function FeedbackOverlay() {
       setComments((list) => [...list, item]);
       setSelected(null);
       setDraft("");
+      setDraftImages([]);
     } catch (e) {
       setError(`Không lưu được comment (${e instanceof Error ? e.message : "lỗi"}). Thử lại.`);
     } finally {
@@ -332,9 +360,15 @@ export function FeedbackOverlay() {
             </div>
             <Textarea
               autoFocus
+              onPaste={(e) => {
+                if (addImageFiles(Array.from(e.clipboardData.files))) e.preventDefault();
+              }}
+              onDrop={(e) => {
+                if (addImageFiles(Array.from(e.dataTransfer.files))) e.preventDefault();
+              }}
               rows={4}
               value={draft}
-              placeholder="Feedback cho phần này… (⌘/Ctrl + Enter để lưu)"
+              placeholder="Feedback cho phần này… Dán ảnh bằng ⌘/Ctrl+V. ⌘/Ctrl+Enter để lưu."
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -343,12 +377,45 @@ export function FeedbackOverlay() {
                 }
               }}
             />
+            {draftImages.length ? (
+              <ul aria-label="Ảnh đính kèm" className="flex flex-wrap gap-ds-xs">
+                {draftImages.map((src, i) => (
+                  <li key={i} className="relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
+                    <img src={src} alt={`Ảnh ${i + 1}`} className="size-ds-xxl rounded-ds-base border border-ds-border object-cover" />
+                    <button
+                      type="button"
+                      aria-label={`Bỏ ảnh ${i + 1}`}
+                      onClick={() => setDraftImages((list) => list.filter((_, j) => j !== i))}
+                      className="absolute -right-ds-xxs -top-ds-xxs flex size-ds-control-sm cursor-pointer items-center justify-center rounded-ds-full bg-ds-bg-spotlight text-ds-text-light-solid"
+                    >
+                      <X className="size-ds-sm" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              onChange={(e) => {
+                addImageFiles(Array.from(e.target.files ?? []));
+                e.target.value = "";
+              }}
+            />
             {error ? <p className="text-ds-sm text-ds-red-7">{error}</p> : null}
             <div className="flex items-center justify-end gap-ds-xs">
+              <Button variant="ghost" size="sm" className="mr-auto" disabled={draftImages.length >= 6} onClick={() => fileInput.current?.click()}>
+                <ImagePlus className="size-ds-base" />
+                Thêm ảnh
+              </Button>
               <Button variant="secondary" size="sm" onClick={() => setSelected(null)}>
                 Huỷ
               </Button>
-              <Button size="sm" disabled={!draft.trim() || saving} onClick={() => void save()}>
+              <Button size="sm" disabled={!canSave || saving} onClick={() => void save()}>
                 {saving ? "Đang lưu…" : "Lưu comment"}
               </Button>
             </div>
@@ -373,7 +440,7 @@ export function FeedbackOverlay() {
             ) : null}
             <button
               type="button"
-              title={c.comment}
+              title={c.comment || "Ảnh feedback"}
               aria-label={`Feedback ${n}: ${c.comment}`}
               onClick={() => {
                 setPanelOpen(true);
@@ -471,7 +538,22 @@ export function FeedbackOverlay() {
                         <Trash2 className="size-ds-base" />
                       </Button>
                     </div>
-                    <p className={cn("whitespace-pre-wrap text-ds-base text-ds-text", c.status === "resolved" && "line-through")}>{c.comment}</p>
+                    {c.comment ? (
+                      <p className={cn("whitespace-pre-wrap text-ds-base text-ds-text", c.status === "resolved" && "line-through")}>{c.comment}</p>
+                    ) : null}
+                    {c.images?.length ? (
+                      <div className="flex flex-wrap gap-ds-xs">
+                        {c.images.map((img) => {
+                          const src = `${API}/image?file=${encodeURIComponent(img.split("/").pop() ?? "")}`;
+                          return (
+                            <a key={img} href={src} target="_blank" rel="noreferrer" title="Mở ảnh">
+                              {/* eslint-disable-next-line @next/next/no-img-element -- dev-only local file */}
+                              <img src={src} alt="Ảnh feedback" className="h-ds-xxl max-w-full rounded-ds-base border border-ds-border object-cover" />
+                            </a>
+                          );
+                        })}
+                      </div>
+                    ) : null}
                     {onPage && !findElement(c.selector) ? (
                       <p className="text-ds-sm text-ds-gold-9">Không còn thấy phần tử này trên trang.</p>
                     ) : null}
