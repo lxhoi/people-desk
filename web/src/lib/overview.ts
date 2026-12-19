@@ -85,3 +85,6 @@ export function formatLeaveDays(from: string, to: string) {
 
 /** Hours each person is expected to log per work week (demo policy). */
 export const WEEKLY_TARGET_HOURS = 40;
+
+/** Who works from home today (demo data); everyone else not on leave is in the office. */
+export const WORKING_FROM_HOME_TODAY = ["phuong", "nam"];

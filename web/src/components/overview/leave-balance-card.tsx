@@ -3,10 +3,13 @@
 import { Info } from "lucide-react";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
+import { SegmentBar, TipTitle, type Segment } from "@/components/overview/segment-bar";
 import {
   ANNUAL_BALANCE_TYPES,
   ANNUAL_LEAVE_DAYS,
   CARRY_OVER_MAX_DAYS,
+  COMP_OFF_EARNED_DAYS,
+  SICK_LEAVE_DAYS,
   LEAVE_APPROVER,
   formatLeaveDays,
   leaveDaysInYear,
@@ -14,20 +17,6 @@ import {
 } from "@/lib/overview";
 import type { LeaveRequest } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-type SegmentKind = "used" | "pending" | "left";
-
-const SEGMENT_FILL: Record<SegmentKind, string> = {
-  used: "bg-ds-primary",
-  pending: "bg-ds-primary-bg",
-  left: "bg-ds-fill-secondary",
-};
-
-/** Diagonal stripes for "pending", built from DS colors only. */
-const PENDING_STRIPES = {
-  backgroundImage:
-    "repeating-linear-gradient(135deg, var(--color-ds-primary-border) 0 var(--spacing-ds-xxs), transparent var(--spacing-ds-xxs) var(--spacing-ds-xs))",
-};
 
 const daysLabel = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
 
@@ -96,42 +85,46 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
   const left = ANNUAL_LEAVE_DAYS - used - pending;
   const approver = personName(LEAVE_APPROVER);
 
-  const segments: { kind: SegmentKind; days: number; tip: ReactNode; label: string }[] = [
+  const sickLeft = Math.max(0, SICK_LEAVE_DAYS - daysOf(leave.filter((request) => request.type === "Sick leave" && request.status === "Approved")));
+  const compOffLeft = COMP_OFF_EARNED_DAYS;
+  const types: Segment[] = [
     {
-      kind: "used",
-      days: used,
-      label: `Used: ${daysLabel(used)}`,
+      key: "annual",
+      value: left,
+      tone: "strong",
+      label: `Annual leave: ${daysLabel(left)} left`,
       tip: (
         <>
-          <TipLine strong>{daysLabel(used)} used</TipLine>
-          {usedRequests.map((request) => (
-            <TipLine key={request.id}>{formatLeaveDays(request.from, request.to)}, {request.type.toLowerCase()}</TipLine>
-          ))}
-        </>
-      ),
-    },
-    {
-      kind: "pending",
-      days: pending,
-      label: `Pending approval: ${daysLabel(pending)}`,
-      tip: (
-        <>
-          <TipLine strong>{daysLabel(pending)} pending</TipLine>
+          <TipTitle>Annual leave, {daysLabel(left)} left</TipTitle>
+          <span>{daysLabel(used)} used, {daysLabel(pending)} waiting for {approver}</span>
           {pendingRequests.map((request) => (
-            <TipLine key={request.id}>{formatLeaveDays(request.from, request.to)}, {request.type.toLowerCase()}</TipLine>
+            <span key={request.id}>Pending: {formatLeaveDays(request.from, request.to)}, {request.type.toLowerCase()}</span>
           ))}
-          <TipLine>Waiting for {approver} to approve</TipLine>
+          <span>Up to {daysLabel(CARRY_OVER_MAX_DAYS)} carry over to {nextYear}</span>
         </>
       ),
     },
     {
-      kind: "left",
-      days: left,
-      label: `Left: ${daysLabel(left)}`,
+      key: "sick",
+      value: sickLeft,
+      tone: "soft",
+      label: `Sick leave: ${daysLabel(sickLeft)} left`,
       tip: (
         <>
-          <TipLine strong>{daysLabel(left)} left</TipLine>
-          <TipLine>Up to {daysLabel(CARRY_OVER_MAX_DAYS)} carry over to {nextYear}</TipLine>
+          <TipTitle>Sick leave, {daysLabel(sickLeft)} left</TipTitle>
+          <span>{SICK_LEAVE_DAYS} paid sick days each year</span>
+        </>
+      ),
+    },
+    {
+      key: "comp",
+      value: compOffLeft,
+      tone: "muted",
+      label: `Comp off: ${daysLabel(compOffLeft)} left`,
+      tip: (
+        <>
+          <TipTitle>Comp off, {daysLabel(compOffLeft)} left</TipTitle>
+          <span>Earned from overtime this year</span>
         </>
       ),
     },
@@ -166,27 +159,7 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
       </div>
 
       {isError ? null : (
-        <div className="grid gap-ds-sm">
-          <div className="flex h-ds-xs gap-ds-xxs">
-            {segments
-              .filter((segment) => segment.days > 0)
-              .map((segment) => (
-                <HoverTip
-                  key={segment.kind}
-                  label={segment.label}
-                  content={segment.tip}
-                  className="flex min-w-ds-xs"
-                  style={{ flexGrow: segment.days, flexBasis: 0 }}
-                >
-                  <span
-                    aria-hidden
-                    className={cn("h-full w-full rounded-ds-full", SEGMENT_FILL[segment.kind])}
-                    style={segment.kind === "pending" ? PENDING_STRIPES : undefined}
-                  />
-                </HoverTip>
-              ))}
-          </div>
-        </div>
+        <SegmentBar summary={`${left} annual, ${sickLeft} sick, ${compOffLeft} comp off`} segments={types} />
       )}
     </Card>
   );

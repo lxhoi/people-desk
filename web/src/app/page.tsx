@@ -13,6 +13,7 @@ import {
   CELEBRATIONS,
   NEW_MEMBERS,
   WEEKLY_TARGET_HOURS,
+  WORKING_FROM_HOME_TODAY,
   formatReadableDay,
   formatWeekRange,
   formatWeekdayLabel,
@@ -26,6 +27,7 @@ import { useAppState, useIsHydrated } from "@/lib/queries";
 import { PEOPLE, personAvatar } from "@/lib/seed";
 import { Avatar } from "@/components/ui/avatar";
 import { LeaveBalanceCard } from "@/components/overview/leave-balance-card";
+import { SegmentBar, TipTitle } from "@/components/overview/segment-bar";
 import { addLocalDays, localDayKey, weekStartKey } from "@/lib/timesheet";
 import { cn, formatDurationHours } from "@/lib/utils";
 
@@ -248,38 +250,12 @@ function compactHours(seconds: number) {
   return minutes % 60 === 0 ? `${minutes / 60}h` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-/** Billable and non-billable hours as one two-part bar, styled like the Leave balance bar. */
-function BillableSplit({ billable, nonBillable }: { billable: number; nonBillable: number }) {
-  const parts = [
-    { key: "billable", seconds: billable, label: "billable", fill: "bg-ds-primary" },
-    { key: "non-billable", seconds: nonBillable, label: "non-billable", fill: "bg-ds-primary-border" },
-  ];
-  const total = billable + nonBillable;
+function PeopleTip({ title, ids }: { title: string; ids: string[] }) {
   return (
-    <div className="grid gap-ds-base pt-ds-xs">
-      <p className="text-ds-base text-ds-text-secondary">
-        {compactHours(billable)} billable, {compactHours(nonBillable)} non-billable
-      </p>
-      <div
-        role="img"
-        aria-label={`${formatDurationHours(billable)} billable, ${formatDurationHours(nonBillable)} non-billable`}
-        className="flex h-ds-xs gap-ds-xxs"
-      >
-        {total === 0 ? (
-          <span className="h-full flex-1 rounded-ds-full bg-ds-fill-secondary" />
-        ) : (
-          parts
-            .filter((part) => part.seconds > 0)
-            .map((part) => (
-              <span
-                key={part.key}
-                className={cn("h-full min-w-ds-xs rounded-ds-full", part.fill)}
-                style={{ flexGrow: part.seconds, flexBasis: 0 }}
-              />
-            ))
-        )}
-      </div>
-    </div>
+    <>
+      <TipTitle>{title}</TipTitle>
+      <span>{ids.map(personName).join(", ")}</span>
+    </>
   );
 }
 
@@ -559,6 +535,10 @@ export default function OverviewPage() {
   const weekSeconds = sumSeconds(weekEntries);
   const billableProjects = new Set(projects.filter((p) => p.billable !== false).map((p) => p.id));
   const billableSeconds = sumSeconds(weekEntries.filter((entry) => billableProjects.has(entry.project)));
+  const projectSplit = projects
+    .map((p) => ({ id: p.id, name: p.name, billable: billableProjects.has(p.id), seconds: sumSeconds(weekEntries.filter((entry) => entry.project === p.id)) }))
+    .filter((item) => item.seconds > 0)
+    .sort((left, right) => right.seconds - left.seconds);
   const overSeconds = Math.max(0, weekSeconds - WEEKLY_TARGET_HOURS * 3600);
   const previousSeconds = sumSeconds(previousEntries);
   const change = previousSeconds > 0 ? Math.round(((weekSeconds - previousSeconds) / previousSeconds) * 100) : null;
@@ -584,6 +564,9 @@ export default function OverviewPage() {
   const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const teamPointLabels = recentWeeks.map((start, index) => `Week of ${shortDay(start)}: ${teamSeries[index]} people`);
   const outToday = state.leave.filter((request) => request.status !== "Rejected" && request.from <= today && request.to >= today);
+  const offIds = new Set(outToday.map((request) => request.person));
+  const workingFromHome = WORKING_FROM_HOME_TODAY.filter((id) => !offIds.has(id));
+  const inOffice = Object.keys(PEOPLE).filter((id) => !offIds.has(id) && !workingFromHome.includes(id));
   const projectTotals = projects
     .map((p) => ({ id: p.id, name: p.name, seconds: sumSeconds(weekEntries.filter((entry) => entry.project === p.id)) }))
     .filter((p) => p.seconds > 0)
@@ -682,8 +665,36 @@ export default function OverviewPage() {
               >
                 {isError ? null : (
                   <>
-                    <BillableSplit billable={billableSeconds} nonBillable={weekSeconds - billableSeconds} />
                     <MissingDaysNote days={missingDays} />
+                    <SegmentBar
+                      summary={`${compactHours(billableSeconds)} billable, ${compactHours(weekSeconds - billableSeconds)} non-billable`}
+                      segments={[
+                        {
+                          key: "billable",
+                          value: billableSeconds,
+                          tone: "strong",
+                          label: `Billable: ${formatDurationHours(billableSeconds)}`,
+                          tip: (
+                            <>
+                              <TipTitle>{formatDurationHours(billableSeconds)} billable</TipTitle>
+                              {projectSplit.filter((item) => item.billable).map((item) => <span key={item.id}>{item.name}: {formatDurationHours(item.seconds)}</span>)}
+                            </>
+                          ),
+                        },
+                        {
+                          key: "non-billable",
+                          value: weekSeconds - billableSeconds,
+                          tone: "soft",
+                          label: `Non-billable: ${formatDurationHours(weekSeconds - billableSeconds)}`,
+                          tip: (
+                            <>
+                              <TipTitle>{formatDurationHours(weekSeconds - billableSeconds)} non-billable</TipTitle>
+                              {projectSplit.filter((item) => !item.billable).map((item) => <span key={item.id}>{item.name}: {formatDurationHours(item.seconds)}</span>)}
+                            </>
+                          ),
+                        },
+                      ]}
+                    />
                   </>
                 )}
               </Kpi>
@@ -748,32 +759,29 @@ export default function OverviewPage() {
                         </span>
                       </Link>
                     </HoverCard>
-                    <HoverCard
-                      label="Out today"
-                      content={
-                        outToday.length === 0 ? (
-                          <p className="text-ds-base text-ds-text-secondary">Everyone is in today.</p>
-                        ) : (
-                          <ul className="grid grid-cols-1 gap-ds-sm">
-                            {outToday.map((request) => (
-                              <PersonRow
-                                key={request.id}
-                                id={request.person}
-                                detail={request.type}
-                                tag={<Badge className="shrink-0" variant={request.status === "Approved" ? "success" : "warning"}>{request.status}</Badge>}
-                              />
-                            ))}
-                          </ul>
-                        )
-                      }
-                    >
-                      <Link
-                        href="/leave"
-                        className="rounded-ds-sm text-ds-base text-ds-text-secondary hover:text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
-                      >
-                        <span className="font-ds-strong tabular-nums text-ds-text">{outToday.length}</span> out today
-                      </Link>
-                    </HoverCard>
+                    <SegmentBar
+                      summary={`${inOffice.length} in office, ${workingFromHome.length} WFH, ${outToday.length} off today`}
+                      segments={[
+                        { key: "office", value: inOffice.length, tone: "strong", label: `In office: ${inOffice.length}`, tip: <PeopleTip title={`${inOffice.length} in office`} ids={inOffice} /> },
+                        { key: "wfh", value: workingFromHome.length, tone: "soft", label: `Working from home: ${workingFromHome.length}`, tip: <PeopleTip title={`${workingFromHome.length} working from home`} ids={workingFromHome} /> },
+                        {
+                          key: "off",
+                          value: outToday.length,
+                          tone: "muted",
+                          label: `Off today: ${outToday.length}`,
+                          tip: (
+                            <>
+                              <TipTitle>{outToday.length} off today</TipTitle>
+                              {outToday.map((request) => (
+                                <span key={request.id}>
+                                  {personName(request.person)}, {request.type.toLowerCase()}{request.status === "Pending" ? " (pending)" : ""}
+                                </span>
+                              ))}
+                            </>
+                          ),
+                        },
+                      ]}
+                    />
                   </>
                 )}
               </Kpi>
