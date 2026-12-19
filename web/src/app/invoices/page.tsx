@@ -307,7 +307,7 @@ function InvoicesInner({
                 />
               </Field>
             </div>
-            <div className="rounded-ds-xl border border-ds-border-secondary bg-ds-fill-alter p-ds-base text-ds-base">
+            <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base text-ds-base">
               <p>
                 Matched entries: <strong>{matchingEntries.length}</strong> · Hours:{" "}
                 <strong className="font-mono">{formatDecimalHours(previewSeconds)}</strong>
@@ -338,7 +338,7 @@ function InvoicesInner({
                   {formatDateDMY(viewingInvoice.date)}
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-ds-base rounded-ds-xl border border-ds-border-secondary bg-ds-fill-alter p-ds-base text-ds-base">
+              <div className="grid gap-ds-base rounded-ds-xl bg-ds-fill-tertiary p-ds-base text-ds-base">
                 <div className="flex flex-wrap justify-between gap-ds-xs">
                   <div>
                     <p className="text-ds-sm font-bold uppercase text-ds-text-secondary">Service</p>
@@ -356,7 +356,7 @@ function InvoicesInner({
                   </div>
                 </div>
               </div>
-              <div className="grid gap-ds-xs rounded-ds-xl border border-ds-border bg-white p-ds-base">
+              <div className="grid gap-ds-xs rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                 <p className="text-ds-sm font-bold uppercase text-ds-text-secondary">WORK DETAILS</p>
                 {getWorkDetailLines(viewingInvoice).map((line) => (
                   <p key={line} className="font-mono text-ds-sm text-ds-text">

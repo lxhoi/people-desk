@@ -737,7 +737,7 @@ export function AppShell({ children, activeNavHref, pageTitle, plainHeader = fal
           style={sidebarCollapsed && !plainHeader && overlayWidth ? ({ "--shell-inset": `calc(${overlayWidth}px + var(--spacing-ds-xs))` } as CSSProperties) : undefined}
           className={cn(
             "flex w-full min-w-0 flex-1 flex-col gap-ds-lg px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl",
-            pathname === "/" ? "bg-ds-fill-quaternary" : "bg-ds-bg-layout",
+            "bg-ds-fill-quaternary",
             "lg:min-h-0 lg:overflow-y-auto",
             fitWindow && "fit:gap-0 fit:overflow-hidden fit:px-ds-base fit:pb-0",
           )}

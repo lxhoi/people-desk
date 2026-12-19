@@ -10,6 +10,8 @@ Use this skill when the user shares a DS or feature checklist, or asks whether s
 For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow it after every change: keep Figma and the Next.js app in sync, commit and push to `main`, report in Vietnamese, and update these skills.
 
 ## Standing requirements (Hoi)
+
+- Across all roles and routes, separate cards and selected tabs with tonal backgrounds. Keep keyboard focus indicators, form control boundaries and meaningful data separators visible.
 - Every colour, spacing, radius, size, shadow and layout width uses an existing DS token or variable. Replace hardcoded values with the nearest existing token. Never create a new colour.
 - Use DS components (Modal, Form Item, Button, Tag, Alert, Checkbox...), never hand-built frames.
 - Icons use icon colour tokens (`colorIcon`, `colorIconHover`, status colours), not text tokens.

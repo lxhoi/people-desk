@@ -513,7 +513,7 @@ export function TimesheetView({
   };
 
   return (
-    <Card className="flex min-w-0 flex-col overflow-hidden rounded-ds-xl border-line bg-surface shadow-none lg:min-h-56 lg:flex-1">
+    <Card className="flex min-w-0 flex-col overflow-hidden rounded-ds-xl bg-surface shadow-none lg:min-h-56 lg:flex-1">
       <CardContent className="flex min-h-0 flex-1 flex-col p-0">
         {period === "day" ? (
           <>

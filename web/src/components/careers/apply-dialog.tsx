@@ -21,7 +21,7 @@ import { useAppMutation, useAppState } from "@/lib/queries";
 import { applicationSchema, candidateRegisterSchema, candidateSignInSchema } from "@/lib/schemas";
 import { scoreCandidateFit } from "@/lib/top-fits";
 import type { CandidateApplication, Job } from "@/lib/types";
-import { cn, uid } from "@/lib/utils";
+import { uid } from "@/lib/utils";
 import Link from "next/link";
 
 type ApplicationForm = z.input<typeof applicationSchema>;
@@ -98,7 +98,7 @@ function AccountStep({
 
   return (
     <div className="grid gap-ds-base">
-      <div role="tablist" aria-label="Candidate account" className="grid grid-cols-2 gap-ds-xxs rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-xxs">
+      <div role="tablist" aria-label="Candidate account" className="grid grid-cols-2 gap-ds-xxs rounded-ds-xl bg-ds-fill-tertiary p-ds-xxs">
         {([["signin", "Sign in"], ["register", "Register"]] as const).map(([key, label]) => (
           <button
             key={key}
@@ -106,10 +106,7 @@ function AccountStep({
             role="tab"
             aria-selected={mode === key}
             onClick={() => setMode(key)}
-            className={cn(
-              "min-h-ds-control rounded-ds-lg text-ds-base font-ds-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
-              mode === key ? "bg-ds-primary text-ds-text-light-solid" : "text-ds-text-secondary hover:bg-ds-primary-bg"
-            )}
+            className="ds-tab"
           >
             {label}
           </button>
@@ -276,7 +273,7 @@ export function ApplyDialog({ job }: { job: Job }) {
                 Thank you for applying to {job.title}. Your candidate portal link is ready below.
               </DialogDescription>
             </DialogHeader>
-            <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base text-ds-base">
+            <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base text-ds-base">
               <p className="font-ds-strong text-ds-text">Candidate Portal link</p>
               <p className="mt-ds-xxs text-ds-text-secondary">
                 Track your application status, complete assessments, and book interviews here:

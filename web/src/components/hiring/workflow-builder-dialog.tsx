@@ -378,7 +378,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                   key={phase}
                   data-reorder-phase={phase}
                   data-insert={dropTarget?.type === "phase" && dropTarget.id === phase ? dropTarget.side : undefined}
-                  className={`grid min-w-0 gap-ds-xs rounded-ds-xl border border-ds-border p-ds-sm ${INSERTION_LINE}`}
+                  className={`grid min-w-0 gap-ds-xs rounded-ds-xl bg-ds-fill-tertiary p-ds-sm ${INSERTION_LINE}`}
                 >
                   <legend className="px-ds-xs text-ds-base font-ds-strong text-ds-text">
                     <span className="inline-flex items-center gap-ds-xs">

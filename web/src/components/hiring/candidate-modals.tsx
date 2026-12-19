@@ -617,7 +617,7 @@ export function AcceptNextStageDialog({
               {STAGE_KIND_LABELS[targetStage?.kind ?? "review"]})
             </p>
 
-            <ol className="grid gap-ds-xs rounded-ds-xl border border-ds-border-secondary bg-ds-fill-alter p-ds-base text-ds-base">
+            <ol className="grid gap-ds-xs rounded-ds-xl bg-ds-fill-tertiary p-ds-base text-ds-base">
               {liveCandidate.stages.map((row, idx) => {
                 const marker =
                   idx === liveCandidate.stage
@@ -727,11 +727,11 @@ export function AcceptNextStageDialog({
                         onClick={() => {
                           if (isPublished) setSelectedTestId(test.id);
                         }}
-                        className={`flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl border p-ds-sm text-ds-base transition-colors ${
+                        className={`flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl p-ds-sm text-ds-base transition-colors ${
                           isSelected
-                            ? "border-ds-primary bg-ds-primary-bg"
-                            : "border-ds-border-secondary bg-ds-bg-container"
-                        } ${isPublished ? "cursor-pointer hover:border-ds-primary-border" : ""}`}
+                            ? "bg-ds-primary-bg font-ds-strong"
+                            : "bg-ds-fill-tertiary"
+                        } ${isPublished ? "cursor-pointer hover:bg-ds-primary-bg-hover" : ""}`}
                       >
                         <div className="flex items-center gap-ds-sm">
                           <input
@@ -1124,7 +1124,7 @@ export function PreviewAssessmentDialog({
         </DialogHeader>
         <ol className="grid gap-ds-sm text-ds-base">
           {assessment.questions.map((q, i) => (
-            <li key={i} className="rounded-ds-xl border border-ds-border-secondary p-ds-sm">
+            <li key={i} className="rounded-ds-xl bg-ds-fill-tertiary p-ds-sm">
               <p className="font-ds-strong text-ds-text">
                 {i + 1}. {q.prompt}
               </p>

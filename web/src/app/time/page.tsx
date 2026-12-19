@@ -1181,7 +1181,7 @@ function TimeTrackingContent() {
         </header>
 
         {!assignedProjects.length ? (
-          <Card className="rounded-ds-xl border-line bg-surface shadow-none">
+          <Card className="rounded-ds-xl bg-surface shadow-none">
             <CardContent className="grid justify-items-center gap-ds-sm p-ds-xl text-center">
               <h2 className="text-ds-lg font-semibold text-foreground">No assigned projects</h2>
               <p className="max-w-sm text-ds-base text-muted">You need access to a project before you can log time.</p>
@@ -1192,7 +1192,7 @@ function TimeTrackingContent() {
           </Card>
         ) : (
           <>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl border border-line bg-surface p-ds-xs sm:gap-ds-sm sm:px-ds-sm md:grid md:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl bg-surface p-ds-xs sm:gap-ds-sm sm:px-ds-sm md:grid md:grid-cols-[auto_minmax(0,1fr)_auto]">
               <div
                 className="inline-flex w-fit items-center rounded-ds-lg bg-surface-muted p-ds-xxs"
                 role="group"
@@ -1205,7 +1205,7 @@ function TimeTrackingContent() {
                     variant="ghost"
                     aria-pressed={period === mode}
                     onClick={() => setPeriod(mode)}
-                    className="h-ds-control-lg rounded-ds-base px-ds-xs text-muted hover:bg-surface hover:text-foreground aria-pressed:bg-surface aria-pressed:text-ds-text aria-pressed:shadow-ds-tertiary min-[360px]:px-ds-sm md:h-ds-xl"
+                    className="h-ds-control-lg rounded-ds-base px-ds-xs text-muted hover:bg-surface hover:text-foreground aria-pressed:bg-ds-primary-bg aria-pressed:text-ds-text aria-pressed:font-ds-strong aria-pressed:hover:bg-ds-primary-bg-hover min-[360px]:px-ds-sm md:h-ds-xl"
                   >
                     {mode === "day" ? "Day" : mode === "week" ? "Week" : "Calendar"}
                   </Button>
@@ -1399,7 +1399,7 @@ function TimeTrackingContent() {
               Calendar, Apple Calendar, or Outlook.
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base text-ds-base text-ds-text-secondary">
+          <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base text-ds-base text-ds-text-secondary">
             {monthEntriesForIcs.length} time entries for {selectedDay.slice(5, 7)}/
             {selectedDay.slice(0, 4)} will be exported as{" "}
             <span className="font-mono font-semibold text-ds-text">
@@ -1562,7 +1562,7 @@ function TimeTrackingContent() {
               Repeat this entry
             </label>
             {watchedManualRecurrence !== "none" ? (
-              <section className="grid gap-ds-sm rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base">
+              <section className="grid gap-ds-sm rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                 <div className="flex flex-wrap items-center gap-ds-xs text-ds-base text-ds-text">
                   <span>Every</span>
                   <Input

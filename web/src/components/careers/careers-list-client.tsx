@@ -13,7 +13,7 @@ export function CareersListClient({ initialJobs }: { initialJobs: Job[] }) {
     <div className="grid gap-ds-base sm:grid-cols-2">
       {jobs.length ? (
         jobs.map((job) => (
-          <Card key={job.id} className="transition-colors hover:border-ds-primary-border">
+          <Card key={job.id} className="transition-colors hover:bg-ds-primary-bg">
             <CardContent className="flex h-full flex-col justify-between p-ds-lg">
               <div>
                 <h2 className="text-ds-lg font-ds-strong text-ds-text">{job.title}</h2>

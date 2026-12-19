@@ -122,7 +122,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
     <section
       id={embeddedJobId ? "candidate-workflow" : undefined}
       aria-label="Candidate workflow"
-      className={cn("grid min-w-0 scroll-mt-ds-xxl", embeddedJobId ? "rounded-ds-xl border border-ds-border bg-ds-bg-container" : "gap-ds-base")}
+      className={cn("grid min-w-0 scroll-mt-ds-xxl", embeddedJobId ? "rounded-ds-xl bg-ds-bg-container" : "gap-ds-base")}
     >
       {!embeddedJobId ? (
         <header className={PAGE_HEADER_CLASS}>
@@ -166,13 +166,13 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
       <section
         aria-label="Hiring stages"
         className={cn(
-          "flex min-w-0 items-center gap-ds-sm border-b",
-          embeddedJobId ? "rounded-t-ds-xl border-ds-border bg-ds-bg-layout px-ds-sm sm:px-ds-base" : "border-ds-border",
+          "flex min-w-0 items-center gap-ds-sm py-ds-xs",
+          embeddedJobId && "px-ds-sm sm:px-ds-base",
         )}
       >
-        <div className="flex min-w-0 flex-1 gap-ds-lg overflow-x-auto" role="tablist" aria-label="Filter candidates by stage">
-          <button type="button" role="tab" aria-selected={stageFilter === "all"} onClick={() => selectStage("all")} className={`min-w-fit border-b-(length:--ds-line-width-bold) px-ds-xxs py-ds-sm text-left text-ds-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${stageFilter === "all" ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}><span className="block font-ds-strong">All candidates</span><span className="mt-ds-xxs block text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(jobCandidates.length)} total</span></button>
-          {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => selectStage(String(idx))} className={`min-w-fit border-b-(length:--ds-line-width-bold) px-ds-xxs py-ds-sm text-left text-ds-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${active ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}><span className="block max-w-ds-list-content truncate font-ds-strong" title={stage.name}>{stage.name}</span><span className="mt-ds-xxs block text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(count)} active</span></button>; })}
+        <div className="flex min-w-0 flex-1 gap-ds-xs overflow-x-auto" role="tablist" aria-label="Filter candidates by stage">
+          <button type="button" role="tab" aria-selected={stageFilter === "all"} onClick={() => selectStage("all")} className="ds-tab min-w-fit text-left"><span className="block font-ds-strong">All candidates</span><span className="mt-ds-xxs block text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(jobCandidates.length)} total</span></button>
+          {job?.stages.map((stage, idx) => { const count = jobCandidates.filter((a) => a.stage === idx && a.outcome === "active").length; const active = stageFilter === String(idx); return <button key={stage.id} type="button" role="tab" aria-selected={active} onClick={() => selectStage(String(idx))} className="ds-tab min-w-fit text-left"><span className="block max-w-ds-list-content truncate font-ds-strong" title={stage.name}>{stage.name}</span><span className="mt-ds-xxs block text-ds-sm tabular-nums text-ds-text-secondary">{formatCount(count)} active</span></button>; })}
         </div>
         {embeddedJobId ? filterButton : null}
       </section>
@@ -182,7 +182,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
 
       <div className={cn(
         "grid min-h-ds-screen-sm overflow-hidden lg:grid-cols-[var(--spacing-ds-sidebar-lg)_minmax(0,1fr)]",
-        embeddedJobId ? "rounded-b-ds-xl" : "rounded-ds-xl border border-ds-border bg-ds-bg-container",
+        embeddedJobId ? "rounded-b-ds-xl" : "rounded-ds-xl bg-ds-bg-container",
       )}>
         <aside className="min-w-0 border-b border-ds-border-secondary lg:border-b-0 lg:border-r">
           <div className="flex items-center justify-between border-b border-ds-border-secondary px-ds-base py-ds-sm">
@@ -215,8 +215,8 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
               ) : null}
             </div>
           </div>
-          <nav aria-label="Candidate details" className="flex gap-ds-md border-b border-ds-border-secondary px-ds-base sm:px-ds-md" role="tablist">
-            {([ ["profile", "Profile"], ["activity", "Activity"], ["inbox", `Inbox (${selected.messages.length})`] ] as const).map(([tab, label]) => <button key={tab} id={`candidate-tab-${tab}`} type="button" role="tab" aria-controls="candidate-panel" aria-selected={candidateSection === tab} onClick={() => setCandidateSection(tab)} className={`min-h-ds-control-lg border-b-(length:--ds-line-width-bold) px-ds-xxs text-ds-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ds-primary ${candidateSection === tab ? "border-ds-primary text-ds-primary-text-active" : "border-transparent text-ds-text-secondary hover:text-ds-text"}`}>{label}</button>)}
+          <nav aria-label="Candidate details" className="flex gap-ds-xs py-ds-xs px-ds-base sm:px-ds-md" role="tablist">
+            {([ ["profile", "Profile"], ["activity", "Activity"], ["inbox", `Inbox (${selected.messages.length})`] ] as const).map(([tab, label]) => <button key={tab} id={`candidate-tab-${tab}`} type="button" role="tab" aria-controls="candidate-panel" aria-selected={candidateSection === tab} onClick={() => setCandidateSection(tab)} className="ds-tab">{label}</button>)}
           </nav>
           <div id="candidate-panel" aria-labelledby={`candidate-tab-${candidateSection}`} className="grid gap-ds-base p-ds-base text-ds-base sm:p-ds-md" role="tabpanel">
             {candidateSection === "profile" ? <>

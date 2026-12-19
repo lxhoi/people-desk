@@ -871,7 +871,7 @@ function ReportsContent() {
 
   const renderDetailedEntriesTable = () => (
     <Card className="shadow-ds-tertiary">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-ds-sm border-b border-ds-border-secondary py-ds-base">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-ds-sm py-ds-base">
         <div className="flex items-center gap-ds-sm">
           <CardTitle className="text-ds-lg">
             Time entries · {formatDecimalHours(summary.totalSeconds)}
@@ -1015,7 +1015,7 @@ function ReportsContent() {
       {/* Top Navigation Tabs */}
       <nav
         aria-label="Report sections"
-        className="flex flex-wrap items-center gap-ds-lg border-b border-line"
+        className="flex flex-wrap items-center gap-ds-xs"
       >
         {visibleSections.map((section) => {
           const active = topSection === section;
@@ -1029,11 +1029,8 @@ function ReportsContent() {
                   setSavedReports(readSavedReports());
                 }
               }}
-              className={`cursor-pointer border-b-2 pb-ds-sm text-ds-base transition-colors ${
-                active
-                  ? "border-ds-primary font-semibold text-ds-text"
-                  : "border-transparent font-medium text-ds-text-secondary hover:text-ds-text"
-              }`}
+              aria-pressed={active}
+              className="ds-tab"
             >
               {section === "Invoicing" ? "Invoices" : section}
             </button>
@@ -1278,7 +1275,7 @@ function ReportsContent() {
 
             {/* Project Detail Breakdown Card (Tasks / Teammates) */}
             <Card className="px-ds-lg pt-ds-sm pb-ds-xxs">
-              <div className="flex flex-wrap items-center gap-ds-lg border-b border-line">
+              <div className="flex flex-wrap items-center gap-ds-xs">
                 {(["Tasks", "Teammates"] as const).map((tab) => {
                   const active = projectDetailTab === tab;
                   return (
@@ -1289,11 +1286,8 @@ function ReportsContent() {
                         setProjectDetailTab(tab);
                         setExpandedDetailIds(new Set());
                       }}
-                      className={`cursor-pointer border-b-2 pb-ds-sm text-ds-base transition-colors ${
-                        active
-                          ? "border-ds-primary font-semibold text-ds-text"
-                          : "border-transparent font-medium text-ds-text-secondary hover:text-ds-text"
-                      }`}
+                      aria-pressed={active}
+                      className="ds-tab"
                     >
                       {tab}
                     </button>
@@ -1550,7 +1544,7 @@ function ReportsContent() {
                                         {row.entries.map((entry) => (
                                           <div
                                             key={entry.id}
-                                            className="flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-lg border border-line bg-white px-ds-sm py-ds-xs"
+                                            className="flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-lg bg-ds-bg-container px-ds-sm py-ds-xs"
                                           >
                                             <div className="flex flex-wrap items-center gap-ds-sm">
                                               <span className="font-medium text-ds-text">
@@ -1680,7 +1674,7 @@ function ReportsContent() {
 
             {/* Breakdown Sub-tabs + Table Actions + Breakdown Table */}
             <Card className="px-ds-lg pt-ds-sm pb-ds-xxs">
-              <div className="flex flex-wrap items-end justify-between gap-ds-sm border-b border-line">
+              <div className="flex flex-wrap items-end justify-between gap-ds-sm">
                 <div
                   className="flex flex-wrap items-center gap-ds-lg"
                   role="tablist"
@@ -1695,11 +1689,7 @@ function ReportsContent() {
                         role="tab"
                         aria-selected={active}
                         onClick={() => setReportTab(tab)}
-                        className={`cursor-pointer border-b-2 pb-ds-sm text-ds-base transition-colors ${
-                          active
-                            ? "border-ds-primary font-semibold text-ds-text"
-                            : "border-transparent font-medium text-ds-text-secondary hover:text-ds-text"
-                        }`}
+                        className="ds-tab"
                       >
                         {tab}
                       </button>
@@ -1965,7 +1955,7 @@ function ReportsContent() {
 
       {topSection === "Profitability" ? (
         <Card>
-          <CardHeader className="border-b border-ds-border-secondary py-ds-base">
+          <CardHeader className="py-ds-base">
             <CardTitle className="text-ds-lg">Project profitability</CardTitle>
           </CardHeader>
           <Table>
@@ -2042,7 +2032,7 @@ function ReportsContent() {
 
       {topSection === "Contractor" ? (
         <Card>
-          <CardHeader className="border-b border-ds-border-secondary py-ds-base">
+          <CardHeader className="py-ds-base">
             <CardTitle className="text-ds-lg">Teammates & contractors</CardTitle>
           </CardHeader>
           <Table>
@@ -2091,7 +2081,7 @@ function ReportsContent() {
 
       {topSection === "Invoicing" ? (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between border-b border-ds-border-secondary py-ds-base">
+          <CardHeader className="flex flex-row items-center justify-between py-ds-base">
             <CardTitle className="text-ds-lg">Invoicing overview</CardTitle>
             <Button asChild size="sm">
               <Link href="/invoices">Manage invoices</Link>
@@ -2142,7 +2132,7 @@ function ReportsContent() {
 
       {topSection === "Saved reports" ? (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between border-b border-ds-border-secondary py-ds-base">
+          <CardHeader className="flex flex-row items-center justify-between py-ds-base">
             <CardTitle className="text-ds-lg">Saved reports</CardTitle>
             <Button size="sm" onClick={() => setSaveOpen(true)}>
               Save current report
@@ -2254,7 +2244,7 @@ function ReportsContent() {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-ds-sm text-ds-base">
-            <div className="rounded-ds-xl border border-line bg-ds-fill-alter p-ds-base text-ds-text">
+            <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base text-ds-text">
               <p className="text-ds-xs font-bold uppercase tracking-wide text-ds-text-secondary">
                 Project notes & description
               </p>
@@ -2265,11 +2255,11 @@ function ReportsContent() {
               </p>
             </div>
             <div className="grid grid-cols-2 gap-ds-sm text-ds-sm">
-              <div className="rounded-ds-lg border border-line px-ds-sm py-ds-xs">
+              <div className="rounded-ds-lg bg-ds-fill-tertiary px-ds-sm py-ds-xs">
                 <span className="text-ds-text-secondary">Health</span>
                 <p className="mt-ds-xxs font-semibold text-ds-text">{selectedProject?.health}</p>
               </div>
-              <div className="rounded-ds-lg border border-line px-ds-sm py-ds-xs">
+              <div className="rounded-ds-lg bg-ds-fill-tertiary px-ds-sm py-ds-xs">
                 <span className="text-ds-text-secondary">Phase</span>
                 <p className="mt-ds-xxs font-semibold text-ds-text">{selectedProject?.phase}</p>
               </div>

@@ -156,7 +156,7 @@ export default function JobDetailPage() {
           </Link>
         </div>
 
-        <section aria-labelledby="job-overview-title" className="rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-md sm:px-ds-lg">
+        <section aria-labelledby="job-overview-title" className="rounded-ds-xl bg-ds-bg-container px-ds-md sm:px-ds-lg">
           <header className="flex flex-wrap items-center justify-between gap-ds-base py-ds-md">
             <div>
               <h1 id="job-overview-title" className="text-ds-h3 font-ds-strong text-ds-text">{job.title}</h1>
@@ -192,7 +192,7 @@ export default function JobDetailPage() {
           </div>
         </section>
 
-        <nav aria-label="Job details" className="flex flex-wrap items-center gap-x-ds-lg border-b border-ds-border sm:gap-x-ds-xl">
+        <nav aria-label="Job details" className="flex flex-wrap items-center gap-ds-xs">
           {([
             ["overview", "Overview"],
             ["top-fits", "Top-fits"],
@@ -205,7 +205,7 @@ export default function JobDetailPage() {
                 key={label}
                 href={tab === "overview" ? `/hiring/jobs/${job.id}` : `/hiring/jobs/${job.id}?tab=${tab}`}
                 aria-current={selected ? "page" : undefined}
-                className={`py-ds-sm text-ds-base font-ds-strong transition-colors focus-visible:rounded-ds-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ds-primary ${selected ? "text-ds-text" : "text-ds-text-secondary hover:text-ds-text"}`}
+                className="ds-tab"
               >
                 {label}
               </Link>
@@ -233,7 +233,7 @@ export default function JobDetailPage() {
         {activeDetailTab === "candidates" ? <CandidateWorkflow key={job.id} jobId={job.id} /> : null}
 
         {activeDetailTab === "top-fits" ? (
-          <section aria-labelledby="top-fits-title" className="rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
+          <section aria-labelledby="top-fits-title" className="rounded-ds-xl bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
             <header>
               <h2 id="top-fits-title" className="text-ds-xl font-ds-strong text-ds-text">Top-fits</h2>
               <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">
@@ -280,7 +280,7 @@ export default function JobDetailPage() {
         ) : null}
 
         {activeDetailTab === "overview" ? (
-          <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-ds-xxl rounded-ds-xl border border-ds-border bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
+          <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-ds-xxl rounded-ds-xl bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
             <header className="flex flex-wrap items-center justify-between gap-ds-sm">
               <div>
                 <h2 id="candidates-overview-title" className="text-ds-xl font-ds-strong text-ds-text">Candidates</h2>
@@ -380,7 +380,7 @@ export default function JobDetailPage() {
 
         {activeDetailTab === "overview" ? (
           <Card>
-            <CardHeader className="border-b border-ds-border">
+            <CardHeader>
               <button
                 type="button"
                 aria-expanded={jobDescriptionExpanded}

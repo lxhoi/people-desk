@@ -224,7 +224,7 @@ function CandidatePortalContent() {
   };
 
   return (
-    <div className="min-h-screen bg-ds-fill-alter">
+    <div className="min-h-screen bg-ds-fill-quaternary">
       <header className="border-b border-ds-border bg-ds-bg-container">
         <div className="mx-auto flex max-w-ds-screen-lg items-center justify-between px-ds-lg py-ds-base">
           <div>
@@ -385,7 +385,7 @@ function CandidatePortalContent() {
             {candidate.messages.length ? (
               <ul className="grid gap-ds-sm">
                 {candidate.messages.map((m, i) => (
-                  <li key={i} className="rounded-ds-xl border border-ds-border-secondary bg-ds-fill-alter p-ds-base">
+                  <li key={i} className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                     <p className="font-ds-strong text-ds-text">{m.subject}</p>
                     <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{m.body}</p>
                     <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">{formatDateTime(m.date)}</p>

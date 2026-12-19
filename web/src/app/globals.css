@@ -192,3 +192,13 @@ body {
     animation: none;
   }
 }
+
+@layer components {
+  .ds-tab {
+    @apply min-h-ds-control cursor-pointer rounded-ds-lg px-ds-sm py-ds-xs text-ds-base text-ds-text-secondary transition-colors hover:bg-ds-fill-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ds-primary;
+  }
+
+  .ds-tab:is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"]) {
+    @apply bg-ds-primary-bg font-ds-strong text-ds-text hover:bg-ds-primary-bg-hover;
+  }
+}

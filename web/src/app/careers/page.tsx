@@ -14,7 +14,7 @@ export default function CareersPage() {
   const publishedJobs = SEED_JOBS.filter((job) => job.status === "published");
 
   return (
-    <div className="min-h-screen bg-ds-bg-layout">
+    <div className="min-h-screen bg-ds-fill-quaternary">
       <header className="border-b border-ds-border bg-ds-bg-container">
         <div className="mx-auto flex max-w-ds-screen-lg items-center justify-between px-ds-lg py-ds-base">
           <div className="flex items-center gap-ds-sm">

@@ -294,7 +294,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                       const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
                       const applications = state.hiring.applications.filter((item) => item.job === job.id);
                       return (
-                        <article key={job.id} className="overflow-hidden rounded-ds-xl border border-ds-border bg-ds-bg-container">
+                        <article key={job.id} className="overflow-hidden rounded-ds-xl bg-ds-bg-container">
                           <div className="flex flex-wrap items-center justify-between gap-ds-base px-ds-base py-ds-base sm:px-ds-md">
                             <div className="min-w-0 flex-1">
                               <Link href={`/hiring/jobs/${job.id}`} className="text-ds-lg font-ds-strong text-ds-text hover:text-ds-primary-text-active hover:underline">{job.title}</Link>
@@ -555,7 +555,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
           </DialogHeader>
           <ol className="grid gap-ds-xs text-ds-base">
             {viewingWorkflow?.stages.map((s, idx) => (
-              <li key={s.id} className="rounded-ds-xl border border-ds-border-secondary p-ds-sm">
+              <li key={s.id} className="rounded-ds-xl bg-ds-fill-tertiary p-ds-sm">
                 <div className="flex items-center justify-between gap-ds-xs">
                   <span className="font-ds-strong text-ds-text">
                     {idx + 1}. {s.name}

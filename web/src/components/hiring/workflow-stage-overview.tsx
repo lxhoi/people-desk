@@ -55,8 +55,8 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
                   aria-controls={panelId}
                   onClick={() => setOpenStageId(expanded ? null : first.id)}
                   className={cn(
-                    "flex w-full cursor-pointer flex-col items-center justify-center gap-ds-xs rounded-ds-lg border px-ds-sm py-ds-base text-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ds-primary",
-                    expanded ? "border-ds-primary bg-ds-primary-bg" : "border-ds-border bg-ds-bg-layout hover:border-ds-primary-border",
+                    "flex w-full cursor-pointer flex-col items-center justify-center gap-ds-xs rounded-ds-lg px-ds-sm py-ds-base text-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ds-primary",
+                    expanded ? "bg-ds-primary-bg font-ds-strong" : "bg-ds-fill-tertiary hover:bg-ds-fill-secondary",
                   )}
                 >
                   <span className="grid size-ds-xl place-items-center rounded-ds-base bg-ds-primary-bg text-ds-primary-text-active">
@@ -75,11 +75,11 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
       </div>
       <div id={panelId} hidden={!selected}>
         {selected ? (
-          <section aria-label={`${groupLabel(selected)} child stages`} className="mt-ds-base rounded-ds-xl border border-ds-primary-border bg-ds-primary-bg p-ds-base">
+          <section aria-label={`${groupLabel(selected)} child stages`} className="mt-ds-base rounded-ds-xl bg-ds-primary-bg p-ds-base">
             <h3 className="text-ds-base font-ds-strong text-ds-text">Child stages · {groupLabel(selected)}</h3>
             <ol role="list" className="relative mt-ds-sm grid gap-ds-xs border-l border-ds-primary-border pl-ds-base">
               {selected.stages.map((stage, index) => (
-                <li key={stage.id} className="relative flex items-start gap-ds-sm rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-sm text-ds-base before:pointer-events-none before:absolute before:top-ds-md before:-left-[calc(var(--spacing-ds-base)+var(--ds-line-width))] before:w-ds-base before:border-t before:border-ds-primary-border">
+                <li key={stage.id} className="relative flex items-start gap-ds-sm rounded-ds-lg bg-ds-bg-container px-ds-sm py-ds-sm text-ds-base before:pointer-events-none before:absolute before:top-ds-md before:-left-[calc(var(--spacing-ds-base)+var(--ds-line-width))] before:w-ds-base before:border-t before:border-ds-primary-border">
                   <span aria-hidden="true" className="grid size-ds-lg shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-sm font-ds-strong text-ds-primary-text-active">{index + 1}</span>
                   <div className="min-w-0">
                     <p className="font-ds-strong text-ds-text wrap-anywhere">{stage.name}</p>

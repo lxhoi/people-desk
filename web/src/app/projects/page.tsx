@@ -682,11 +682,7 @@ function ProjectsContent() {
                           setProjectDetailTab(tab);
                           setTaskPermissionError(null);
                         }}
-                        className={`rounded-ds-lg border px-ds-base py-ds-xs text-ds-sm font-bold tracking-wide transition ${
-                          active
-                            ? "border-ds-primary bg-ds-primary-bg text-ds-primary"
-                            : "border-ds-border bg-ds-fill-alter text-ds-text-secondary hover:bg-ds-primary-bg hover:text-ds-text"
-                        }`}
+                        className="ds-tab"
                       >
                         {tab}
                       </button>
@@ -713,7 +709,7 @@ function ProjectsContent() {
                         <span className="font-semibold">Error: {taskPermissionError}</span>
                       </div>
                     ) : null}
-                  <div className="overflow-hidden rounded-ds-xl border border-ds-border">
+                  <div className="overflow-hidden rounded-ds-xl bg-ds-fill-alter">
                     <div className="flex flex-wrap items-center justify-between gap-ds-sm border-b border-ds-border-secondary px-ds-base py-ds-sm">
                       <div className="flex flex-wrap items-center gap-ds-xs">
                         <Select
@@ -937,7 +933,7 @@ function ProjectsContent() {
                 {/* TAB 2: ACCESS */}
                 {projectDetailTab === "ACCESS" ? (
                   <div className="grid gap-ds-base">
-                    <div className="rounded-ds-xl border border-ds-border p-ds-base">
+                    <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                       <p className="text-ds-base font-semibold text-ds-text">Visibility</p>
                       <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">
                         Control who can view this project and log hours against it.
@@ -954,10 +950,10 @@ function ProjectsContent() {
                               });
                               notify(`Project visibility set to ${mode}.`);
                             }}
-                            className={`flex-1 min-w-52 rounded-ds-xl border p-ds-sm text-left transition ${
+                            className={`flex-1 min-w-52 rounded-ds-xl p-ds-sm text-left transition ${
                               visibility === mode
-                                ? "border-ds-primary bg-ds-primary-bg"
-                                : "border-ds-border bg-white hover:bg-ds-fill-alter"
+                                ? "bg-ds-primary-bg font-ds-strong"
+                                : "bg-ds-fill-tertiary hover:bg-ds-fill-secondary"
                             }`}
                           >
                             <p className="text-ds-base font-semibold capitalize text-ds-text">{mode}</p>
@@ -971,7 +967,7 @@ function ProjectsContent() {
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-ds-xl border border-ds-border">
+                    <div className="overflow-hidden rounded-ds-xl bg-ds-fill-alter">
                       <div className="flex items-center justify-between border-b border-ds-border-secondary px-ds-base py-ds-sm">
                         <div>
                           <p className="text-ds-base font-semibold text-ds-text">Project members</p>
@@ -1045,23 +1041,23 @@ function ProjectsContent() {
                 {projectDetailTab === "STATUS" ? (
                   <div className="grid gap-ds-base">
                     <div className="grid gap-ds-sm sm:grid-cols-4">
-                      <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base">
+                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Tracked</p>
                         <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">
                           {formatDecimalHours(trackedSeconds)}
                         </p>
                       </div>
-                      <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base">
+                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Estimated</p>
                         <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">{totalEstimates}h</p>
                       </div>
-                      <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base">
+                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Progress</p>
                         <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">
                           {totalEstimates > 0 ? `${progressPct}%` : "—"}
                         </p>
                       </div>
-                      <div hidden={!showMoney} className="rounded-ds-xl border border-ds-border bg-ds-fill-alter p-ds-base">
+                      <div hidden={!showMoney} className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Invoiced</p>
                         <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">
                           {invoicedAmount
@@ -1075,7 +1071,7 @@ function ProjectsContent() {
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-ds-xl border border-ds-border">
+                    <div className="overflow-hidden rounded-ds-xl bg-ds-fill-alter">
                       <div className="border-b border-ds-border-secondary px-ds-base py-ds-sm">
                         <p className="text-ds-base font-semibold text-ds-text">Task progress breakdown</p>
                       </div>
@@ -1128,17 +1124,17 @@ function ProjectsContent() {
                 {projectDetailTab === "FORECAST" ? (
                   <div className="grid gap-ds-base">
                     <div className="grid gap-ds-sm sm:grid-cols-3">
-                      <div className="rounded-ds-xl border border-ds-border p-ds-base">
+                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Total estimate</p>
                         <p className="mt-ds-xxs text-ds-xl font-bold text-ds-text">{totalEstimates}h 00m</p>
                       </div>
-                      <div className="rounded-ds-xl border border-ds-border p-ds-base">
+                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Remaining budget</p>
                         <p className="mt-ds-xxs text-ds-xl font-bold text-ds-text">
                           {remainingHours.toFixed(1)}h
                         </p>
                       </div>
-                      <div className="rounded-ds-xl border border-ds-border p-ds-base">
+                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Alert threshold ({alertThreshold}%)</p>
                         <p className={`mt-ds-xxs text-ds-xl font-bold ${progressPct >= alertThreshold ? "text-ds-error-text" : "text-ds-success-text-active"}`}>
                           {progressPct >= 100
@@ -1150,7 +1146,7 @@ function ProjectsContent() {
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded-ds-xl border border-ds-border">
+                    <div className="overflow-hidden rounded-ds-xl bg-ds-fill-alter">
                       <div className="border-b border-ds-border-secondary px-ds-base py-ds-sm">
                         <p className="text-ds-base font-semibold text-ds-text">Open tasks forecast</p>
                       </div>
@@ -1195,7 +1191,7 @@ function ProjectsContent() {
 
                 {/* TAB 5: NOTE */}
                 {projectDetailTab === "NOTE" ? (
-                  <div className="grid gap-ds-sm rounded-ds-xl border border-ds-border p-ds-base">
+                  <div className="grid gap-ds-sm rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
                     <div>
                       <p className="text-ds-base font-semibold text-ds-text">Project note</p>
                       <p className="text-ds-sm text-ds-text-secondary">
@@ -1244,7 +1240,7 @@ function ProjectsContent() {
                       });
                       notify("Project settings saved.");
                     }}
-                    className="grid gap-ds-base rounded-ds-xl border border-ds-border p-ds-base"
+                    className="grid gap-ds-base rounded-ds-xl bg-ds-fill-tertiary p-ds-base"
                   >
                     <div className="grid gap-ds-sm sm:grid-cols-2">
                       <Field label="Project name">
@@ -1422,7 +1418,7 @@ function ProjectsContent() {
               {confirmDeleteProject?.name}” will be soft-deleted together.
             </div>
           ) : (
-            <div className="rounded-ds-xl border border-ds-border bg-ds-fill-alter px-ds-base py-ds-sm text-ds-sm font-medium text-ds-text-secondary">
+            <div className="rounded-ds-xl bg-ds-fill-tertiary px-ds-base py-ds-sm text-ds-sm font-medium text-ds-text-secondary">
               0 task(s)/sub-task(s) under this project · Single-project delete only (no bulk project delete).
             </div>
           )}
