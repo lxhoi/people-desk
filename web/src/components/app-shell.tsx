@@ -42,7 +42,7 @@ import type { Role } from "@/lib/types";
 import { canAccess, isWorkspaceRole, roleLabel, type AppArea } from "@/lib/permissions";
 import { ExternalRoleGate, RoleSelect } from "@/components/demo-role";
 import { cn } from "@/lib/utils";
-import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
+import { DEMO_USER } from "@/lib/demo-identity";
 
 type NavLeaf = { href: string; label: string; area: AppArea; icon?: typeof LayoutDashboard; hide?: (role: Role) => boolean };
 type NavModule = {
@@ -246,7 +246,7 @@ export const PAGE_HEADER_CLASS =
 type ShellContextValue = { openNavigation: () => void; registerHeader: () => () => void };
 const ShellContext = createContext<ShellContextValue | null>(null);
 
-function AccountMenu() {
+function AccountMenu({ compact = false }: { compact?: boolean }) {
   // The stored role is only known in the browser, so the label waits for hydration.
   const hydrated = useIsHydrated();
   const { data: state } = useAppState();
@@ -266,20 +266,22 @@ function AccountMenu() {
         <button
           type="button"
           aria-label={`Account menu, ${DEMO_USER.name}`}
-          className="flex shrink-0 items-center gap-ds-xs rounded-ds-lg text-left outline-none transition-colors hover:bg-ds-bg-text-hover focus-visible:ring-2 focus-visible:ring-ds-primary lg:px-ds-xs"
+          className={cn("flex shrink-0 items-center gap-ds-sm rounded-ds-lg text-left outline-none transition-colors hover:bg-ds-bg-text-hover focus-visible:ring-2 focus-visible:ring-ds-primary", compact ? "size-ds-control" : "w-full p-ds-xs")}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={DEMO_USER.avatar} alt="" width={32} height={32} className="size-ds-control shrink-0 rounded-ds-full" />
-          <span className="hidden min-w-0 lg:block">
+          {!compact && <span className="min-w-0 flex-1">
             <span className="block truncate text-ds-base font-ds-strong text-ds-text">{DEMO_USER.name}</span>
             <span className="block truncate text-ds-sm text-ds-text-secondary">{hydrated ? roleLabel(state.role) : "\u00a0"}</span>
-          </span>
+          </span>}
+          {!compact && <ChevronDown aria-hidden className="size-ds-base text-ds-text-secondary" />}
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
           aria-label="Account menu"
-          align="end"
+          side={compact ? "bottom" : "top"}
+          align={compact ? "end" : "start"}
           sideOffset={8}
           collisionPadding={12}
           className="z-50 grid w-ds-list-content gap-ds-sm rounded-ds-xl bg-ds-bg-container p-ds-sm shadow-ds-secondary"
@@ -299,6 +301,7 @@ function AccountMenu() {
 
 export function HeaderUtilities({ standalone = false }: { standalone?: boolean }) {
   const shell = useContext(ShellContext);
+  const collapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
 
   useLayoutEffect(() => {
     if (standalone || !shell) return;
@@ -306,9 +309,12 @@ export function HeaderUtilities({ standalone = false }: { standalone?: boolean }
   }, [shell, standalone]);
 
   return (
-    <div className="ml-auto flex shrink-0 items-center gap-ds-xs">
-      <HrNotifications />
-      <AccountMenu />
+    <div className={cn("ml-auto flex shrink-0 items-center gap-ds-xs", !collapsed && "lg:hidden")}>
+      {collapsed && <div className="hidden items-center gap-ds-xs lg:flex">
+        <SidebarSearch />
+        <HrNotifications />
+        <AccountMenu compact />
+      </div>}
       {shell ? (
         <Button type="button" size="icon" variant="ghost" aria-label="Open navigation" className="lg:hidden" onClick={shell.openNavigation}>
           <Menu className="size-ds-base" aria-hidden="true" />
@@ -318,36 +324,40 @@ export function HeaderUtilities({ standalone = false }: { standalone?: boolean }
   );
 }
 
-/**
- * "Quick search ⌘K": a filled search field under the workspace in the sidebar. ⌘K / Ctrl+K focuses it.
- * Without `inSidebar` it goes in a page's title row and only shows while there is no open sidebar.
- */
-export function QuickSearch({ inSidebar = false }: { inSidebar?: boolean }) {
-  const sidebarCollapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
-  const inputRef = useRef<HTMLInputElement>(null);
+function SidebarSearch({ onNavigate }: { onNavigate?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { data: state } = useAppState();
+  const pathname = usePathname();
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && trigger.current?.getClientRects().length) {
         event.preventDefault();
-        inputRef.current?.focus();
+        setOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
   return (
-    <form role="search" className={cn("relative", inSidebar ? "w-full" : "w-ds-list-content", !inSidebar && !sidebarCollapsed && "lg:hidden")} onSubmit={(event) => event.preventDefault()}>
-      <Search className="pointer-events-none absolute left-ds-sm top-1/2 size-ds-base -translate-y-1/2 text-ds-text-secondary" aria-hidden="true" />
-      <input
-        ref={inputRef}
-        type="search"
-        aria-label="Quick search"
-        aria-keyshortcuts="Meta+K Control+K"
-        placeholder="Quick search"
-        className="h-ds-control w-full rounded-ds-lg bg-ds-fill-tertiary pl-ds-xl pr-ds-xl text-ds-base text-ds-text outline-none placeholder:text-ds-text-secondary focus-visible:bg-ds-bg-container focus-visible:ring-2 focus-visible:ring-ds-primary"
-      />
-      <kbd aria-hidden="true" className="pointer-events-none absolute right-ds-sm top-1/2 -translate-y-1/2 font-sans text-ds-sm font-ds-strong text-ds-text-secondary">⌘K</kbd>
-    </form>
+    <Popover.Root open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery(""); }}>
+      <Popover.Trigger asChild>
+        <Button ref={trigger} type="button" variant="ghost" size="icon" aria-label="Quick search" title="Quick search (⌘K / Ctrl+K)" aria-keyshortcuts="Meta+K Control+K">
+          <Search aria-hidden className="size-ds-base" />
+        </Button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="start" sideOffset={8} collisionPadding={12} aria-label="Quick search" className="z-50 grid w-ds-list-content gap-ds-xs rounded-ds-xl bg-ds-bg-container p-ds-sm shadow-ds-secondary">
+          <MenuSearch value={query} onChange={setQuery} />
+          {query.trim() && <div className="max-h-ds-notification overflow-y-auto">
+            <MenuSearchResults role={state.role} query={query} activeHref={pathname} search={new URLSearchParams(window.location.search)} onNavigate={() => { setOpen(false); setQuery(""); onNavigate?.(); }} />
+          </div>}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
@@ -440,27 +450,20 @@ function MenuSearchResults({
   );
 }
 
-/** The company workspace at the top of the sidebar: logo and name link home, with a Settings icon link on the right. */
 function ProductLogo({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link href="/" onNavigate={onNavigate} aria-label="peopleDesk home" className="shrink-0 rounded-ds-base focus-visible:outline-2 focus-visible:outline-ds-primary">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/peopledesk-logo.svg" alt="peopleDesk" width={610} height={150} className="h-ds-control w-auto" />
+      <img src="/brand/peopledesk-mark.svg" alt="peopleDesk" width={32} height={32} className="size-ds-control" />
     </Link>
   );
 }
 
-function WorkspaceFooter({ showSettings, settingsActive, onNavigate }: { showSettings: boolean; settingsActive: boolean; onNavigate?: () => void }) {
+function SidebarTools({ showSettings, settingsActive, onNavigate }: { showSettings: boolean; settingsActive: boolean; onNavigate?: () => void }) {
   return (
-    <div className="flex shrink-0 items-center justify-between gap-ds-xs bg-ds-fill-tertiary py-ds-sm pl-ds-base pr-ds-xs">
-      <Link href="/" onNavigate={onNavigate} aria-label={`${DEMO_COMPANY.name} workspace home`} className="flex min-w-0 items-center gap-ds-sm rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={DEMO_COMPANY.logo} alt="" width={32} height={32} className="size-ds-control shrink-0 rounded-ds-lg" />
-        <span className="min-w-0">
-          <span className="block truncate text-ds-base font-ds-strong text-ds-text">{DEMO_COMPANY.name}</span>
-          <span className="block text-ds-sm text-ds-text-secondary">Workspace</span>
-        </span>
-      </Link>
+    <div className="ml-auto flex items-center gap-ds-xxs">
+      <SidebarSearch onNavigate={onNavigate} />
+      <HrNotifications />
       {showSettings ? (
         <Button asChild size="icon" variant="ghost" className={cn("shrink-0", settingsActive && "bg-ds-fill-secondary text-ds-text")}>
           <Link href="/settings" aria-label="Settings" title="Settings" aria-current={settingsActive ? "page" : undefined} onNavigate={onNavigate}>
@@ -589,20 +592,17 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
   const closedModules = useSyncExternalStore(subscribeSidebar, readClosedModules, () => "").split(",");
   const modules = navEntries(role);
 
-  // Collapsed, the sidebar leaves the layout so the page uses the full width; AppShell shows the workspace and toggle instead.
+  // Collapsed, the sidebar leaves the layout so the page uses the full width; AppShell shows the logo and toggle instead.
   if (collapsed) return null;
 
   return (
     <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh w-ds-sidebar shrink-0 flex-col bg-ds-bg-container lg:flex">
       <div className="flex shrink-0 items-center justify-between gap-ds-xs py-ds-sm pl-ds-base pr-ds-xs">
         <ProductLogo />
+        <SidebarTools showSettings={canAccess(role, "settings")} settingsActive={isHrefActive("/settings", activeHref, search)} />
         <Button type="button" size="icon" variant="ghost" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}>
           <PanelLeftClose className="size-ds-base" aria-hidden="true" />
         </Button>
-      </div>
-
-      <div className="shrink-0 px-ds-sm pb-ds-xs">
-        <QuickSearch inSidebar />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-ds-lg overflow-y-auto px-ds-sm pb-ds-sm pt-ds-xs">
@@ -621,7 +621,9 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
         </nav>
       </div>
 
-      <WorkspaceFooter showSettings={canAccess(role, "settings")} settingsActive={isHrefActive("/settings", activeHref, search)} />
+      <div className="shrink-0 bg-ds-fill-tertiary p-ds-xs">
+        <AccountMenu />
+      </div>
     </aside>
   );
 }
@@ -631,14 +633,9 @@ function DesktopSidebarWithSearch(props: { role: Role; activeHref: string }) {
   return <DesktopSidebar {...props} search={new URLSearchParams(searchParams.toString())} />;
 }
 
-function MobileNavigationWithSearch(props: { role: Role; activeHref: string; query: string; onNavigate: () => void }) {
+function MobileNavigationWithSearch(props: { role: Role; activeHref: string; onNavigate: () => void }) {
   const searchParams = useSearchParams();
-  const search = new URLSearchParams(searchParams.toString());
-  return props.query.trim() ? (
-    <MenuSearchResults {...props} search={search} />
-  ) : (
-    <WorkspaceNavigationLinks role={props.role} activeHref={props.activeHref} onNavigate={props.onNavigate} search={search} />
-  );
+  return <WorkspaceNavigationLinks {...props} search={new URLSearchParams(searchParams.toString())} />;
 }
 
 export function AppShell({ children, activeNavHref, pageTitle, fitWindow = false }: { children: ReactNode; activeNavHref?: string; pageTitle?: string; fitWindow?: boolean }) {
@@ -648,7 +645,7 @@ export function AppShell({ children, activeNavHref, pageTitle, fitWindow = false
   const [navigationOpen, setNavigationOpen] = useState(false);
   const sidebarCollapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
   const [overlayWidth, setOverlayWidth] = useState(0);
-  const [mobileQuery, setMobileQuery] = useState("");
+  const closeNavigation = () => setNavigationOpen(false);
   const [pageHeaders, setPageHeaders] = useState(0);
   const [shell] = useState<ShellContextValue>(() => ({
     openNavigation: () => setNavigationOpen(true),
@@ -680,33 +677,18 @@ export function AppShell({ children, activeNavHref, pageTitle, fitWindow = false
 
         <Dialog open={navigationOpen} onOpenChange={setNavigationOpen}>
           <DialogContent className="inset-y-0 left-0 flex h-dvh max-h-none w-[min(19rem,calc(100vw-2rem))] translate-x-0 translate-y-0 flex-col gap-ds-md rounded-none border-0 p-ds-base">
-            <DialogTitle className="sr-only">{DEMO_COMPANY.name} workspace</DialogTitle>
+            <DialogTitle className="sr-only">peopleDesk navigation</DialogTitle>
             <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
-            <div className="grid gap-ds-base pr-ds-xxl">
-              <ProductLogo onNavigate={() => setNavigationOpen(false)} />
-              <MenuSearch value={mobileQuery} onChange={setMobileQuery} />
+            <div className="flex items-center gap-ds-xs pr-ds-xxl">
+              <ProductLogo onNavigate={closeNavigation} />
+              <SidebarTools showSettings={canAccess(state.role, "settings")} settingsActive={pathname === "/settings"} onNavigate={closeNavigation} />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <Suspense fallback={null}>
-                <MobileNavigationWithSearch
-                  role={state.role}
-                  activeHref={activeNavHref ?? pathname}
-                  query={mobileQuery}
-                  onNavigate={() => {
-                    setMobileQuery("");
-                    setNavigationOpen(false);
-                  }}
-                />
+                <MobileNavigationWithSearch role={state.role} activeHref={activeNavHref ?? pathname} onNavigate={closeNavigation} />
               </Suspense>
             </div>
-            <WorkspaceFooter
-              showSettings={canAccess(state.role, "settings")}
-              settingsActive={(activeNavHref ?? pathname) === "/settings"}
-              onNavigate={() => {
-                setMobileQuery("");
-                setNavigationOpen(false);
-              }}
-            />
+            <AccountMenu />
           </DialogContent>
         </Dialog>
 

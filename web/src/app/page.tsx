@@ -3,7 +3,7 @@
 import { Check, ChevronDown, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { AppShell, HeaderUtilities, QuickSearch } from "@/components/app-shell";
+import { AppShell, HeaderUtilities } from "@/components/app-shell";
 import { CardLink, EmptyState, OverviewCard, PeopleSkeleton } from "@/components/overview/card-parts";
 import { ApprovalsCard, CompanyFeedCard, ThingsToDoCard, UpcomingTimeOffCard } from "@/components/overview/employee-cards";
 import { HoverCard, Kpi, MissingDaysNote, PeopleTip, PersonRow, ProjectBudgetRow, compactHours, smoothPath, type Trend } from "@/components/overview/kpi";
@@ -568,7 +568,6 @@ export default function OverviewPage() {
             </div>
             <div className="order-last flex w-full flex-wrap items-center gap-ds-sm lg:order-none lg:w-auto fit:shrink-0 fit:flex-nowrap">
               {filters}
-              <QuickSearch />
             </div>
             <HeaderUtilities />
           </header>

@@ -11,7 +11,7 @@ For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow
 
 ## Standing requirements (Hoi)
 
-- Place the supplied peopleDesk logo at the top of navigation, workspace identity and settings at the bottom, and account and notifications at the right of the white page header.
+- Use the peopleDesk icon alone at the top of navigation alongside search, notifications, settings and collapse. Keep the user account at the bottom without a workspace block.
 
 - App headings use the shared H1–H5 scale of 20, 16, 14, 12 and 10 px. Keep metric values independent.
 
