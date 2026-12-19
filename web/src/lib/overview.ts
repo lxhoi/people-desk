@@ -80,3 +80,6 @@ export function formatLeaveDays(from: string, to: string) {
   if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8))} – ${short(to)}`;
   return `${short(from)} – ${short(to)}`;
 }
+
+/** Hours each person is expected to log per work week (demo policy). */
+export const WEEKLY_TARGET_HOURS = 40;

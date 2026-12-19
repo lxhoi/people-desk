@@ -180,7 +180,10 @@ function TimeTrackingContent() {
   const requestedProject = searchParams.get("project");
   const defaultProject = assignedProjects.find((project) => project.id === requestedProject) ??
     assignedProjects[0];
-  const [selectedDay, setSelectedDay] = useState<string>(today);
+  const requestedDay = searchParams.get("day");
+  const [selectedDay, setSelectedDay] = useState<string>(() =>
+    requestedDay && /^\d{4}-\d{2}-\d{2}$/.test(requestedDay) && requestedDay <= today ? requestedDay : today,
+  );
   const [period, setPeriod] = useState<"day" | "week" | "month">("day");
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [recurringOpen, setRecurringOpen] = useState(false);

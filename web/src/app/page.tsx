@@ -12,6 +12,7 @@ import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 import {
   CELEBRATIONS,
   NEW_MEMBERS,
+  WEEKLY_TARGET_HOURS,
   formatReadableDay,
   formatWeekRange,
   formatWeekdayLabel,
@@ -169,6 +170,54 @@ function Sparkline({ values, label }: { values: number[]; label: string }) {
   );
 }
 
+/** "26h 00m of 40h" with a thin bar; hours past the target show in amber. */
+function TargetProgress({ seconds, targetHours }: { seconds: number; targetHours: number }) {
+  const target = targetHours * 3600;
+  const scale = Math.max(target, seconds);
+  const within = Math.min(seconds, target);
+  const over = Math.max(0, seconds - target);
+  return (
+    <div className="grid gap-ds-xxs pt-ds-xs">
+      <p className="flex items-baseline justify-between gap-ds-xs text-ds-base">
+        <span className="text-ds-text-secondary">
+          <span className="font-ds-strong tabular-nums text-ds-text">{formatDurationHours(seconds)}</span> of {targetHours}h
+        </span>
+        {over > 0 ? (
+          <span className="font-ds-strong tabular-nums text-ds-gold-9">+{formatDurationHours(over)} over</span>
+        ) : (
+          <span className="tabular-nums text-ds-text-secondary">{Math.round((seconds / target) * 100)}%</span>
+        )}
+      </p>
+      <div
+        role="progressbar"
+        aria-label={`${formatDurationHours(seconds)} of ${targetHours}h target${over > 0 ? `, ${formatDurationHours(over)} over` : ""}`}
+        aria-valuemin={0}
+        aria-valuemax={target}
+        aria-valuenow={seconds}
+        className="flex h-ds-xxs gap-ds-xxs overflow-hidden rounded-ds-full bg-ds-fill-secondary"
+      >
+        {within > 0 ? <span className="rounded-ds-full bg-ds-primary" style={{ width: `${(within / scale) * 100}%` }} /> : null}
+        {over > 0 ? <span className="flex-1 rounded-ds-full bg-ds-warning" /> : null}
+      </div>
+    </div>
+  );
+}
+
+/** A small amber note naming past workdays with no time logged. */
+function MissingDaysNote({ days }: { days: string[] }) {
+  if (days.length === 0) return null;
+  const names = days.map((day) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short" }));
+  return (
+    <Link
+      href={`/time?day=${days[0]}`}
+      className="flex items-center gap-ds-xs self-start rounded-ds-base bg-ds-warning-bg px-ds-xs py-ds-xxs text-ds-sm text-ds-gold-9 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+    >
+      <TriangleAlert aria-hidden className="size-ds-sm shrink-0 text-ds-warning" />
+      {names.join(", ")} not logged
+    </Link>
+  );
+}
+
 function Kpi({
   title,
   hint,
@@ -177,7 +226,9 @@ function Kpi({
   caption,
   series,
   seriesLabel,
+  children,
 }: {
+  children?: ReactNode;
   title: string;
   hint: string;
   value: string;
@@ -206,6 +257,7 @@ function Kpi({
         {trend ? <TrendText trend={trend} /> : null}
         <span className="text-ds-base text-ds-text-secondary">{caption}</span>
       </p>
+      {children}
     </Card>
   );
 }
@@ -426,6 +478,8 @@ export default function OverviewPage() {
   // This week stops at today: days still ahead have nothing to plot yet.
   const hoursByDay = days.map((day) => (period === "this" && day > today ? null : secondsOn(day)));
   const previousHoursByDay = days.map((day) => secondsOn(addLocalDays(day, -7)));
+  // Workdays already over (today is still in progress) with nothing logged.
+  const missingDays = days.filter((day) => day < today && secondsOn(day) === 0);
 
   // Sparklines: the 8 weeks up to the selected one, and the year's months up to now.
   const recentWeeks = Array.from({ length: 8 }, (_, index) => addLocalDays(weekStart, (index - 7) * 7));
@@ -518,7 +572,14 @@ export default function OverviewPage() {
                 caption={isError ? "Data unavailable" : change === null ? "Start tracking to see trends" : "vs last week"}
                 series={isError ? undefined : hoursSeries}
                 seriesLabel="Hours logged over the last 8 weeks"
-              />
+              >
+                {isError ? null : (
+                  <>
+                    <TargetProgress seconds={weekSeconds} targetHours={WEEKLY_TARGET_HOURS} />
+                    <MissingDaysNote days={missingDays} />
+                  </>
+                )}
+              </Kpi>
               <LeaveBalanceCard leave={myLeave} today={today} isError={isError} />
               <Kpi
                 title="Team members"
