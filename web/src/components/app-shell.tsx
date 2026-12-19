@@ -736,7 +736,8 @@ export function AppShell({ children, activeNavHref, pageTitle, plainHeader = fal
           // Room in the white title row for the collapsed sidebar's workspace and toggle, plus a gap before the title.
           style={sidebarCollapsed && !plainHeader && overlayWidth ? ({ "--shell-inset": `calc(${overlayWidth}px + var(--spacing-ds-xs))` } as CSSProperties) : undefined}
           className={cn(
-            "flex w-full min-w-0 flex-1 flex-col gap-ds-lg bg-ds-bg-layout px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl",
+            "flex w-full min-w-0 flex-1 flex-col gap-ds-lg px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl",
+            pathname === "/" ? "bg-ds-fill-quaternary" : "bg-ds-bg-layout",
             "lg:min-h-0 lg:overflow-y-auto",
             fitWindow && "fit:gap-0 fit:overflow-hidden fit:px-ds-base fit:pb-0",
           )}
