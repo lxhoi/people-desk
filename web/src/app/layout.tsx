@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ExternalRoleBar } from "@/components/demo-role";
-import { FeedbackOverlay } from "@/components/dev/feedback-overlay";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -20,7 +19,6 @@ export default function RootLayout({
         <Providers>
           {children}
           <ExternalRoleBar />
-          {process.env.NODE_ENV === "development" ? <FeedbackOverlay /> : null}
         </Providers>
       </body>
     </html>
