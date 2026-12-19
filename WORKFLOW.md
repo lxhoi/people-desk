@@ -13,6 +13,7 @@ Thực hiện đồng bộ các thay đổi trên Figma và cả trên codebase 
 - **Component DS, không tự dựng:** Modal, Form Item, Button, Tag, Alert, Checkbox, Dropdown... Chỉ tạo local component khi DS chắc chắn không có.
 - **Không bao giờ detach component DS (kể cả Card, Card Content).** Component có slot `.Slot [Swap Me]` (Card, Tabs, Modal footer...) thì tạo một local component cho nội dung trên trang ❖ Local Components (gom các state thành variant `State=...`) rồi `swapComponent` vào slot. Kiểm tra cuối: không frame nào có `detachedInfo`.
 - **Icon** dùng token màu icon (`colorIcon`, `colorIconHover`, màu trạng thái), không dùng token màu chữ.
+- **Áp dụng cho mọi role:** bất kì thay đổi nào cũng phải áp dụng phù hợp cho cả Employee, Manager và Admin / HR, rồi kiểm tra cả ba trước khi báo xong.
 - **Một nút chính và một điểm neo thông tin** trên mỗi màn.
 - **Nhịp spacing theo thang 4/8:** trong nhóm nhỏ hơn giữa các nhóm.
 - **Đủ màn trạng thái:** empty có hướng dẫn và CTA, loading là skeleton giống layout thật, error, dữ liệu dài hoặc tràn, hover/focus/disabled, lỗi tại field, hoàn tác sau khi xoá.

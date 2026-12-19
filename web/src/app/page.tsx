@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AppShell, HeaderUtilities, QuickSearch } from "@/components/app-shell";
 import { CardLink, EmptyState, OverviewCard, PeopleSkeleton } from "@/components/overview/card-parts";
 import { ApprovalsCard, CompanyFeedCard, ThingsToDoCard, UpcomingTimeOffCard } from "@/components/overview/employee-cards";
@@ -24,6 +24,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import type { Role } from "@/lib/types";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 import {
   NEW_MEMBERS,
@@ -480,7 +481,7 @@ export default function OverviewPage() {
       {projectTotals.length === 0 ? (
         <EmptyState>Your projects appear here once you log time on them.</EmptyState>
       ) : (
-        <ol className="grid gap-ds-base">
+        <ol className="grid grid-cols-1 gap-ds-base">
           {projectTotals.map((p) => (
             <ProjectBudgetRow key={p.id} name={p.name} seconds={p.seconds} budget={p.budget} total={weekSeconds} scale={projectScale} />
           ))}
@@ -510,78 +511,72 @@ export default function OverviewPage() {
   );
 
   /*
-   * Layout grid: 12 columns. The cards take 9 (three card columns of 3), the column on the right takes 3, at the same height.
-   * Cards run top to bottom in order of importance for each role; what is personal sits in the right column with the feed.
+   * Layout grid: four equal columns, and every card sits in it as a peer (no separate side panel). Wide cards take two columns.
+   * Cards run in order of importance for each role, with the personal ones and the feed last.
+   * The lg spans fill a three-column grid, for windows too small to fit everything without scrolling.
    */
+  const wide = "lg:col-span-2";
   let cards: ReactNode;
-  let panel: ReactNode;
-  let rows = "fit:grid-rows-3";
   if (loading || isError) {
     const body = isError && !loading ? <EmptyState small>This couldn&apos;t be loaded.</EmptyState> : <PeopleSkeleton />;
-    cards = [0, 1, 2].map((key) => (
-      <Fragment key={key}>
-        <OverviewCard className="lg:col-span-2">{body}</OverviewCard>
-        <OverviewCard>{body}</OverviewCard>
-      </Fragment>
+    const layouts: Partial<Record<Role, number[]>> = {
+      employee: [2, 1, 1, 2, 2, 2, 2],
+      manager: [2, 1, 1, 2, 1, 1, 1, 1, 1, 1],
+      admin: [2, 1, 1, 2, 1, 1, 2, 2, 1, 1, 1, 1],
+    };
+    cards = (layouts[role] ?? []).map((span, index) => (
+      <OverviewCard key={index} className={span === 2 ? wide : undefined}>{body}</OverviewCard>
     ));
-    panel = <OverviewCard className="lg:col-span-3 fit:flex-1">{body}</OverviewCard>;
   } else if (role === "admin") {
-    rows = "fit:grid-rows-4";
     cards = (
       <>
-        <ApprovalsCard state={state} today={today} className="lg:col-span-2" />
+        <ApprovalsCard state={state} today={today} className={wide} />
         {teamMembersKpi}
-        <HiringCard state={state} className="lg:col-span-2" />
         <TimesheetsOnTimeKpi teamSize={teamSize} today={today} />
-        <InvoicesCard state={state} today={today} className="lg:col-span-2" />
+        <HiringCard state={state} className={wide} />
+        <StartingSoonCard today={today} className="lg:col-span-2 fit:col-span-1" />
         {teamHoursKpi}
-        <TimeOffCalendarCard state={state} people={people} today={today} title="Company time off, next 2 weeks" className="lg:col-span-2" />
-        <StartingSoonCard today={today} />
+        <InvoicesCard state={state} today={today} className="lg:col-span-3 fit:col-span-2" />
+        <TimeOffCalendarCard state={state} people={people} today={today} title="Company time off, next 2 weeks" className="lg:col-span-3 fit:col-span-2" />
+        <ThingsToDoCard state={state} today={today} />
+        {hoursKpi}
+        {leaveBalance}
+        <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:col-span-1" />
       </>
     );
   } else if (role === "manager") {
     cards = (
       <>
-        <ApprovalsCard state={state} today={today} className="lg:col-span-2" />
+        <ApprovalsCard state={state} today={today} className={wide} />
         <TeamTodayCard state={state} team={people} entries={teamWeekEntries(state, everyone, weekStartKey(addLocalDays(today, -1)), today)} today={today} />
-        <TimeOffCalendarCard state={state} people={people} today={today} title="Team time off, next 2 weeks" className="lg:col-span-2" />
         {teamHoursKpi}
-        <TeamProjectsCard entries={teamEntries} projects={projects} className="lg:col-span-2" />
+        <TimeOffCalendarCard state={state} people={people} today={today} title="Team time off, next 2 weeks" className={wide} />
+        <TeamProjectsCard entries={teamEntries} projects={projects} className="lg:col-span-2 fit:col-span-1" />
         <InterviewsCard state={state} />
+        <ThingsToDoCard state={state} today={today} />
+        {hoursKpi}
+        {leaveBalance}
+        <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:col-span-1" />
       </>
     );
   } else {
     cards = (
       <>
-        <ThingsToDoCard state={state} today={today} className="lg:col-span-2" />
+        <ThingsToDoCard state={state} today={today} className={wide} />
         {hoursKpi}
+        {leaveBalance}
         {hoursChart}
-        <UpcomingTimeOffCard state={state} today={today} className="lg:row-span-2" />
+        <UpcomingTimeOffCard state={state} today={today} className="fit:col-span-2" />
         {topProjects}
+        <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:col-span-2" />
       </>
     );
-  }
-  if (!panel) {
-    panel =
-      role === "employee" ? (
-        <>
-          {leaveBalance}
-          <CompanyFeedCard role={role} today={today} className="lg:col-span-2 fit:flex-1" />
-        </>
-      ) : (
-        <>
-          <ThingsToDoCard state={state} today={today} className="fit:flex-2" />
-          {hoursKpi}
-          {leaveBalance}
-          <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:flex-3" />
-        </>
-      );
   }
 
   return (
     <AppShell pageTitle="Overview" plainHeader fitWindow>
-      <div className="grid grid-cols-1 gap-ds-lg fit:h-full fit:grid-cols-12 fit:grid-rows-[auto_minmax(0,1fr)] fit:gap-ds-sm fit:py-ds-sm roomy:gap-ds-base roomy:py-ds-base">
-        <div className="grid min-w-0 grid-cols-1 gap-ds-sm pt-ds-lg fit:col-span-12 fit:pt-0">
+      <div className="grid grid-cols-1 gap-ds-lg fit:h-full fit:grid-rows-[auto_minmax(0,1fr)] fit:gap-ds-sm fit:py-ds-sm roomy:gap-ds-base roomy:py-ds-base">
+        <div className="grid min-w-0 grid-cols-1 gap-ds-sm pt-ds-lg fit:pt-0">
           <header className="flex flex-wrap items-center justify-between gap-ds-base fit:flex-nowrap">
             <div className="min-w-0 fit:flex-1">
               <h1 className="text-ds-h3 font-ds-strong text-ds-text fit:truncate fit:text-ds-lg">{greeting}, {DEMO_USER.name}</h1>
@@ -602,21 +597,18 @@ export default function OverviewPage() {
           ) : null}
         </div>
 
-        <Fragment key={role}>
-          <section aria-label="Dashboard" className={cn("grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:col-span-9 fit:min-h-0 fit:gap-ds-sm roomy:gap-ds-base", rows)}>
-            {cards}
-          </section>
-          {/* Separate cards, stacked to the same top and bottom as the card columns. Tooltips stay within its width. */}
-          <aside
-            aria-label="Your own work and company feed"
-            className={cn(
-              "grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3",
-              "fit:col-span-3 fit:flex fit:min-h-0 fit:flex-col fit:gap-ds-sm roomy:gap-ds-base fit:[&_[role=tooltip]]:max-w-ds-sidebar",
-            )}
-          >
-            {panel}
-          </aside>
-        </Fragment>
+        {/* Tooltips stay narrow enough for the cards at the window's edge. */}
+        <section
+          key={role}
+          aria-label="Dashboard"
+          className={cn(
+            "grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:min-h-0 fit:grid-cols-4 fit:gap-ds-sm roomy:gap-ds-base fit:[&_[role=tooltip]]:max-w-ds-sidebar",
+            // Admin's last row holds the feed and its composer, so it gets a little more height.
+            role === "admin" ? "fit:grid-rows-[repeat(3,minmax(0,1fr))_minmax(0,1.1fr)]" : "fit:grid-rows-3",
+          )}
+        >
+          {cards}
+        </section>
       </div>
     </AppShell>
   );

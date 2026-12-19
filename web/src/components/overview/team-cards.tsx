@@ -248,13 +248,13 @@ export function TeamProjectsCard({ entries, projects, className }: { entries: Te
     <OverviewCard
       title="Project hours"
       className={className}
-      badge={over ? <Badge variant="warning">{over} over budget</Badge> : undefined}
+      badge={over ? <Badge variant="warning">{over} over<span className="fit:max-[1400px]:hidden">&nbsp;budget</span></Badge> : undefined}
       action={<CardLink href="/reports" label="View report" />}
     >
       {rows.length === 0 ? (
         <EmptyState small>No one has logged time for this week and project.</EmptyState>
       ) : (
-        <ol className="grid gap-ds-base">
+        <ol className="grid grid-cols-1 gap-ds-base">
           {rows.slice(0, 4).map((row) => <ProjectBudgetRow key={row.id} name={row.name} seconds={row.seconds} budget={row.budget} total={total} scale={scale} />)}
         </ol>
       )}

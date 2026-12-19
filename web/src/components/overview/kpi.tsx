@@ -19,7 +19,7 @@ export function ProjectBudgetRow({ name, seconds, budget, total, scale }: { name
   const share = total > 0 ? Math.round((seconds / total) * 100) : 0;
   const pct = (value: number) => `${(value / scale) * 100}%`;
   return (
-    <li className="grid gap-ds-xs">
+    <li className="grid min-w-0 grid-cols-1 gap-ds-xs">
       <div className="flex items-baseline gap-ds-xs">
         <span className="min-w-0 flex-1 truncate text-ds-base font-ds-strong text-ds-text">{name}</span>
         <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{formatDurationHours(seconds)}</span>
