@@ -10,7 +10,6 @@ import { Card } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 import {
-  CELEBRATIONS,
   NEW_MEMBERS,
   WEEKLY_PROJECT_BUDGET_HOURS,
   WEEKLY_TARGET_HOURS,
@@ -569,14 +568,6 @@ export default function OverviewPage() {
     .map((p) => ({ ...p, budget: (WEEKLY_PROJECT_BUDGET_HOURS[p.id] ?? 0) * 3600 }));
   // Bars share one scale so they compare; it also fits each budget mark.
   const projectScale = Math.max(1, ...projectTotals.map((p) => Math.max(p.seconds, p.budget))) * 1.05;
-  const offThisWeek = state.leave
-    .filter((request) => request.status !== "Rejected" && request.from <= weekEnd && request.to >= weekStart)
-    .sort((left, right) => left.from.localeCompare(right.from))
-    .slice(0, 3);
-  const celebrations = CELEBRATIONS.map((item) => ({ ...item, day: `${weekStart.slice(0, 4)}-${item.monthDay}` }))
-    .filter((item) => inRange(item.day, weekStart, weekEnd))
-    .slice(0, 3);
-  const newMembers = NEW_MEMBERS.filter((member) => member.joined <= weekEnd).slice(0, 3);
 
   const resetFilters = () => {
     setPeriod("this");
@@ -826,71 +817,21 @@ export default function OverviewPage() {
           </OverviewCard>
         </section>
 
-        {role === "employee" ? (
-          <section aria-label="For you" className="grid gap-ds-base lg:grid-cols-3">
-            {loading || isError ? (
-              ["Things to do", "Time off & holidays", "Company feed"].map((title) => (
-                <OverviewCard key={title} title={title}>
-                  {isError ? <EmptyState small>This couldn&apos;t be loaded.</EmptyState> : <PeopleSkeleton />}
-                </OverviewCard>
-              ))
-            ) : (
-              <>
-                <ThingsToDoCard entries={state.entries} leave={state.leave} today={today} />
-                <UpcomingTimeOffCard leave={state.leave} today={today} />
-                <CompanyFeedCard today={today} />
-              </>
-            )}
-          </section>
-        ) : (
-        <section aria-label="People" className="grid gap-ds-base lg:grid-cols-3">
-          <OverviewCard title="Who is off this week" action={<CardLink href="/leave" label="Leave calendar" />}>
-            {loading ? <PeopleSkeleton /> : isError ? <EmptyState small>Leave couldn&apos;t be loaded.</EmptyState> : offThisWeek.length === 0 ? (
-              <EmptyState small>Nobody on your team is off this week.</EmptyState>
-            ) : (
-              <ul className="grid gap-ds-sm">
-                {offThisWeek.map((request) => (
-                  <PersonRow
-                    key={request.id}
-                    id={request.person}
-                    detail={`${request.type} · ${request.from === request.to ? formatReadableDay(request.from) : formatWeekRange(request.from, request.to)}`}
-                    tag={<Badge variant={request.status === "Approved" ? "success" : "warning"}>{request.status}</Badge>}
-                  />
-                ))}
-              </ul>
-            )}
-          </OverviewCard>
-
-          <OverviewCard title="Welcome new members" action={<CardLink href="/projects" label="View team" />}>
-            {loading ? <PeopleSkeleton /> : isError ? <EmptyState small>Team members couldn&apos;t be loaded.</EmptyState> : newMembers.length === 0 ? (
-              <EmptyState small>No one new has joined recently.</EmptyState>
-            ) : (
-              <ul className="grid gap-ds-sm">
-                {newMembers.map((member) => (
-                  <PersonRow key={member.person} id={member.person} detail={`${member.role} · Joined ${formatReadableDay(member.joined)}`} />
-                ))}
-              </ul>
-            )}
-          </OverviewCard>
-
-          <OverviewCard title="Celebrations" action={<CardLink href="/leave" label="View calendar" />}>
-            {loading ? <PeopleSkeleton /> : isError ? <EmptyState small>Celebrations couldn&apos;t be loaded.</EmptyState> : celebrations.length === 0 ? (
-              <EmptyState small>No birthdays or work anniversaries this week.</EmptyState>
-            ) : (
-              <ul className="grid gap-ds-sm">
-                {celebrations.map((item) => (
-                  <PersonRow
-                    key={`${item.person}-${item.day}`}
-                    id={item.person}
-                    detail={`${item.label} · ${formatReadableDay(item.day)}`}
-                    tag={item.day === today ? <Badge>Today</Badge> : undefined}
-                  />
-                ))}
-              </ul>
-            )}
-          </OverviewCard>
+        <section aria-label="For you" className="grid gap-ds-base lg:grid-cols-3">
+          {loading || isError ? (
+            ["Things to do", "Time off & holidays", "Company feed"].map((title) => (
+              <OverviewCard key={title} title={title}>
+                {isError ? <EmptyState small>This couldn&apos;t be loaded.</EmptyState> : <PeopleSkeleton />}
+              </OverviewCard>
+            ))
+          ) : (
+            <>
+              <ThingsToDoCard state={state} today={today} />
+              <UpcomingTimeOffCard state={state} today={today} />
+              <CompanyFeedCard role={role} today={today} />
+            </>
+          )}
         </section>
-        )}
       </div>
     </AppShell>
   );

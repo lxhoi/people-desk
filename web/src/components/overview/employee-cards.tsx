@@ -5,6 +5,9 @@ import {
   CalendarPlus,
   CalendarX,
   Check,
+  Briefcase,
+  ReceiptText,
+  UserCheck,
   ClipboardList,
   Clock,
   PartyPopper,
@@ -25,16 +28,17 @@ import {
   FEED_POSTS,
   HOLIDAYS,
   TEAM_TIME_OFF,
+  TIMESHEETS_TO_APPROVE,
   formatLeaveDays,
   personName,
   workDays,
   workdaysBetween,
   type FeedPost,
 } from "@/lib/overview";
-import { CURRENT_USER_ID } from "@/lib/permissions";
+import { CURRENT_USER_ID, canApproveLeave, canPostAnnouncements, canSeeMoney, isHiringAdmin, isProjectInScope, teamOf } from "@/lib/permissions";
 import { personAvatar } from "@/lib/seed";
 import { addLocalDays, weekStartKey } from "@/lib/timesheet";
-import type { LeaveRequest, TimeEntry } from "@/lib/types";
+import type { AppState, LeaveRequest, Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -69,8 +73,10 @@ function DueLabel({ due, today }: { due: string; today: string }) {
   return <span className="text-ds-sm text-ds-text-secondary">Due {shortDay(due)}</span>;
 }
 
-export function ThingsToDoCard({ entries, leave, today }: { entries: TimeEntry[]; leave: LeaveRequest[]; today: string }) {
+export function ThingsToDoCard({ state, today }: { state: AppState; today: string }) {
+  const { entries, leave, role } = state;
   const [done, setDone] = useState<string[]>([]);
+  const team = teamOf(role, state.projects);
   const days = workDays(weekStartKey(today));
   const friday = days[days.length - 1];
   const logged = new Set(entries.filter((entry) => entry.person === CURRENT_USER_ID).map((entry) => entry.day));
@@ -83,6 +89,31 @@ export function ThingsToDoCard({ entries, leave, today }: { entries: TimeEntry[]
     ...leave
       .filter((request) => request.person === CURRENT_USER_ID && request.status === "Rejected" && request.to >= addLocalDays(today, -30))
       .map((request) => ({ id: `rejected-${request.id}`, icon: CalendarX, title: `Your leave for ${formatLeaveDays(request.from, request.to)} was declined`, due: request.from, action: "Review", href: "/leave" })),
+    // Manager and Admin / HR: approvals for their team (everyone, for Admin / HR).
+    ...(canApproveLeave(role)
+      ? [
+          ...leave
+            .filter((request) => request.status === "Pending" && team.has(request.person))
+            .map((request) => ({ id: `approve-${request.id}`, icon: UserCheck, title: `Approve ${personName(request.person)}'s leave for ${formatLeaveDays(request.from, request.to)}`, due: request.from, action: "Review", href: "/leave" })),
+          ...TIMESHEETS_TO_APPROVE.filter((sheet) => team.has(sheet.person)).map((sheet) => ({
+            id: `timesheet-${sheet.person}-${sheet.weekStart}`,
+            icon: CalendarCheck,
+            title: `Approve ${personName(sheet.person)}'s timesheet for ${formatLeaveDays(sheet.weekStart, addLocalDays(sheet.weekStart, 4))}`,
+            due: addLocalDays(sheet.weekStart, 7),
+            action: "Approve",
+          })),
+        ]
+      : []),
+    ...(canSeeMoney(role)
+      ? state.invoices
+          .filter((invoice) => invoice.status === "Overdue" && state.projects.some((project) => project.id === invoice.project && isProjectInScope(role, project)))
+          .map((invoice) => ({ id: `invoice-${invoice.id}`, icon: ReceiptText, title: `Follow up on ${invoice.number} for ${invoice.recipient}`, due: invoice.date, action: "Open", href: "/invoices" }))
+      : []),
+    ...(isHiringAdmin(role)
+      ? state.hiring.jobs
+          .filter((job) => job.status === "draft")
+          .map((job) => ({ id: `job-${job.id}`, icon: Briefcase, title: `Publish the ${job.title} job`, due: today, action: "Open", href: `/hiring/jobs/${job.id}` }))
+      : []),
     ...EMPLOYEE_TASKS.map((task) => ({
       id: task.id,
       icon: task.kind === "sign" ? PenLine : task.kind === "survey" ? ClipboardList : Target,
@@ -128,15 +159,17 @@ export function ThingsToDoCard({ entries, leave, today }: { entries: TimeEntry[]
 
 type TimeOffItem = { id: string; kind: "mine" | "team" | "holiday"; person?: string; title: string; detail: string; from: string; to: string; status?: LeaveRequest["status"] };
 
-export function UpcomingTimeOffCard({ leave, today }: { leave: LeaveRequest[]; today: string }) {
+export function UpcomingTimeOffCard({ state, today }: { state: AppState; today: string }) {
+  const { leave, role } = state;
+  const team = teamOf(role, state.projects);
   const upcoming = (request: { to: string; status?: string }) => request.to >= today && request.status !== "Rejected";
   const items: TimeOffItem[] = [
     ...leave
       .filter((request) => request.person === CURRENT_USER_ID && upcoming(request))
       .map((request) => ({ id: request.id, kind: "mine" as const, person: request.person, title: `Your ${request.type.toLowerCase()}`, detail: formatLeaveDays(request.from, request.to), from: request.from, to: request.to, status: request.status })),
-    ...[...leave.filter((request) => request.person !== CURRENT_USER_ID), ...TEAM_TIME_OFF]
+    ...[...leave.filter((request) => team.has(request.person)), ...TEAM_TIME_OFF.filter((request) => team.has(request.person)).map((request) => ({ ...request, status: "Approved" as const }))]
       .filter(upcoming)
-      .map((request) => ({ id: request.id, kind: "team" as const, person: request.person, title: personName(request.person), detail: `${request.type}, ${formatLeaveDays(request.from, request.to)}`, from: request.from, to: request.to })),
+      .map((request) => ({ id: request.id, kind: "team" as const, person: request.person, title: personName(request.person), detail: `${request.type}, ${formatLeaveDays(request.from, request.to)}`, from: request.from, to: request.to, status: request.status })),
     ...HOLIDAYS.filter(upcoming).map((holiday) => ({ id: holiday.id, kind: "holiday" as const, title: holiday.name, detail: formatLeaveDays(holiday.from, holiday.to), from: holiday.from, to: holiday.to })),
   ].sort((left, right) => left.from.localeCompare(right.from));
 
@@ -144,9 +177,9 @@ export function UpcomingTimeOffCard({ leave, today }: { leave: LeaveRequest[]; t
   while (workdaysBetween(requestDay, requestDay) === 0) requestDay = addLocalDays(requestDay, 1);
 
   return (
-    <OverviewCard title="Time off & holidays" action={<CardLink href="/leave" label="Leave calendar" />}>
+    <OverviewCard title="Time off & holidays" action={<CardLink href="/leave" label={canApproveLeave(role) ? "Team leave" : "Leave calendar"} />}>
       {items.length === 0 ? (
-        <EmptyState small>No upcoming time off or holidays.</EmptyState>
+        <EmptyState small>{role === "admin" ? "No one has time off coming up." : "No upcoming time off or holidays."}</EmptyState>
       ) : (
         <ul className="grid gap-ds-sm">
           {items.slice(0, 5).map((item) => {
@@ -189,7 +222,9 @@ function postDay(at: string, today: string) {
   return shortDay(day);
 }
 
-export function CompanyFeedCard({ today }: { today: string }) {
+export function CompanyFeedCard({ role, today }: { role: Role; today: string }) {
+  const canAnnounce = canPostAnnouncements(role);
+  const [kind, setKind] = useState<"shoutout" | "announcement">("shoutout");
   const [shoutout, setShoutout] = useState("");
   const [ownPosts, setOwnPosts] = useState<FeedPost[]>([]);
   const [wished, setWished] = useState<string[]>([]);
@@ -201,7 +236,7 @@ export function CompanyFeedCard({ today }: { today: string }) {
     .filter((item) => item.day <= today && item.day >= addLocalDays(today, -3))
     .map((item) => ({ id: `celebration-${item.person}-${item.day}`, kind: "celebration", person: item.person, at: `${item.day}T08:00`, label: item.label }));
 
-  const posts: Post[] = [...ownPosts, ...celebrations, ...FEED_POSTS].sort((left, right) => right.at.localeCompare(left.at)).slice(0, 4);
+  const posts: Post[] = [...ownPosts, ...celebrations, ...FEED_POSTS].sort((left, right) => right.at.localeCompare(left.at)).slice(0, 8);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -209,16 +244,45 @@ export function CompanyFeedCard({ today }: { today: string }) {
     if (!body) return;
     const now = new Date();
     const at = `${today}T${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-    setOwnPosts((current) => [{ id: `own-${current.length}`, kind: "shoutout", author: CURRENT_USER_ID, at, body }, ...current]);
+    const id = `own-${ownPosts.length}`;
+    const post: FeedPost = canAnnounce && kind === "announcement"
+      ? { id, kind: "announcement", author: CURRENT_USER_ID, at, title: body, body: "" }
+      : { id, kind: "shoutout", author: CURRENT_USER_ID, at, body };
+    setOwnPosts((current) => [post, ...current]);
     setShoutout("");
   };
 
   return (
     <OverviewCard title="Company feed">
-      <form onSubmit={submit} className="-mx-ds-lg flex items-center gap-ds-xs border-b border-ds-border-secondary px-ds-lg pb-ds-base">
-        <PersonAvatar id={CURRENT_USER_ID} />
-        <Input value={shoutout} onChange={(event) => setShoutout(event.target.value)} placeholder="Give a shout-out" aria-label="Shout out a teammate" className="min-w-0" />
-        <Button type="submit" variant="secondary" disabled={!shoutout.trim()}>Post</Button>
+      <form onSubmit={submit} className="-mx-ds-lg grid gap-ds-xs border-b border-ds-border-secondary px-ds-lg pb-ds-base">
+        {canAnnounce ? (
+          <div role="group" aria-label="Post type" className="flex gap-ds-xxs">
+            {(["shoutout", "announcement"] as const).map((value) => (
+              <Button
+                key={value}
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-pressed={kind === value}
+                onClick={() => setKind(value)}
+                className={cn(kind === value && "bg-ds-fill-tertiary text-ds-text")}
+              >
+                {value === "shoutout" ? "Shout-out" : "Announcement"}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+        <div className="flex items-center gap-ds-xs">
+          <PersonAvatar id={CURRENT_USER_ID} />
+          <Input
+            value={shoutout}
+            onChange={(event) => setShoutout(event.target.value)}
+            placeholder={canAnnounce && kind === "announcement" ? "Announce to everyone" : "Give a shout-out"}
+            aria-label={canAnnounce && kind === "announcement" ? "Announcement" : "Shout out a teammate"}
+            className="min-w-0"
+          />
+          <Button type="submit" variant="secondary" disabled={!shoutout.trim()}>Post</Button>
+        </div>
       </form>
       {/* On wide screens the other two cards set the row height; the posts scroll inside it. */}
       <div className="lg:relative lg:min-h-ds-steps-desc lg:flex-1">
@@ -230,7 +294,7 @@ export function CompanyFeedCard({ today }: { today: string }) {
             content = (
               <>
                 <p className="text-ds-base text-ds-text">{post.title}</p>
-                <p className="text-ds-sm text-ds-text-secondary">{post.body}</p>
+                {post.body ? <p className="text-ds-sm text-ds-text-secondary">{post.body}</p> : null}
               </>
             );
           } else if (post.kind === "shoutout") {

@@ -142,3 +142,9 @@ export function workdaysBetween(from: string, to: string) {
   }
   return count;
 }
+
+/** Teammates' submitted timesheets waiting for approval (demo data for Manager and Admin / HR). */
+export const TIMESHEETS_TO_APPROVE: { person: string; weekStart: string }[] = [
+  { person: "nam", weekStart: "2026-12-14" },
+  { person: "quang", weekStart: "2026-12-14" },
+];

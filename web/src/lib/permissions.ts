@@ -85,3 +85,21 @@ export function isInterviewer(name: string | undefined): boolean {
 export function isOnHiringTeam(job: Job): boolean {
   return Boolean(job.hiringTeam?.some((person) => isInterviewer(person)));
 }
+
+/** Admin / HR and managers approve leave requests (their team's, or everyone's for Admin / HR). */
+export function canApproveLeave(role: Role): boolean {
+  return role === "admin" || role === "manager";
+}
+
+/** Only Admin / HR posts company announcements; everyone can give shout-outs. */
+export function canPostAnnouncements(role: Role): boolean {
+  return role === "admin";
+}
+
+/** People whose time off and requests a role sees: everyone for Admin / HR, otherwise the people on the user's projects. */
+export function teamOf(role: Role, projects: Project[]): Set<string> {
+  const people = projects
+    .filter((project) => !project.deleted && (role === "admin" || project.members.includes(CURRENT_USER_ID)))
+    .flatMap((project) => project.members);
+  return new Set(people.filter((id) => id !== CURRENT_USER_ID));
+}
