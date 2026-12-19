@@ -118,6 +118,7 @@ export const HOLIDAYS: { id: string; name: string; from: string; to: string }[] 
 /** Teammates' approved time off coming up, on top of requests in the app. */
 export const TEAM_TIME_OFF: { id: string; person: string; from: string; to: string; type: string }[] = [
   { id: "team-ha", person: "ha", from: "2026-12-22", to: "2026-12-24", type: "Annual leave" },
+  { id: "team-phuong", person: "phuong", from: "2026-12-23", to: "2026-12-24", type: "Annual leave" },
   { id: "team-quang", person: "quang", from: "2026-12-28", to: "2026-12-31", type: "Annual leave" },
   { id: "team-an", person: "an", from: "2027-01-04", to: "2027-01-05", type: "Personal leave" },
 ];
@@ -143,8 +144,10 @@ export function workdaysBetween(from: string, to: string) {
   return count;
 }
 
-/** Teammates' submitted timesheets waiting for approval (demo data for Manager and Admin / HR). */
-export const TIMESHEETS_TO_APPROVE: { person: string; weekStart: string }[] = [
+/** Teammates' submitted timesheets waiting for approval (demo data for Manager and Admin / HR).
+ *  `noApprover` ones have nobody assigned, so only Admin / HR sees them. */
+export const TIMESHEETS_TO_APPROVE: { person: string; weekStart: string; noApprover?: boolean }[] = [
+  { person: "tu", weekStart: "2026-12-07", noApprover: true },
   { person: "nam", weekStart: "2026-12-14" },
   { person: "quang", weekStart: "2026-12-14" },
 ];

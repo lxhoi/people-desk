@@ -53,3 +53,20 @@ export function EmptyState({ children, action, small }: { children: ReactNode; a
     </div>
   );
 }
+
+export function SkeletonBar({ className }: { className?: string }) {
+  return <div className={cn("h-ds-control-sm animate-pulse rounded-ds-base bg-ds-fill-secondary motion-reduce:animate-none", className)} />;
+}
+
+export function PeopleSkeleton() {
+  return (
+    <div className="grid gap-ds-sm" aria-hidden>
+      {[0, 1, 2].map((key) => (
+        <div key={key} className="flex items-center gap-ds-sm">
+          <div className="size-ds-control animate-pulse rounded-ds-full bg-ds-fill-secondary motion-reduce:animate-none" />
+          <SkeletonBar className="flex-1" />
+        </div>
+      ))}
+    </div>
+  );
+}

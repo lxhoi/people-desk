@@ -1,12 +1,28 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronDown, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { AppShell, HeaderUtilities, QuickSearch } from "@/components/app-shell";
+import { CardLink, EmptyState, OverviewCard, PeopleSkeleton } from "@/components/overview/card-parts";
+import { ApprovalsCard, CompanyFeedCard, ThingsToDoCard, UpcomingTimeOffCard } from "@/components/overview/employee-cards";
+import { HoverCard, Kpi, MissingDaysNote, PeopleTip, PersonRow, ProjectBudgetRow, compactHours, smoothPath, type Trend } from "@/components/overview/kpi";
+import { LeaveBalanceCard } from "@/components/overview/leave-balance-card";
+import { SegmentBar } from "@/components/overview/segment-bar";
+import {
+  HiringCard,
+  InterviewsCard,
+  InvoicesCard,
+  StartingSoonCard,
+  TeamHoursKpi,
+  TeamProjectsCard,
+  TeamTodayCard,
+  TimeOffCalendarCard,
+  TimesheetsOnTimeKpi,
+} from "@/components/overview/team-cards";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 import {
@@ -22,304 +38,14 @@ import {
   sumSeconds,
   workDays,
 } from "@/lib/overview";
-import { CURRENT_USER_ID, isProjectInScope } from "@/lib/permissions";
+import { CURRENT_USER_ID, isProjectInScope, teamOf } from "@/lib/permissions";
 import { useAppState, useIsHydrated } from "@/lib/queries";
 import { PEOPLE, personAvatar } from "@/lib/seed";
-import { Avatar } from "@/components/ui/avatar";
-import { CardLink, EmptyState, OverviewCard } from "@/components/overview/card-parts";
-import { CompanyFeedCard, ThingsToDoCard, UpcomingTimeOffCard } from "@/components/overview/employee-cards";
-import { LeaveBalanceCard } from "@/components/overview/leave-balance-card";
-import { SegmentBar } from "@/components/overview/segment-bar";
+import { teamWeekEntries } from "@/lib/team-overview";
 import { addLocalDays, localDayKey, weekStartKey } from "@/lib/timesheet";
 import { cn, formatDurationHours } from "@/lib/utils";
 
 type Period = "this" | "last";
-
-/* ---------- Small building blocks, mirroring the DS components used in Figma ---------- */
-
-/** One project: hours and share of the week, a bar against its weekly budget, and a budget label. */
-function ProjectBudgetRow({ name, seconds, budget, total, scale }: { name: string; seconds: number; budget: number; total: number; scale: number }) {
-  const within = budget > 0 ? Math.min(seconds, budget) : seconds;
-  const over = budget > 0 ? Math.max(0, seconds - budget) : 0;
-  const used = budget > 0 ? Math.round((seconds / budget) * 100) : null;
-  const share = total > 0 ? Math.round((seconds / total) * 100) : 0;
-  const pct = (value: number) => `${(value / scale) * 100}%`;
-  return (
-    <li className="grid gap-ds-xs">
-      <div className="flex items-baseline gap-ds-xs">
-        <span className="min-w-0 flex-1 truncate text-ds-base font-ds-strong text-ds-text">{name}</span>
-        <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{formatDurationHours(seconds)}</span>
-        <span className="min-w-ds-xl text-right text-ds-base tabular-nums text-ds-text-secondary">{share}%</span>
-      </div>
-      <div
-        role="img"
-        aria-label={`${name}: ${formatDurationHours(seconds)}, ${share}% of the week${budget ? `, ${used}% of a ${formatDurationHours(budget)} budget` : ""}`}
-        className="relative h-ds-xs rounded-ds-full bg-ds-fill-secondary"
-      >
-        <span className="absolute inset-y-0 left-0 rounded-ds-full bg-ds-primary" style={{ width: pct(within) }} />
-        {over > 0 ? (
-          <span className="absolute inset-y-0 rounded-ds-full bg-ds-primary-border" style={{ left: pct(budget), width: pct(over) }} />
-        ) : null}
-        {budget > 0 ? (
-          <span aria-hidden className="absolute -inset-y-ds-xxs w-0 border-l-2 border-ds-text" style={{ left: pct(budget) }} />
-        ) : null}
-      </div>
-      {used !== null ? (
-        <p className={cn("text-ds-sm", over > 0 ? "text-ds-primary-text-active" : "text-ds-text-secondary")}>
-          {over > 0 ? `Over budget by ${compactHours(over)}` : `${used}% used`} of {compactHours(budget)}/week
-        </p>
-      ) : null}
-    </li>
-  );
-}
-
-
-function SkeletonBar({ className }: { className?: string }) {
-  return <div className={cn("h-ds-control-sm animate-pulse rounded-ds-base bg-ds-fill-secondary motion-reduce:animate-none", className)} />;
-}
-
-function PersonRow({ id, detail, tag }: { id: string; detail: string; tag?: ReactNode }) {
-  const name = personName(id);
-  return (
-    <li className="flex items-center gap-ds-sm">
-      <Avatar name={name} src={personAvatar(id)} decorative />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-ds-base font-ds-strong text-ds-text">{name}</p>
-        <p className="truncate text-ds-base text-ds-text-secondary">{detail}</p>
-      </div>
-      {tag}
-    </li>
-  );
-}
-
-type Trend = { direction: "up" | "down" | "flat"; text: string; tone?: "good" | "bad" | "neutral" };
-
-function TrendText({ trend }: { trend: Trend }) {
-  const tone = trend.tone ?? (trend.direction === "up" ? "good" : trend.direction === "down" ? "bad" : "neutral");
-  const Arrow = trend.direction === "up" ? ArrowUp : trend.direction === "down" ? ArrowDown : null;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-ds-xxs text-ds-base font-ds-strong tabular-nums",
-        tone === "good" ? "text-ds-green-8" : tone === "bad" ? "text-ds-red-7" : "text-ds-text-secondary",
-      )}
-    >
-      {Arrow ? <Arrow aria-hidden className="size-ds-sm" /> : null}
-      {trend.text}
-    </span>
-  );
-}
-
-/** Coordinates (0–100 on both axes, y down) of a series scaled between its own min and max. */
-function scaleSeries(values: number[], max?: number, min?: number) {
-  const top = max ?? Math.max(...values);
-  const bottom = min ?? Math.min(...values);
-  const span = top - bottom || 1;
-  return values.map((value, index) => ({
-    x: values.length === 1 ? 50 : (index / (values.length - 1)) * 100,
-    y: 100 - ((value - bottom) / span) * 100,
-  }));
-}
-
-/** A smooth path through the points (Catmull-Rom turned into cubic Béziers, without overshoot). */
-function smoothPath(points: { x: number; y: number }[]) {
-  if (points.length === 0) return "";
-  let d = `M ${points[0].x} ${points[0].y}`;
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const p0 = points[index - 1] ?? points[index];
-    const p1 = points[index];
-    const p2 = points[index + 1];
-    const p3 = points[index + 2] ?? p2;
-    // Keep control points between the two ends so the curve never overshoots (e.g. below 0h).
-    const low = Math.min(p1.y, p2.y);
-    const high = Math.max(p1.y, p2.y);
-    const clamp = (value: number) => Math.min(high, Math.max(low, value));
-    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: clamp(p1.y + (p2.y - p0.y) / 6) };
-    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: clamp(p2.y - (p3.y - p1.y) / 6) };
-    d += ` C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${p2.x} ${p2.y}`;
-  }
-  return d;
-}
-
-/** Small trend chart beside a KPI value: a purple line fading into a transparent purple fill.
- *  With `pointLabels`, hovering or focusing a point shows its value. */
-function Sparkline({ values, label, pointLabels }: { values: number[]; label: string; pointLabels?: string[] }) {
-  const gradientId = useId();
-  const [hovered, setHovered] = useState<number | null>(null);
-  const points = scaleSeries(values).map((point) => ({ x: point.x, y: 8 + point.y * 0.84 }));
-  const line = smoothPath(points);
-  const area = `${line} L ${points[points.length - 1].x} 100 L ${points[0].x} 100 Z`;
-  const active = hovered === null ? null : points[hovered];
-  return (
-    <div className="relative h-ds-xxl w-full">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label} className="absolute inset-0 size-full overflow-visible">
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-ds-primary)" stopOpacity={0.24} />
-            <stop offset="100%" stopColor="var(--color-ds-primary)" stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <path d={area} fill={`url(#${gradientId})`} />
-        <path d={line} fill="none" stroke="var(--color-ds-primary)" strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      </svg>
-      {active ? (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute size-ds-xs -translate-x-1/2 -translate-y-1/2 rounded-ds-full border-2 border-ds-primary bg-ds-bg-container"
-          style={{ left: `${active.x}%`, top: `${active.y}%` }}
-        />
-      ) : null}
-      {pointLabels ? (
-        <div className="absolute inset-0 flex">
-          {points.map((point, index) => (
-            <button
-              key={index}
-              type="button"
-              aria-label={pointLabels[index]}
-              onMouseEnter={() => setHovered(index)}
-              onMouseLeave={() => setHovered(null)}
-              onFocus={() => setHovered(index)}
-              onBlur={() => setHovered(null)}
-              className="relative flex-1 rounded-ds-sm outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
-            >
-              {hovered === index ? (
-                <span
-                  role="tooltip"
-                  className={cn(
-                    "pointer-events-none absolute bottom-full z-10 mb-ds-xs whitespace-nowrap rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-sm font-ds-strong text-ds-text shadow-ds-secondary",
-                    index === 0 ? "left-0" : index === points.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
-                  )}
-                >
-                  {pointLabels[index]}
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** Shows `content` in a small card under the trigger while it is hovered or focused. */
-function HoverCard({ label, content, children }: { label: string; content: ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  return (
-    <div className="relative">
-      <div
-        className="inline-flex"
-        aria-describedby={open ? id : undefined}
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
-      >
-        {children}
-      </div>
-      {open ? (
-        <div
-          id={id}
-          role="tooltip"
-          aria-label={label}
-          className="pointer-events-none absolute right-0 top-full z-20 mt-ds-xs grid w-ds-screen-xs min-w-full grid-cols-1 gap-ds-sm rounded-ds-lg border border-ds-border bg-ds-bg-container p-ds-sm shadow-ds-secondary"
-        >
-          <p className="text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">{label}</p>
-          {content}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** "38h" for whole hours, "38h 30m" otherwise. */
-function compactHours(seconds: number) {
-  const minutes = Math.round(seconds / 60);
-  return minutes % 60 === 0 ? `${minutes / 60}h` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-}
-
-/** People in a tooltip: one row each, avatar then name, with an optional detail below. */
-function PeopleTip({ people }: { people: { id: string; detail?: string }[] }) {
-  if (people.length === 0) return <span>No one</span>;
-  return (
-    <span className="grid gap-ds-xs py-ds-xxs">
-      {people.map(({ id, detail }, index) => (
-        <span key={`${id}-${index}`} className="flex items-center gap-ds-xs">
-          <Avatar name={personName(id)} src={personAvatar(id)} size="sm" decorative />
-          <span className="grid min-w-0">
-            <span className="truncate text-ds-base text-ds-text">{personName(id)}</span>
-            {detail ? <span className="truncate text-ds-sm text-ds-text-secondary">{detail}</span> : null}
-          </span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/** A small amber note naming past workdays with no time logged. */
-function MissingDaysNote({ days }: { days: string[] }) {
-  if (days.length === 0) return null;
-  const names = days.map((day) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short" }));
-  return (
-    <Link
-      href={`/time?day=${days[0]}`}
-      className="flex items-center gap-ds-xs self-start rounded-ds-base bg-ds-warning-bg px-ds-xs py-ds-xxs text-ds-sm text-ds-gold-9 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
-    >
-      <TriangleAlert aria-hidden className="size-ds-sm shrink-0 text-ds-warning" />
-      {names.join(", ")} not logged
-    </Link>
-  );
-}
-
-function Kpi({
-  title,
-  value,
-  trend,
-  caption,
-  series,
-  seriesLabel,
-  pointLabels,
-  badge,
-  children,
-}: {
-  /** Small label beside the main number. */
-  badge?: ReactNode;
-  children?: ReactNode;
-  title: string;
-  value: string;
-  trend?: Trend | null;
-  caption?: string;
-  series?: number[];
-  seriesLabel: string;
-  pointLabels?: string[];
-}) {
-  return (
-    <Card className="flex flex-col gap-ds-xs p-ds-lg">
-      <p className="flex items-center gap-ds-xxs text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
-        {title}
-      </p>
-      <div className="flex flex-wrap items-center gap-x-ds-base gap-y-ds-xs">
-        <div className="flex items-center gap-ds-xs">
-          <p className="whitespace-nowrap text-ds-h1 font-ds-strong text-ds-text tabular-nums">{value}</p>
-          {badge}
-        </div>
-        {series && series.length > 1 ? (
-          <div className="ml-auto min-w-ds-xxl max-w-ds-screen-xs flex-1">
-            <Sparkline values={series} label={seriesLabel} pointLabels={pointLabels} />
-          </div>
-        ) : null}
-      </div>
-      {trend || caption ? (
-        <p className="flex flex-wrap items-center gap-ds-xs">
-          {trend ? <TrendText trend={trend} /> : null}
-          {caption ? <span className="text-ds-base text-ds-text-secondary">{caption}</span> : null}
-        </p>
-      ) : null}
-      {children}
-    </Card>
-  );
-}
 
 /** A gray filter button ("Period: This week"), opening a menu of options; × clears it back to the default. */
 function FilterChip<T extends string>({
@@ -588,9 +314,286 @@ export default function OverviewPage() {
   ];
   const projectOptions = [{ value: "all", label: "All projects" }, ...projects.map((p) => ({ value: p.id, label: p.name }))];
 
+  const filters = (
+    <div className="flex flex-wrap items-center gap-ds-xs" role="group" aria-label="Filters">
+      <FilterChip label="Period" value={period} defaultValue="this" options={periodOptions} onChange={setPeriod} />
+      <FilterChip label="Project" value={project} defaultValue="all" options={projectOptions} onChange={setProject} />
+      <p className="flex-1 text-right text-ds-base text-ds-text-secondary">Showing results for {formatWeekRange(weekStart, weekEnd)}</p>
+      <Button variant="ghost" onClick={resetFilters} disabled={!filtersChanged}>
+        <RotateCcw aria-hidden className="size-ds-control-xs" />Reset
+      </Button>
+    </div>
+  );
+  const hoursKpi = (
+    <Kpi
+      title={period === "this" ? "Hours logged this week" : "Hours logged last week"}
+      value={formatDurationHours(weekSeconds)}
+      trend={change === null ? null : hoursTrend}
+      caption={change === null ? "Start tracking to see trends" : "vs last week"}
+      series={hoursSeries}
+      seriesLabel="Hours logged each day of the week"
+      pointLabels={hoursPointLabels}
+      badge={
+        overSeconds > 0 ? (
+          <Badge variant="warning" className="shrink-0 font-ds-strong tabular-nums" title={`Over the ${WEEKLY_TARGET_HOURS}h weekly target`}>
+            +{formatDurationHours(overSeconds)} over
+          </Badge>
+        ) : null
+      }
+    >
+      <MissingDaysNote days={missingDays} />
+      <SegmentBar
+        label="Billable and non-billable hours"
+        segments={[
+          {
+            key: "billable",
+            value: billableSeconds,
+            tone: "strong",
+            figure: compactHours(billableSeconds),
+            name: "Billable",
+            tip: (
+              <>
+                {projectSplit.filter((item) => item.billable).map((item) => <span key={item.id}>{item.name}: {formatDurationHours(item.seconds)}</span>)}
+              </>
+            ),
+          },
+          {
+            key: "non-billable",
+            value: weekSeconds - billableSeconds,
+            tone: "soft",
+            figure: compactHours(weekSeconds - billableSeconds),
+            name: "Non-billable",
+            tip: (
+              <>
+                {projectSplit.filter((item) => !item.billable).map((item) => <span key={item.id}>{item.name}: {formatDurationHours(item.seconds)}</span>)}
+              </>
+            ),
+          },
+        ]}
+      />
+    </Kpi>
+  );
+  const teamMembersKpi = (
+    <Kpi
+      title="Team members"
+      value={String(teamSize)}
+      series={teamSeries}
+      seriesLabel="Team size over the last 8 weeks"
+      pointLabels={teamPointLabels}
+    >
+      <HoverCard
+        label="New joiners"
+        content={
+          joinedRecently.length === 0 ? (
+            <p className="text-ds-base text-ds-text-secondary">No one has joined in the last 30 days.</p>
+          ) : (
+            <ul className="grid grid-cols-1 gap-ds-sm">
+              {joinedRecently.map((member) => (
+                <PersonRow
+                  key={member.person}
+                  id={member.person}
+                  detail={`Started ${shortDay(member.joined)}`}
+                  tag={
+                    <Badge className="shrink-0" variant={member.onboarding === "Completed" ? "success" : member.onboarding === "In progress" ? "warning" : "muted"}>
+                      {member.onboarding}
+                    </Badge>
+                  }
+                />
+              ))}
+            </ul>
+          )
+        }
+      >
+        <Link
+          href="/projects"
+          className="flex flex-wrap items-center gap-ds-xs rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+        >
+          {joinedRecently.length ? (
+            <span className="flex -space-x-ds-xs" aria-hidden>
+              {joinedRecently.slice(0, 3).map((member) => (
+                <Avatar
+                  key={member.person}
+                  name={personName(member.person)}
+                  src={personAvatar(member.person)}
+                  size="sm"
+                  decorative
+                  className="ring-2 ring-ds-bg-container"
+                />
+              ))}
+            </span>
+          ) : null}
+          <span className="text-ds-base text-ds-text-secondary">
+            <span className={cn("font-ds-strong tabular-nums", joinedRecently.length ? "text-ds-green-8" : "text-ds-text")}>
+              +{joinedRecently.length}
+            </span>{" "}
+            new in 30 days
+          </span>
+        </Link>
+      </HoverCard>
+      <SegmentBar
+        label="Where the team is today"
+        segments={[
+          { key: "office", value: inOffice.length, tone: "strong", figure: String(inOffice.length), name: "In office", tip: <PeopleTip people={inOffice.map((id) => ({ id }))} /> },
+          { key: "wfh", value: workingFromHome.length, tone: "soft", figure: String(workingFromHome.length), name: "WFH", tip: <PeopleTip people={workingFromHome.map((id) => ({ id }))} /> },
+          {
+            key: "off",
+            value: outToday.length,
+            tone: "muted",
+            figure: String(outToday.length),
+            name: "Off",
+            tip: (
+              <PeopleTip
+                people={outToday.map((request) => ({
+                  id: request.person,
+                  detail: `${request.type}${request.status === "Pending" ? " (pending)" : ""}`,
+                }))}
+              />
+            ),
+          },
+        ]}
+      />
+    </Kpi>
+  );
+  const hoursChart = (
+    <OverviewCard className="lg:col-span-2" title="Hours logged per day" action={<CardLink href="/time" label="Open timesheet" />}>
+      {weekSeconds === 0 && previousHoursByDay.every((seconds) => seconds === 0) ? (
+        <EmptyState
+          action={<Button asChild variant="secondary"><Link href="/time"><Plus aria-hidden className="size-ds-control-xs" />Log time manually</Link></Button>}
+        >
+          No time logged this week yet. Start a timer or add hours you already worked.
+        </EmptyState>
+      ) : (
+        <HoursChart
+          days={days}
+          current={hoursByDay}
+          previous={previousHoursByDay}
+          currentLabel={period === "this" ? "This week" : "Last week"}
+          previousLabel="Week before"
+          today={today}
+        />
+      )}
+    </OverviewCard>
+  );
+  const topProjects = (
+    <OverviewCard title={period === "this" ? "Your projects this week" : "Your projects last week"} action={<CardLink href="/reports?scope=personal" label="View report" />}>
+      {projectTotals.length === 0 ? (
+        <EmptyState>Your projects appear here once you log time on them.</EmptyState>
+      ) : (
+        <ol className="grid gap-ds-base">
+          {projectTotals.map((p) => (
+            <ProjectBudgetRow key={p.id} name={p.name} seconds={p.seconds} budget={p.budget} total={weekSeconds} scale={projectScale} />
+          ))}
+          {projectTotals.length === 1 ? (
+            <li className="text-ds-base text-ds-text-tertiary">No other projects logged</li>
+          ) : null}
+        </ol>
+      )}
+    </OverviewCard>
+  );
+  const leaveBalance = <LeaveBalanceCard leave={myLeave} today={today} />;
+
+  const people = role === "admin" ? Object.keys(PEOPLE) : [...teamOf(role, state.projects)];
+  const everyone = new Set([...people, CURRENT_USER_ID]);
+  const inFilter = (entry: { project: string }) => projectIds.has(entry.project) && (project === "all" || entry.project === project);
+  const teamEntries = teamWeekEntries(state, everyone, weekStart, today).filter(inFilter);
+  const teamPrevious = teamWeekEntries(state, everyone, addLocalDays(weekStart, -7), today).filter((entry) => inFilter(entry) && entry.day <= addLocalDays(elapsedEnd, -7));
+  const shownDays = days.filter((day) => day <= elapsedEnd);
+  const teamHoursKpi = (
+    <TeamHoursKpi
+      title={`${role === "admin" ? "Company" : "Team"} hours ${period === "this" ? "this week" : "last week"}`}
+      entries={teamEntries}
+      previous={teamPrevious}
+      projects={projects}
+      days={shownDays}
+    />
+  );
+
+  /* Each role reads top to bottom in order of importance. The filters sit right above the first cards they change. */
+  let content: ReactNode;
+  if (loading || isError) {
+    content = <PlaceholderCards error={!loading} />;
+  } else if (role === "admin") {
+    content = (
+      <>
+        <Row label="Company actions and health">
+          <ApprovalsCard state={state} today={today} className="lg:col-span-2" />
+          <Stack>
+            {teamMembersKpi}
+            <TimesheetsOnTimeKpi teamSize={teamSize} today={today} />
+          </Stack>
+        </Row>
+        <Row label="Hiring">
+          <HiringCard state={state} className="lg:col-span-2" />
+          <StartingSoonCard today={today} />
+        </Row>
+        {filters}
+        <Row label="Billable hours and invoices">
+          {teamHoursKpi}
+          <InvoicesCard state={state} today={today} className="lg:col-span-2" />
+        </Row>
+        <Row label="Time off and company feed">
+          <TimeOffCalendarCard state={state} people={people} today={today} title="Company time off, next 2 weeks" className="lg:col-span-2" />
+          <CompanyFeedCard role={role} today={today} />
+        </Row>
+        <Row label="Your own work">
+          <ThingsToDoCard state={state} today={today} className="lg:col-span-2" />
+          <Stack>
+            {hoursKpi}
+            {leaveBalance}
+          </Stack>
+        </Row>
+      </>
+    );
+  } else if (role === "manager") {
+    content = (
+      <>
+        <Row label="Approvals and team">
+          <ApprovalsCard state={state} today={today} className="lg:col-span-2" />
+          <TeamTodayCard state={state} team={people} entries={teamWeekEntries(state, everyone, weekStartKey(addLocalDays(today, -1)), today)} today={today} />
+        </Row>
+        <TimeOffCalendarCard state={state} people={people} today={today} title="Team time off, next 2 weeks" />
+        {filters}
+        <Row label="Team hours and hiring">
+          {teamHoursKpi}
+          <TeamProjectsCard entries={teamEntries} projects={projects} />
+          <InterviewsCard state={state} />
+        </Row>
+        <Row label="Your own work and company feed">
+          <ThingsToDoCard state={state} today={today} />
+          <Stack>
+            {hoursKpi}
+            {leaveBalance}
+          </Stack>
+          <CompanyFeedCard role={role} today={today} />
+        </Row>
+      </>
+    );
+  } else {
+    content = (
+      <>
+        {filters}
+        <Row label="Your tasks, hours and leave">
+          <ThingsToDoCard state={state} today={today} className="lg:col-span-2" />
+          <Stack>
+            {hoursKpi}
+            {leaveBalance}
+          </Stack>
+        </Row>
+        <Row label="Hours and time off">
+          {hoursChart}
+          <UpcomingTimeOffCard state={state} today={today} />
+        </Row>
+        <Row label="Company feed and projects">
+          <CompanyFeedCard role={role} today={today} className="lg:col-span-2" />
+          {topProjects}
+        </Row>
+      </>
+    );
+  }
+
   return (
     <AppShell pageTitle="Overview" plainHeader>
-      <div className="grid gap-ds-lg">
+      <div className="grid grid-cols-1 gap-ds-lg">
         <header className="flex flex-wrap items-center justify-between gap-ds-base pt-ds-lg">
           <div className="min-w-0">
             <h1 className="text-ds-h3 font-ds-strong text-ds-text">{greeting}, {DEMO_USER.name}</h1>
@@ -602,15 +605,6 @@ export default function OverviewPage() {
           </div>
         </header>
 
-        <div className="flex flex-wrap items-center gap-ds-xs" role="group" aria-label="Filters">
-          <FilterChip label="Period" value={period} defaultValue="this" options={periodOptions} onChange={setPeriod} />
-          <FilterChip label="Project" value={project} defaultValue="all" options={projectOptions} onChange={setProject} />
-          <p className="flex-1 text-right text-ds-base text-ds-text-secondary">Showing results for {formatWeekRange(weekStart, weekEnd)}</p>
-          <Button variant="ghost" onClick={resetFilters} disabled={!filtersChanged}>
-            <RotateCcw aria-hidden className="size-ds-control-xs" />Reset
-          </Button>
-        </div>
-
         {isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-ds-xs rounded-ds-lg border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-xs">
             <TriangleAlert aria-hidden className="size-ds-base text-ds-red-7" />
@@ -619,233 +613,32 @@ export default function OverviewPage() {
           </div>
         ) : null}
 
-        <section aria-label="Key figures" className="grid gap-ds-base lg:grid-cols-3 lg:has-[[aria-expanded=true]]:items-start">
-          {loading ? (
-            [0, 1, 2].map((key) => (
-              <Card key={key} className="grid gap-ds-sm p-ds-lg">
-                <SkeletonBar className="w-2/5" />
-                <div className="flex items-center justify-between gap-ds-base">
-                  <SkeletonBar className="h-ds-xxl w-2/5" />
-                  <SkeletonBar className="h-ds-xxl w-2/5" />
-                </div>
-                <SkeletonBar className="w-3/5" />
-              </Card>
-            ))
-          ) : (
-            <>
-              <Kpi
-                title={period === "this" ? "Hours logged this week" : "Hours logged last week"}
-                value={isError ? "–" : formatDurationHours(weekSeconds)}
-                trend={isError || change === null ? null : hoursTrend}
-                caption={isError ? "Data unavailable" : change === null ? "Start tracking to see trends" : "vs last week"}
-                series={isError ? undefined : hoursSeries}
-                seriesLabel="Hours logged each day of the week"
-                pointLabels={hoursPointLabels}
-                badge={
-                  !isError && overSeconds > 0 ? (
-                    <Badge variant="warning" className="shrink-0 font-ds-strong tabular-nums" title={`Over the ${WEEKLY_TARGET_HOURS}h weekly target`}>
-                      +{formatDurationHours(overSeconds)} over
-                    </Badge>
-                  ) : null
-                }
-              >
-                {isError ? null : (
-                  <>
-                    <MissingDaysNote days={missingDays} />
-                    <SegmentBar
-                      label="Billable and non-billable hours"
-                      segments={[
-                        {
-                          key: "billable",
-                          value: billableSeconds,
-                          tone: "strong",
-                          figure: compactHours(billableSeconds),
-                          name: "Billable",
-                          tip: (
-                            <>
-                              {projectSplit.filter((item) => item.billable).map((item) => <span key={item.id}>{item.name}: {formatDurationHours(item.seconds)}</span>)}
-                            </>
-                          ),
-                        },
-                        {
-                          key: "non-billable",
-                          value: weekSeconds - billableSeconds,
-                          tone: "soft",
-                          figure: compactHours(weekSeconds - billableSeconds),
-                          name: "Non-billable",
-                          tip: (
-                            <>
-                              {projectSplit.filter((item) => !item.billable).map((item) => <span key={item.id}>{item.name}: {formatDurationHours(item.seconds)}</span>)}
-                            </>
-                          ),
-                        },
-                      ]}
-                    />
-                  </>
-                )}
-              </Kpi>
-              <LeaveBalanceCard leave={myLeave} today={today} isError={isError} />
-              <Kpi
-                title="Team members"
-                value={isError ? "–" : String(teamSize)}
-                caption={isError ? "Data unavailable" : undefined}
-                series={isError ? undefined : teamSeries}
-                seriesLabel="Team size over the last 8 weeks"
-                pointLabels={teamPointLabels}
-              >
-                {isError ? null : (
-                  <>
-                    <HoverCard
-                      label="New joiners"
-                      content={
-                        joinedRecently.length === 0 ? (
-                          <p className="text-ds-base text-ds-text-secondary">No one has joined in the last 30 days.</p>
-                        ) : (
-                          <ul className="grid grid-cols-1 gap-ds-sm">
-                            {joinedRecently.map((member) => (
-                              <PersonRow
-                                key={member.person}
-                                id={member.person}
-                                detail={`Started ${shortDay(member.joined)}`}
-                                tag={
-                                  <Badge className="shrink-0" variant={member.onboarding === "Completed" ? "success" : member.onboarding === "In progress" ? "warning" : "muted"}>
-                                    {member.onboarding}
-                                  </Badge>
-                                }
-                              />
-                            ))}
-                          </ul>
-                        )
-                      }
-                    >
-                      <Link
-                        href="/projects"
-                        className="flex flex-wrap items-center gap-ds-xs rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
-                      >
-                        {joinedRecently.length ? (
-                          <span className="flex -space-x-ds-xs" aria-hidden>
-                            {joinedRecently.slice(0, 3).map((member) => (
-                              <Avatar
-                                key={member.person}
-                                name={personName(member.person)}
-                                src={personAvatar(member.person)}
-                                size="sm"
-                                decorative
-                                className="ring-2 ring-ds-bg-container"
-                              />
-                            ))}
-                          </span>
-                        ) : null}
-                        <span className="text-ds-base text-ds-text-secondary">
-                          <span className={cn("font-ds-strong tabular-nums", joinedRecently.length ? "text-ds-green-8" : "text-ds-text")}>
-                            +{joinedRecently.length}
-                          </span>{" "}
-                          new in 30 days
-                        </span>
-                      </Link>
-                    </HoverCard>
-                    <SegmentBar
-                      label="Where the team is today"
-                      segments={[
-                        { key: "office", value: inOffice.length, tone: "strong", figure: String(inOffice.length), name: "In office", tip: <PeopleTip people={inOffice.map((id) => ({ id }))} /> },
-                        { key: "wfh", value: workingFromHome.length, tone: "soft", figure: String(workingFromHome.length), name: "WFH", tip: <PeopleTip people={workingFromHome.map((id) => ({ id }))} /> },
-                        {
-                          key: "off",
-                          value: outToday.length,
-                          tone: "muted",
-                          figure: String(outToday.length),
-                          name: "Off",
-                          tip: (
-                            <PeopleTip
-                              people={outToday.map((request) => ({
-                                id: request.person,
-                                detail: `${request.type}${request.status === "Pending" ? " (pending)" : ""}`,
-                              }))}
-                            />
-                          ),
-                        },
-                      ]}
-                    />
-                  </>
-                )}
-              </Kpi>
-            </>
-          )}
-        </section>
-
-        <section aria-label="Time" className="grid gap-ds-base lg:grid-cols-3">
-          <OverviewCard className="lg:col-span-2" title="Hours logged per day" action={<CardLink href="/time" label="Open timesheet" />}>
-            {loading ? (
-              <SkeletonBar className="min-h-ds-steps-desc flex-1" />
-            ) : isError ? (
-              <EmptyState small>Hours couldn&apos;t be loaded.</EmptyState>
-            ) : weekSeconds === 0 && previousHoursByDay.every((seconds) => seconds === 0) ? (
-              <EmptyState
-                action={<Button asChild variant="secondary"><Link href="/time"><Plus aria-hidden className="size-ds-control-xs" />Log time manually</Link></Button>}
-              >
-                No time logged this week yet. Start a timer or add hours you already worked.
-              </EmptyState>
-            ) : (
-              <HoursChart
-                days={days}
-                current={hoursByDay}
-                previous={previousHoursByDay}
-                currentLabel={period === "this" ? "This week" : "Last week"}
-                previousLabel="Week before"
-                today={today}
-              />
-            )}
-          </OverviewCard>
-
-          <OverviewCard title={period === "this" ? "Top projects this week" : "Top projects last week"} action={<CardLink href="/reports?scope=personal" label="View report" />}>
-            {loading ? (
-              [0, 1, 2].map((key) => <div key={key} className="grid gap-ds-xs"><SkeletonBar /><SkeletonBar /></div>)
-            ) : isError ? (
-              <EmptyState small>Projects couldn&apos;t be loaded.</EmptyState>
-            ) : projectTotals.length === 0 ? (
-              <EmptyState>Your projects appear here once you log time on them.</EmptyState>
-            ) : (
-              <ol className="grid gap-ds-base">
-                {projectTotals.map((p) => (
-                  <ProjectBudgetRow key={p.id} name={p.name} seconds={p.seconds} budget={p.budget} total={weekSeconds} scale={projectScale} />
-                ))}
-                {projectTotals.length === 1 ? (
-                  <li className="text-ds-base text-ds-text-tertiary">No other projects logged</li>
-                ) : null}
-              </ol>
-            )}
-          </OverviewCard>
-        </section>
-
-        <section aria-label="For you" className="grid gap-ds-base lg:grid-cols-3">
-          {loading || isError ? (
-            ["Things to do", "Time off & holidays", "Company feed"].map((title) => (
-              <OverviewCard key={title} title={title}>
-                {isError ? <EmptyState small>This couldn&apos;t be loaded.</EmptyState> : <PeopleSkeleton />}
-              </OverviewCard>
-            ))
-          ) : (
-            <>
-              <ThingsToDoCard state={state} today={today} />
-              <UpcomingTimeOffCard state={state} today={today} />
-              <CompanyFeedCard role={role} today={today} />
-            </>
-          )}
-        </section>
+        <Fragment key={role}>{content}</Fragment>
       </div>
     </AppShell>
   );
 }
 
-function PeopleSkeleton() {
+/** Three columns on wide screens, one on small ones. */
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return <section aria-label={label} className="grid grid-cols-1 gap-ds-base lg:grid-cols-3">{children}</section>;
+}
+
+/** Two cards sharing one column of a Row. */
+function Stack({ children }: { children: ReactNode }) {
+  return <div className="grid min-w-0 grid-cols-1 gap-ds-base">{children}</div>;
+}
+
+function PlaceholderCards({ error }: { error: boolean }) {
+  const body = error ? <EmptyState small>This couldn&apos;t be loaded.</EmptyState> : <PeopleSkeleton />;
   return (
-    <div className="grid gap-ds-sm" aria-hidden>
-      {[0, 1, 2].map((key) => (
-        <div key={key} className="flex items-center gap-ds-sm">
-          <div className="size-ds-control animate-pulse rounded-ds-full bg-ds-fill-secondary motion-reduce:animate-none" />
-          <SkeletonBar className="flex-1" />
-        </div>
+    <>
+      {[0, 1].map((key) => (
+        <Row key={key} label={error ? "Unavailable" : "Loading"}>
+          <OverviewCard className="lg:col-span-2">{body}</OverviewCard>
+          <OverviewCard>{body}</OverviewCard>
+        </Row>
       ))}
-    </div>
+    </>
   );
 }

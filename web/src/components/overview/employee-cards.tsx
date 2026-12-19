@@ -5,7 +5,6 @@ import {
   CalendarPlus,
   CalendarX,
   Check,
-  Briefcase,
   ReceiptText,
   UserCheck,
   ClipboardList,
@@ -35,7 +34,7 @@ import {
   workdaysBetween,
   type FeedPost,
 } from "@/lib/overview";
-import { CURRENT_USER_ID, canApproveLeave, canPostAnnouncements, canSeeMoney, isHiringAdmin, isProjectInScope, teamOf } from "@/lib/permissions";
+import { CURRENT_USER_ID, canApproveLeave, canPostAnnouncements, isProjectInScope, teamOf } from "@/lib/permissions";
 import { personAvatar } from "@/lib/seed";
 import { addLocalDays, weekStartKey } from "@/lib/timesheet";
 import type { AppState, LeaveRequest, Role } from "@/lib/types";
@@ -45,11 +44,11 @@ const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString
 const weekdayDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 const daysLabel = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
 
-function PersonAvatar({ id, size = "md" }: { id: string; size?: "sm" | "md" }) {
+export function PersonAvatar({ id, size = "md" }: { id: string; size?: "sm" | "md" }) {
   return <Avatar name={personName(id)} src={personAvatar(id)} size={size} decorative />;
 }
 
-function IconDisc({ icon: Icon, tone = "neutral" }: { icon: LucideIcon; tone?: "neutral" | "danger" | "success" }) {
+export function IconDisc({ icon: Icon, tone = "neutral" }: { icon: LucideIcon; tone?: "neutral" | "danger" | "success" }) {
   return (
     <span
       aria-hidden
@@ -65,7 +64,9 @@ function IconDisc({ icon: Icon, tone = "neutral" }: { icon: LucideIcon; tone?: "
 
 /* ---------- Things to do ---------- */
 
-type Todo = { id: string; icon: LucideIcon; title: string; due: string; action: string; href?: string };
+type Todo = { id: string; icon: LucideIcon; person?: string; title: string; due: string; action: string; href?: string; flag?: string };
+
+const MAX_TODOS = 5;
 
 function DueLabel({ due, today }: { due: string; today: string }) {
   if (due < today) return <span className="text-ds-sm text-ds-red-7">Overdue, {shortDay(due)}</span>;
@@ -73,10 +74,87 @@ function DueLabel({ due, today }: { due: string; today: string }) {
   return <span className="text-ds-sm text-ds-text-secondary">Due {shortDay(due)}</span>;
 }
 
-export function ThingsToDoCard({ state, today }: { state: AppState; today: string }) {
-  const { entries, leave, role } = state;
+function TodoCard({ title, todos, today, emptyText, className }: { title: string; todos: Todo[]; today: string; emptyText: string; className?: string }) {
   const [done, setDone] = useState<string[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  const open = todos.filter((todo) => !done.includes(todo.id)).sort((left, right) => left.due.localeCompare(right.due));
+  const overdue = open.filter((todo) => todo.due < today).length;
+  const hidden = open.length - MAX_TODOS;
+
+  return (
+    <OverviewCard
+      title={title}
+      className={className}
+      badge={open.length ? <><Badge>{open.length}</Badge>{overdue ? <Badge variant="danger">{overdue} overdue</Badge> : null}</> : undefined}
+    >
+      {open.length === 0 ? (
+        <EmptyState small>{emptyText}</EmptyState>
+      ) : (
+        <ul className="grid gap-ds-sm">
+          {(showAll ? open : open.slice(0, MAX_TODOS)).map((todo) => (
+            <li key={todo.id} className="flex items-center gap-ds-sm">
+              {todo.person ? <PersonAvatar id={todo.person} /> : <IconDisc icon={todo.icon} tone={todo.due < today ? "danger" : "neutral"} />}
+              <div className="grid min-w-0 flex-1">
+                <p className="text-ds-base text-ds-text">{todo.title}</p>
+                <p className="flex flex-wrap items-center gap-x-ds-xs">
+                  <DueLabel due={todo.due} today={today} />
+                  {todo.flag ? <span className="text-ds-sm text-ds-gold-9">{todo.flag}</span> : null}
+                </p>
+              </div>
+              {todo.href ? (
+                <Button asChild variant="secondary" size="sm" className="shrink-0">
+                  <Link href={todo.href} aria-label={todo.title.startsWith(todo.action) ? todo.title : `${todo.action}: ${todo.title}`}>{todo.action}</Link>
+                </Button>
+              ) : (
+                <Button variant="secondary" size="sm" className="shrink-0" aria-label={todo.title.startsWith(todo.action) ? todo.title : `${todo.action}: ${todo.title}`} onClick={() => setDone((ids) => [...ids, todo.id])}>
+                  {todo.action}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {hidden > 0 ? (
+        <Button variant="ghost" size="sm" className="self-start" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
+          {showAll ? "Show less" : `Show ${hidden} more`}
+        </Button>
+      ) : null}
+    </OverviewCard>
+  );
+}
+
+/** Leave requests and timesheets waiting for a Manager (their team) or Admin / HR (everyone). */
+export function ApprovalsCard({ state, today, className }: { state: AppState; today: string; className?: string }) {
+  const { leave, role } = state;
   const team = teamOf(role, state.projects);
+  const todos: Todo[] = [
+    ...leave
+      .filter((request) => request.status === "Pending" && team.has(request.person))
+      .map((request) => ({ id: `approve-${request.id}`, icon: UserCheck, person: request.person, title: `Approve ${personName(request.person)}'s leave for ${formatLeaveDays(request.from, request.to)}`, due: request.from, action: "Review", href: "/leave" })),
+    ...TIMESHEETS_TO_APPROVE.filter((sheet) => team.has(sheet.person) && (role === "admin" || !sheet.noApprover)).map((sheet) => ({
+      id: `timesheet-${sheet.person}-${sheet.weekStart}`,
+      icon: CalendarCheck,
+      person: sheet.person,
+      title: `Approve ${personName(sheet.person)}'s timesheet for ${formatLeaveDays(sheet.weekStart, addLocalDays(sheet.weekStart, 4))}`,
+      due: addLocalDays(sheet.weekStart, 7),
+      action: "Approve",
+      flag: sheet.noApprover ? "No approver assigned" : undefined,
+    })),
+  ];
+  return (
+    <TodoCard
+      title={role === "admin" ? "Needs action across the company" : "Waiting for your approval"}
+      todos={todos}
+      today={today}
+      emptyText="Nothing is waiting for approval."
+      className={className}
+    />
+  );
+}
+
+/** The signed-in person's own tasks. */
+export function ThingsToDoCard({ state, today, className }: { state: AppState; today: string; className?: string }) {
+  const { entries, leave, role } = state;
   const days = workDays(weekStartKey(today));
   const friday = days[days.length - 1];
   const logged = new Set(entries.filter((entry) => entry.person === CURRENT_USER_ID).map((entry) => entry.day));
@@ -89,30 +167,11 @@ export function ThingsToDoCard({ state, today }: { state: AppState; today: strin
     ...leave
       .filter((request) => request.person === CURRENT_USER_ID && request.status === "Rejected" && request.to >= addLocalDays(today, -30))
       .map((request) => ({ id: `rejected-${request.id}`, icon: CalendarX, title: `Your leave for ${formatLeaveDays(request.from, request.to)} was declined`, due: request.from, action: "Review", href: "/leave" })),
-    // Manager and Admin / HR: approvals for their team (everyone, for Admin / HR).
-    ...(canApproveLeave(role)
-      ? [
-          ...leave
-            .filter((request) => request.status === "Pending" && team.has(request.person))
-            .map((request) => ({ id: `approve-${request.id}`, icon: UserCheck, title: `Approve ${personName(request.person)}'s leave for ${formatLeaveDays(request.from, request.to)}`, due: request.from, action: "Review", href: "/leave" })),
-          ...TIMESHEETS_TO_APPROVE.filter((sheet) => team.has(sheet.person)).map((sheet) => ({
-            id: `timesheet-${sheet.person}-${sheet.weekStart}`,
-            icon: CalendarCheck,
-            title: `Approve ${personName(sheet.person)}'s timesheet for ${formatLeaveDays(sheet.weekStart, addLocalDays(sheet.weekStart, 4))}`,
-            due: addLocalDays(sheet.weekStart, 7),
-            action: "Approve",
-          })),
-        ]
-      : []),
-    ...(canSeeMoney(role)
+    // Admin / HR follows overdue invoices in the Invoices card.
+    ...(role === "manager"
       ? state.invoices
           .filter((invoice) => invoice.status === "Overdue" && state.projects.some((project) => project.id === invoice.project && isProjectInScope(role, project)))
           .map((invoice) => ({ id: `invoice-${invoice.id}`, icon: ReceiptText, title: `Follow up on ${invoice.number} for ${invoice.recipient}`, due: invoice.date, action: "Open", href: "/invoices" }))
-      : []),
-    ...(isHiringAdmin(role)
-      ? state.hiring.jobs
-          .filter((job) => job.status === "draft")
-          .map((job) => ({ id: `job-${job.id}`, icon: Briefcase, title: `Publish the ${job.title} job`, due: today, action: "Open", href: `/hiring/jobs/${job.id}` }))
       : []),
     ...EMPLOYEE_TASKS.map((task) => ({
       id: task.id,
@@ -121,38 +180,8 @@ export function ThingsToDoCard({ state, today }: { state: AppState; today: strin
       due: task.due,
       action: task.action,
     })),
-  ]
-    .filter((todo) => !done.includes(todo.id))
-    .sort((left, right) => left.due.localeCompare(right.due));
-
-  return (
-    <OverviewCard title="Things to do" badge={todos.length ? <Badge>{todos.length}</Badge> : undefined}>
-      {todos.length === 0 ? (
-        <EmptyState small>You&apos;re all caught up.</EmptyState>
-      ) : (
-        <ul className="grid gap-ds-sm">
-          {todos.slice(0, 5).map((todo) => (
-            <li key={todo.id} className="flex items-center gap-ds-sm">
-              <IconDisc icon={todo.icon} tone={todo.due < today ? "danger" : "neutral"} />
-              <div className="grid min-w-0 flex-1">
-                <p className="text-ds-base text-ds-text">{todo.title}</p>
-                <DueLabel due={todo.due} today={today} />
-              </div>
-              {todo.href ? (
-                <Button asChild variant="secondary" size="sm" className="shrink-0">
-                  <Link href={todo.href}>{todo.action}</Link>
-                </Button>
-              ) : (
-                <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setDone((ids) => [...ids, todo.id])}>
-                  {todo.action}
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </OverviewCard>
-  );
+  ];
+  return <TodoCard title={role === "employee" ? "Things to do" : "Your own tasks"} todos={todos} today={today} emptyText="You're all caught up." className={className} />;
 }
 
 /* ---------- Upcoming time off & holidays ---------- */
@@ -222,7 +251,7 @@ function postDay(at: string, today: string) {
   return shortDay(day);
 }
 
-export function CompanyFeedCard({ role, today }: { role: Role; today: string }) {
+export function CompanyFeedCard({ role, today, className }: { role: Role; today: string; className?: string }) {
   const canAnnounce = canPostAnnouncements(role);
   const [kind, setKind] = useState<"shoutout" | "announcement">("shoutout");
   const [shoutout, setShoutout] = useState("");
@@ -253,7 +282,7 @@ export function CompanyFeedCard({ role, today }: { role: Role; today: string }) 
   };
 
   return (
-    <OverviewCard title="Company feed">
+    <OverviewCard title="Company feed" className={className}>
       <form onSubmit={submit} className="-mx-ds-lg grid gap-ds-xs border-b border-ds-border-secondary px-ds-lg pb-ds-base">
         {canAnnounce ? (
           <div role="group" aria-label="Post type" className="flex gap-ds-xxs">
