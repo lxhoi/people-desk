@@ -330,8 +330,12 @@ export function HeaderUtilities({ standalone = false }: { standalone?: boolean }
   );
 }
 
-/** "Quick search ⌘K": a filled search field for a page's title row. ⌘K / Ctrl+K focuses it. */
-export function QuickSearch() {
+/**
+ * "Quick search ⌘K": a filled search field under the workspace in the sidebar. ⌘K / Ctrl+K focuses it.
+ * Without `inSidebar` it goes in a page's title row and only shows while there is no open sidebar.
+ */
+export function QuickSearch({ inSidebar = false }: { inSidebar?: boolean }) {
+  const sidebarCollapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -344,7 +348,7 @@ export function QuickSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <form role="search" className="relative w-ds-list-content fit:w-ds-dropdown roomy:w-ds-cascader" onSubmit={(event) => event.preventDefault()}>
+    <form role="search" className={cn("relative", inSidebar ? "w-full" : "w-ds-list-content", !inSidebar && !sidebarCollapsed && "lg:hidden")} onSubmit={(event) => event.preventDefault()}>
       <Search className="pointer-events-none absolute left-ds-sm top-1/2 size-ds-base -translate-y-1/2 text-ds-text-secondary" aria-hidden="true" />
       <input
         ref={inputRef}
@@ -352,7 +356,7 @@ export function QuickSearch() {
         aria-label="Quick search"
         aria-keyshortcuts="Meta+K Control+K"
         placeholder="Quick search"
-        className="h-ds-control w-full rounded-ds-lg border border-transparent bg-ds-fill-tertiary pl-ds-xl pr-ds-xl text-ds-base text-ds-text outline-none placeholder:text-ds-text-secondary fit:text-ds-sm focus-visible:border-ds-primary focus-visible:bg-ds-bg-container focus-visible:ring-2 focus-visible:ring-ds-primary"
+        className="h-ds-control w-full rounded-ds-lg border border-transparent bg-ds-fill-tertiary pl-ds-xl pr-ds-xl text-ds-base text-ds-text outline-none placeholder:text-ds-text-secondary focus-visible:border-ds-primary focus-visible:bg-ds-bg-container focus-visible:ring-2 focus-visible:ring-ds-primary"
       />
       <kbd aria-hidden="true" className="pointer-events-none absolute right-ds-sm top-1/2 -translate-y-1/2 font-sans text-ds-sm font-ds-strong text-ds-text-secondary">⌘K</kbd>
     </form>
@@ -608,6 +612,10 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
         <Button type="button" size="icon" variant="ghost" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}>
           <PanelLeftClose className="size-ds-base" aria-hidden="true" />
         </Button>
+      </div>
+
+      <div className="shrink-0 px-ds-sm pb-ds-xs">
+        <QuickSearch inSidebar />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-ds-lg overflow-y-auto px-ds-sm pb-ds-sm pt-ds-xs">

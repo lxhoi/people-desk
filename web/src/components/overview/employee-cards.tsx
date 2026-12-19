@@ -294,7 +294,7 @@ export function CompanyFeedCard({ role, today, className }: { role: Role; today:
                 size="sm"
                 aria-pressed={kind === value}
                 onClick={() => setKind(value)}
-                className={cn(kind === value && "bg-ds-fill-tertiary text-ds-text")}
+                className={cn("fit:h-ds-control-sm", kind === value && "bg-ds-fill-tertiary text-ds-text")}
               >
                 {value === "shoutout" ? "Shout-out" : "Announcement"}
               </Button>

@@ -233,7 +233,7 @@ export function MissingDaysNote({ days }: { days: string[] }) {
   return (
     <Link
       href={`/time?day=${days[0]}`}
-      className="flex items-center gap-ds-xs self-start rounded-ds-base bg-ds-warning-bg px-ds-xs py-ds-xxs text-ds-sm text-ds-gold-9 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+      className="flex items-center gap-ds-xs self-start rounded-ds-base bg-ds-warning-bg px-ds-xs py-ds-xxs text-ds-sm fit:py-0 fit:text-ds-xs text-ds-gold-9 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
     >
       <TriangleAlert aria-hidden className="size-ds-sm shrink-0 text-ds-warning" />
       {names.join(", ")} not logged
@@ -250,8 +250,11 @@ export function Kpi({
   seriesLabel,
   pointLabels,
   badge,
+  note,
   children,
 }: {
+  /** Short warning after the trend. */
+  note?: ReactNode;
   /** Small label beside the main number. */
   badge?: ReactNode;
   children?: ReactNode;
@@ -277,11 +280,12 @@ export function Kpi({
           </div>
         ) : null}
       </div>
-      {trend || caption ? (
-        <p className="flex flex-wrap items-center gap-ds-xs">
+      {trend || caption || note ? (
+        <div className="flex flex-wrap items-center gap-ds-xs fit:gap-y-ds-xxs">
           {trend ? <TrendText trend={trend} /> : null}
           {caption ? <span className="text-ds-base text-ds-text-secondary fit:text-ds-sm">{caption}</span> : null}
-        </p>
+          {note}
+        </div>
       ) : null}
       {children}
     </Card>

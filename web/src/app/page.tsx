@@ -330,6 +330,7 @@ export default function OverviewPage() {
       title={period === "this" ? "Hours logged this week" : "Hours logged last week"}
       value={formatDurationHours(weekSeconds)}
       trend={change === null ? null : hoursTrend}
+      note={missingDays.length ? <MissingDaysNote days={missingDays} /> : null}
       caption={change === null ? "Start tracking to see trends" : "vs last week"}
       series={hoursSeries}
       seriesLabel="Hours logged each day of the week"
@@ -342,7 +343,6 @@ export default function OverviewPage() {
         ) : null
       }
     >
-      <MissingDaysNote days={missingDays} />
       <SegmentBar
         label="Billable and non-billable hours"
         segments={[
@@ -510,8 +510,8 @@ export default function OverviewPage() {
   );
 
   /*
-   * Layout grid: 12 columns. The cards take 9 (three card columns of 3), the panel on the right takes 3.
-   * Cards run top to bottom in order of importance for each role; what is personal sits in the panel with the feed.
+   * Layout grid: 12 columns. The cards take 9 (three card columns of 3), the column on the right takes 3, at the same height.
+   * Cards run top to bottom in order of importance for each role; what is personal sits in the right column with the feed.
    */
   let cards: ReactNode;
   let panel: ReactNode;
@@ -570,10 +570,10 @@ export default function OverviewPage() {
         </>
       ) : (
         <>
-          <ThingsToDoCard state={state} today={today} className="fit:flex-1" />
+          <ThingsToDoCard state={state} today={today} className="fit:flex-2" />
           {hoursKpi}
           {leaveBalance}
-          <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:flex-1" />
+          <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:flex-3" />
         </>
       );
   }
@@ -581,7 +581,7 @@ export default function OverviewPage() {
   return (
     <AppShell pageTitle="Overview" plainHeader fitWindow>
       <div className="grid grid-cols-1 gap-ds-lg fit:h-full fit:grid-cols-12 fit:grid-rows-[auto_minmax(0,1fr)] fit:gap-ds-sm fit:py-ds-sm roomy:gap-ds-base roomy:py-ds-base">
-        <div className="grid min-w-0 grid-cols-1 gap-ds-sm pt-ds-lg fit:col-span-9 fit:pt-0">
+        <div className="grid min-w-0 grid-cols-1 gap-ds-sm pt-ds-lg fit:col-span-12 fit:pt-0">
           <header className="flex flex-wrap items-center justify-between gap-ds-base fit:flex-nowrap">
             <div className="min-w-0 fit:flex-1">
               <h1 className="text-ds-h3 font-ds-strong text-ds-text fit:truncate fit:text-ds-lg">{greeting}, {DEMO_USER.name}</h1>
@@ -606,13 +606,12 @@ export default function OverviewPage() {
           <section aria-label="Dashboard" className={cn("grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:col-span-9 fit:min-h-0 fit:gap-ds-sm roomy:gap-ds-base", rows)}>
             {cards}
           </section>
-          {/* One surface: inside it the cards lose their own border and are split by lines. Tooltips stay within its width. */}
+          {/* Separate cards, stacked to the same top and bottom as the card columns. Tooltips stay within its width. */}
           <aside
             aria-label="Your own work and company feed"
             className={cn(
               "grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3",
-              "fit:col-span-3 fit:col-start-10 fit:row-span-2 fit:row-start-1 fit:flex fit:min-h-0 fit:flex-col fit:gap-0 fit:rounded-ds-xl fit:border fit:border-ds-border fit:bg-ds-bg-container",
-              "fit:*:rounded-none fit:*:border-0 fit:*:bg-transparent fit:[&>*+*]:border-t fit:[&_[role=tooltip]]:max-w-ds-sidebar",
+              "fit:col-span-3 fit:flex fit:min-h-0 fit:flex-col fit:gap-ds-sm roomy:gap-ds-base fit:[&_[role=tooltip]]:max-w-ds-sidebar",
             )}
           >
             {panel}
