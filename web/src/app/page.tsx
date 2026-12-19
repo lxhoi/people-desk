@@ -187,7 +187,7 @@ function Kpi({
   seriesLabel: string;
 }) {
   return (
-    <Card className="grid gap-ds-xs p-ds-lg">
+    <Card className="flex flex-col gap-ds-xs p-ds-lg">
       <p className="flex items-center gap-ds-xxs text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
         {title}
         <span title={hint} aria-label={hint} className="inline-flex text-ds-text-secondary">
@@ -496,7 +496,7 @@ export default function OverviewPage() {
           </div>
         ) : null}
 
-        <section aria-label="Key figures" className="grid gap-ds-base lg:grid-cols-3 lg:items-start">
+        <section aria-label="Key figures" className="grid gap-ds-base lg:grid-cols-3 lg:has-[[aria-expanded=true]]:items-start">
           {loading ? (
             [0, 1, 2].map((key) => (
               <Card key={key} className="grid gap-ds-sm p-ds-lg">

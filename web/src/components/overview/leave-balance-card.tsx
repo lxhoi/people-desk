@@ -83,22 +83,6 @@ function TipLine({ strong, children }: { strong?: boolean; children: ReactNode }
   return <span className={cn(strong ? "text-ds-base font-ds-strong text-ds-text" : "text-ds-sm font-normal text-ds-text-secondary")}>{children}</span>;
 }
 
-function LegendItem({ kind, label, value }: { kind: SegmentKind; label: string; value: string }) {
-  return (
-    <li className="flex items-center justify-between gap-ds-xs @[14rem]/leave:grid @[14rem]/leave:justify-start @[14rem]/leave:gap-ds-xxs">
-      <span className="flex items-center gap-ds-xxs text-ds-sm text-ds-text-secondary">
-        <span
-          aria-hidden
-          className={cn("size-ds-xs shrink-0 rounded-ds-full", SEGMENT_FILL[kind], kind === "left" && "bg-ds-text-tertiary")}
-          style={kind === "pending" ? { ...PENDING_STRIPES, boxShadow: "inset 0 0 0 1px var(--color-ds-primary-border)" } : undefined}
-        />
-        {label}
-      </span>
-      <span className="whitespace-nowrap text-ds-base font-ds-strong tabular-nums text-ds-text">{value}</span>
-    </li>
-  );
-}
-
 export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveRequest[]; today: string; isError?: boolean }) {
   const year = today.slice(0, 4);
   const nextYear = String(Number(year) + 1);
@@ -154,7 +138,7 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
   ];
 
   return (
-    <Card className="@container/leave flex flex-col gap-ds-base p-ds-lg">
+    <Card className="flex flex-col gap-ds-base p-ds-lg">
       <h2 className="flex items-center gap-ds-xxs whitespace-nowrap text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
         Leave balance
         <HoverTip
@@ -202,11 +186,6 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
                 </HoverTip>
               ))}
           </div>
-          <ul className="grid gap-ds-xxs @[14rem]/leave:grid-cols-3 @[14rem]/leave:gap-ds-sm" aria-label="Annual leave breakdown">
-            <LegendItem kind="used" label="Used" value={daysLabel(used)} />
-            <LegendItem kind="pending" label="Pending" value={daysLabel(pending)} />
-            <LegendItem kind="left" label="Left" value={daysLabel(left)} />
-          </ul>
         </div>
       )}
     </Card>
