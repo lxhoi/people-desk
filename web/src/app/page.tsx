@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Info, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Info, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { AppShell, HeaderUtilities, QuickSearch } from "@/components/app-shell";
@@ -51,11 +51,13 @@ function OverviewCard({ title, action, children, className }: { title?: string; 
 
 function CardLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Button asChild variant="secondary" size="sm" className="shrink-0 gap-ds-xxs">
-      <Link href={href}>
-        {children}
-        <ChevronRight aria-hidden className="size-ds-sm text-ds-text-secondary" />
-      </Link>
+    <Button
+      asChild
+      variant="ghost"
+      size="sm"
+      className="shrink-0 bg-ds-fill-tertiary text-ds-text hover:bg-ds-fill-secondary hover:text-ds-text"
+    >
+      <Link href={href}>{children}</Link>
     </Button>
   );
 }
