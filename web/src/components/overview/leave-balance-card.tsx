@@ -58,7 +58,7 @@ function HoverTip({ label, content, children, className, style, align = "center"
           role="tooltip"
           id={id}
           className={cn(
-            "pointer-events-none absolute z-10 grid w-max max-w-[min(var(--spacing-ds-screen-xs),calc(100vw-var(--spacing-ds-xl)))] gap-ds-xxs whitespace-normal rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-left normal-case tracking-normal shadow-ds-secondary",
+            "pointer-events-none absolute z-10 grid w-max max-w-[min(var(--spacing-ds-screen-xs),calc(100vw-var(--spacing-ds-xl)))] gap-ds-xxs whitespace-normal rounded-ds-lg bg-ds-bg-container px-ds-sm py-ds-xs text-left normal-case tracking-normal shadow-ds-secondary",
             align === "center" ? "left-1/2 -translate-x-1/2" : "left-0",
             side === "above" ? "bottom-full mb-ds-xs" : "top-full mt-ds-xs",
           )}
@@ -140,7 +140,7 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
 
   return (
     <Card className="flex min-w-0 flex-col border-0 gap-ds-base p-ds-lg fit:min-h-0 fit:gap-ds-xxs fit:p-ds-sm roomy:gap-ds-xs roomy:p-ds-base">
-      <h2 className="flex items-center gap-ds-xxs whitespace-nowrap text-ds-sm fit:text-ds-xs font-ds-strong uppercase tracking-wide text-ds-text-secondary">
+      <h2 className="flex items-center gap-ds-xxs whitespace-nowrap font-ds-strong uppercase tracking-wide text-ds-text-secondary">
         Leave balance
         <HoverTip
           label="How leave balance is calculated"

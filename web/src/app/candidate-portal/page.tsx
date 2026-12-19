@@ -105,7 +105,7 @@ function CandidatePortalContent() {
         <header className="flex flex-wrap items-center justify-between gap-ds-sm">
           <div>
             <p className="text-ds-sm font-ds-strong uppercase text-ds-primary-text-active">Candidate Portal</p>
-            <h1 className="text-ds-xl font-ds-strong text-ds-text">My applications</h1>
+            <h1 className="font-ds-strong text-ds-text">My applications</h1>
             <p className="text-ds-base text-ds-text-secondary">Signed in as {account.email}</p>
           </div>
           <div className="flex gap-ds-xs">
@@ -116,7 +116,7 @@ function CandidatePortalContent() {
         <Card>
           <CardContent className="p-0">
             {myApplications.length ? (
-              <ul className="divide-y divide-ds-border-secondary">
+              <ul className="[&>:nth-child(even)]:bg-ds-fill-quaternary">
                 {myApplications.map((item) => {
                   const appliedJob = state.hiring.jobs.find((j) => j.id === item.job);
                   return (
@@ -153,7 +153,7 @@ function CandidatePortalContent() {
       <div className="mx-auto max-w-ds-screen-md px-ds-lg py-ds-xxl">
         <Card>
           <CardContent className="p-ds-xl text-center">
-            <h1 className="text-ds-xl font-ds-strong text-ds-text">Candidate link not found</h1>
+            <h1 className="font-ds-strong text-ds-text">Candidate link not found</h1>
             <p className="mt-ds-xs text-ds-base text-ds-text-secondary">
               Open a candidate from Hiring Workflow or apply on Public Careers.
             </p>
@@ -225,11 +225,11 @@ function CandidatePortalContent() {
 
   return (
     <div className="min-h-screen bg-ds-fill-quaternary">
-      <header className="border-b border-ds-border bg-ds-bg-container">
+      <header className="bg-ds-bg-container">
         <div className="mx-auto flex max-w-ds-screen-lg items-center justify-between px-ds-lg py-ds-base">
           <div>
             <p className="text-ds-sm font-ds-strong uppercase text-ds-primary-text-active">Candidate Portal</p>
-            <h1 className="text-ds-lg font-ds-strong text-ds-text">
+            <h1 className="font-ds-strong text-ds-text">
               {candidate.name} · {job?.title}
             </h1>
           </div>
@@ -354,7 +354,7 @@ function CandidatePortalContent() {
                   </Button>
                 </div>
               )}
-              <div className="border-t border-ds-border-secondary pt-ds-sm">
+              <div className="pt-ds-sm">
                 <Field label="Need a different time?">
                   <Textarea
                     rows={2}

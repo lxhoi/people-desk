@@ -11,8 +11,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       ref={ref}
       aria-invalid={invalid || props["aria-invalid"]}
       className={cn(
-        "flex h-ds-control w-full rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base text-ds-text placeholder:text-ds-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
-        invalid && "border-(length:--ds-line-width-bold) border-ds-error text-ds-red-7 focus-visible:ring-ds-error",
+        "flex h-ds-control w-full rounded-ds-lg bg-ds-fill-secondary px-ds-sm py-ds-xs text-ds-base text-ds-text placeholder:text-ds-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
+        invalid && "bg-ds-error-bg ring-2 ring-ds-error text-ds-red-7 focus-visible:ring-ds-error",
         className
       )}
       {...props}
@@ -26,7 +26,7 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
 }
 
 const TEXTAREA_CLASS =
-  "flex w-full rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base text-ds-text placeholder:text-ds-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50";
+  "flex w-full rounded-ds-lg bg-ds-fill-secondary px-ds-sm py-ds-xs text-ds-base text-ds-text placeholder:text-ds-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * Multi-line text field. With `maxLength`, a character counter ("12 / 500") sits under the field's right edge,
@@ -59,7 +59,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         aria-invalid={invalid || props["aria-invalid"]}
         className={cn(
           TEXTAREA_CLASS,
-          invalid && "border-(length:--ds-line-width-bold) border-ds-error text-ds-red-7 focus-visible:ring-ds-error",
+          invalid && "bg-ds-error-bg ring-2 ring-ds-error text-ds-red-7 focus-visible:ring-ds-error",
           className
         )}
         onChange={(event) => {
@@ -92,8 +92,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       ref={ref}
       aria-invalid={invalid || props["aria-invalid"]}
       className={cn(
-        "flex h-ds-control w-full rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm text-ds-base text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
-        invalid && "border-(length:--ds-line-width-bold) border-ds-error text-ds-red-7 focus-visible:ring-ds-error",
+        "flex h-ds-control w-full rounded-ds-lg bg-ds-fill-secondary px-ds-sm text-ds-base text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary disabled:cursor-not-allowed disabled:opacity-50",
+        invalid && "bg-ds-error-bg ring-2 ring-ds-error text-ds-red-7 focus-visible:ring-ds-error",
         className
       )}
       {...props}

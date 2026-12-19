@@ -179,7 +179,7 @@ function InvoicesInner({
     <div className="grid gap-ds-lg">
       <header className={PAGE_HEADER_CLASS}>
         <div>
-          <h1 className="text-ds-h3 font-ds-strong text-ds-text">Invoices</h1>
+          <h1 className="font-ds-strong text-ds-text">Invoices</h1>
         </div>
         <div className="flex flex-wrap items-center gap-ds-sm">
         <Button onClick={() => setCreateOpen(true)}>
@@ -193,7 +193,7 @@ function InvoicesInner({
       {invoiceFeedback ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-ds-sm rounded-ds-xl border border-ds-success-border bg-ds-success-bg px-ds-base py-ds-sm text-ds-base text-ds-success-text-active"
+          className="flex flex-wrap items-center justify-between gap-ds-sm rounded-ds-xl bg-ds-success-bg px-ds-base py-ds-sm text-ds-base text-ds-success-text-active"
         >
           <span className="font-semibold">{invoiceFeedback.message}</span>
           <div className="flex items-center gap-ds-xs">

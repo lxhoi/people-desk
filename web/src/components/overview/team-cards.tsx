@@ -35,7 +35,7 @@ const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString
 const money = (amount: number) => `$${amount.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 
 function SubHeading({ children }: { children: ReactNode }) {
-  return <h3 className="text-ds-sm font-ds-strong text-ds-text-secondary">{children}</h3>;
+  return <h3 className="font-ds-strong text-ds-text-secondary">{children}</h3>;
 }
 
 /* ---------- Manager: the team today ---------- */
@@ -143,7 +143,7 @@ export function TimeOffCalendarCard({ state, people, today, title, className }: 
                           holiday
                             ? "bg-ds-success-bg"
                             : request?.status === "Pending"
-                              ? "border border-dashed border-ds-primary bg-ds-bg-container text-ds-primary-text-active"
+                              ? "bg-ds-primary-bg text-ds-primary-text-active"
                               : request
                                 ? "bg-ds-primary-bg-hover text-ds-text"
                                 : "bg-ds-fill-quaternary",
@@ -340,7 +340,7 @@ export function HiringCard({ state, className }: { state: AppState; className?: 
               {jobs.map((job) => {
                 const candidates = active(job.id);
                 return (
-                  <tr key={job.id} className="border-t border-ds-border-secondary">
+                  <tr key={job.id} className="even:bg-ds-fill-quaternary">
                     <th scope="row" className="py-ds-sm fit:py-ds-xxs pr-ds-base text-left font-normal fit:whitespace-nowrap">
                       <Link href={`/hiring/jobs/${job.id}?tab=candidates`} className="text-ds-text hover:underline focus-visible:rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">{job.title}</Link>
                     </th>

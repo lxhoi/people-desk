@@ -284,7 +284,7 @@ export function CompanyFeedCard({ role, today, className }: { role: Role; today:
 
   return (
     <OverviewCard title="Company feed" className={className} scroll={false}>
-      <form onSubmit={submit} className="-mx-ds-lg grid gap-ds-xs border-b border-ds-border-secondary px-ds-lg pb-ds-base fit:-mx-ds-sm fit:px-ds-sm fit:pb-ds-sm roomy:-mx-ds-base roomy:px-ds-base">
+      <form onSubmit={submit} className="-mx-ds-lg grid gap-ds-xs px-ds-lg pb-ds-base fit:-mx-ds-sm fit:px-ds-sm fit:pb-ds-sm roomy:-mx-ds-base roomy:px-ds-base">
         {canAnnounce ? (
           <div role="group" aria-label="Post type" className="flex gap-ds-xxs">
             {(["shoutout", "announcement"] as const).map((value) => (

@@ -18,7 +18,7 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100vh-var(--spacing-ds-xxl))] w-[min(var(--spacing-ds-modal-md),calc(100vw-var(--spacing-ds-xl)))] -translate-x-1/2 -translate-y-1/2 gap-ds-base overflow-y-auto rounded-ds-xxl border border-ds-border bg-ds-bg-container p-ds-lg shadow-ds-secondary focus:outline-none",
+        "fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100vh-var(--spacing-ds-xxl))] w-[min(var(--spacing-ds-modal-md),calc(100vw-var(--spacing-ds-xl)))] -translate-x-1/2 -translate-y-1/2 gap-ds-base overflow-y-auto rounded-ds-xxl bg-ds-bg-container p-ds-lg shadow-ds-secondary focus:outline-none",
         className
       )}
       {...props}
@@ -26,7 +26,7 @@ export const DialogContent = React.forwardRef<
       {children}
       {hideClose ? null : <DialogPrimitive.Close
         aria-label="Close dialog"
-        className="absolute right-ds-base top-ds-base inline-flex h-ds-xl w-ds-xl items-center justify-center rounded-ds-lg border border-ds-border text-ds-text-secondary hover:bg-ds-primary-bg hover:text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+        className="absolute right-ds-base top-ds-base inline-flex h-ds-xl w-ds-xl items-center justify-center rounded-ds-lg bg-ds-fill-secondary text-ds-text-secondary hover:bg-ds-primary-bg hover:text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
       >
         <X className="h-ds-base w-ds-base" />
       </DialogPrimitive.Close>}
@@ -43,7 +43,7 @@ export const DialogTitle = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn("text-ds-lg font-ds-strong text-ds-text", className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn("font-ds-strong text-ds-text", className)} {...props} />
 ));
 DialogTitle.displayName = "DialogTitle";
 
@@ -81,7 +81,7 @@ export function ConfirmDialogContent({
       <div className="flex gap-ds-base">
         <AlertCircle aria-hidden="true" className="mt-ds-xxs size-ds-modal-icon shrink-0 fill-ds-warning text-ds-text-light-solid" />
         <div className="grid min-w-0 gap-ds-xs">
-          <DialogPrimitive.Title className="text-ds-lg font-ds-strong text-ds-text">{title}</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="font-ds-strong text-ds-text">{title}</DialogPrimitive.Title>
           {description ? (
             <DialogPrimitive.Description className="text-ds-base text-ds-text">{description}</DialogPrimitive.Description>
           ) : null}

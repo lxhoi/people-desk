@@ -189,7 +189,7 @@ function WorkspaceNavigationLinks({
               />
             </button>
             {open ? (
-              <ul id={listId} className="ml-ds-md grid gap-ds-xxs border-l border-ds-border pl-ds-xs">
+              <ul id={listId} className="ml-ds-md grid gap-ds-xxs pl-ds-xs">
                 {items.map((item) => {
                   const active = isHrefActive(item.href, activeHref, search);
                   return (
@@ -231,7 +231,7 @@ function resolveTabTitle(activeHref: string, search: URLSearchParams) {
 
 function HeaderTitle({ pageTitle, activeHref, search }: { pageTitle?: string; activeHref: string; search: URLSearchParams }) {
   const title = pageTitle ?? resolveTabTitle(activeHref, search);
-  return title ? <p className="truncate text-ds-h3 font-ds-strong text-ds-text">{title}</p> : null;
+  return title ? <p className="truncate text-ds-lg font-ds-strong text-ds-text">{title}</p> : null;
 }
 
 function HeaderTitleWithSearch(props: { pageTitle?: string; activeHref: string }) {
@@ -241,7 +241,7 @@ function HeaderTitleWithSearch(props: { pageTitle?: string; activeHref: string }
 
 /** The page's title row: a white bar across the top of the main column, title on the left, actions and HeaderUtilities on the right. */
 export const PAGE_HEADER_CLASS =
-  "sticky top-0 z-30 -mx-ds-base flex flex-wrap items-center justify-between gap-ds-base border-b border-ds-border bg-ds-bg-container px-ds-base py-ds-sm sm:-mx-ds-lg sm:px-ds-lg lg:pl-[var(--shell-inset,var(--spacing-ds-lg))] xl:-mx-ds-xl xl:px-ds-xl xl:pl-[var(--shell-inset,var(--spacing-ds-xl))]";
+  "sticky top-0 z-30 -mx-ds-base flex flex-wrap items-center justify-between gap-ds-base bg-ds-bg-container px-ds-base py-ds-sm sm:-mx-ds-lg sm:px-ds-lg lg:pl-[var(--shell-inset,var(--spacing-ds-lg))] xl:-mx-ds-xl xl:px-ds-xl xl:pl-[var(--shell-inset,var(--spacing-ds-xl))]";
 
 type ShellContextValue = { openNavigation: () => void; registerHeader: () => () => void };
 const ShellContext = createContext<ShellContextValue | null>(null);
@@ -288,7 +288,7 @@ function AccountMenu({ showName = false }: { showName?: boolean }) {
           align={showName ? "start" : "end"}
           sideOffset={8}
           collisionPadding={12}
-          className="z-50 grid w-ds-list-content gap-ds-sm rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-sm shadow-ds-secondary"
+          className="z-50 grid w-ds-list-content gap-ds-sm rounded-ds-xl bg-ds-bg-container p-ds-sm shadow-ds-secondary"
         >
           <Field label="View as role">
             <RoleSelect />
@@ -356,7 +356,7 @@ export function QuickSearch({ inSidebar = false }: { inSidebar?: boolean }) {
         aria-label="Quick search"
         aria-keyshortcuts="Meta+K Control+K"
         placeholder="Quick search"
-        className="h-ds-control w-full rounded-ds-lg border border-transparent bg-ds-fill-tertiary pl-ds-xl pr-ds-xl text-ds-base text-ds-text outline-none placeholder:text-ds-text-secondary focus-visible:border-ds-primary focus-visible:bg-ds-bg-container focus-visible:ring-2 focus-visible:ring-ds-primary"
+        className="h-ds-control w-full rounded-ds-lg bg-ds-fill-tertiary pl-ds-xl pr-ds-xl text-ds-base text-ds-text outline-none placeholder:text-ds-text-secondary focus-visible:bg-ds-bg-container focus-visible:ring-2 focus-visible:ring-ds-primary"
       />
       <kbd aria-hidden="true" className="pointer-events-none absolute right-ds-sm top-1/2 -translate-y-1/2 font-sans text-ds-sm font-ds-strong text-ds-text-secondary">⌘K</kbd>
     </form>
@@ -407,7 +407,7 @@ function MenuSearch({ value, onChange }: { value: string; onChange: (value: stri
         onKeyDown={(event) => {
           if (event.key === "Escape") onChange("");
         }}
-        className="h-ds-control w-full rounded-ds-lg border border-ds-border bg-ds-bg-container pl-ds-xl pr-ds-sm text-ds-base text-ds-text outline-none placeholder:text-ds-text-placeholder focus-visible:border-ds-primary focus-visible:ring-2 focus-visible:ring-ds-primary"
+        className="h-ds-control w-full rounded-ds-lg bg-ds-fill-secondary pl-ds-xl pr-ds-sm text-ds-base text-ds-text outline-none placeholder:text-ds-text-placeholder focus-visible:ring-2 focus-visible:ring-ds-primary"
       />
     </form>
   );
@@ -544,7 +544,7 @@ function SidebarDropdown({ module, open, activeHref, search }: { module: NavModu
         <ChevronDown className={cn("size-ds-base shrink-0 text-ds-text-secondary transition-transform", open && "rotate-180")} aria-hidden="true" />
       </button>
       {open ? (
-        <ul id={listId} aria-label={module.label} className="ml-ds-md grid gap-ds-xxs border-l border-ds-border pl-ds-xs">
+        <ul id={listId} aria-label={module.label} className="ml-ds-md grid gap-ds-xxs pl-ds-xs">
           {items.map((leaf) => (
             <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} />
           ))}
@@ -634,7 +634,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
         </nav>
       </div>
 
-      <div className="flex shrink-0 items-center gap-ds-xs border-t border-ds-border-secondary py-ds-sm pl-ds-base pr-ds-xs">
+      <div className="flex shrink-0 items-center gap-ds-xs bg-ds-fill-tertiary py-ds-sm pl-ds-base pr-ds-xs">
         <AccountMenu showName />
         <HrNotifications />
       </div>
@@ -692,7 +692,7 @@ export function AppShell({ children, activeNavHref, pageTitle, plainHeader = fal
       <div className="min-h-screen bg-ds-bg-layout lg:h-dvh lg:min-h-0">
       <div className={cn("relative flex min-h-screen text-ds-text lg:h-full lg:min-h-0", sidebarCollapsed && plainHeader && "lg:flex-col")}>
         {sidebarCollapsed && plainHeader ? (
-          <div className={cn(COLLAPSED_BAR_CLASS, "shrink-0 border-b border-ds-border-secondary bg-ds-bg-container")}>
+          <div className={cn(COLLAPSED_BAR_CLASS, "shrink-0 bg-ds-bg-container")}>
             <CollapsedSidebarContent />
           </div>
         ) : null}
@@ -702,7 +702,7 @@ export function AppShell({ children, activeNavHref, pageTitle, plainHeader = fal
         </Suspense>
 
         <Dialog open={navigationOpen} onOpenChange={setNavigationOpen}>
-          <DialogContent className="inset-y-0 left-0 flex h-dvh max-h-none w-[min(19rem,calc(100vw-2rem))] translate-x-0 translate-y-0 flex-col gap-ds-md rounded-none border-0 border-r border-ds-border p-ds-base">
+          <DialogContent className="inset-y-0 left-0 flex h-dvh max-h-none w-[min(19rem,calc(100vw-2rem))] translate-x-0 translate-y-0 flex-col gap-ds-md rounded-none border-0 p-ds-base">
             <DialogTitle className="sr-only">{DEMO_COMPANY.name} workspace</DialogTitle>
             <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
             <div className="grid gap-ds-base pr-ds-xxl">

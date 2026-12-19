@@ -155,7 +155,7 @@ function Sparkline({ values, label, pointLabels }: { values: number[]; label: st
                 <span
                   role="tooltip"
                   className={cn(
-                    "pointer-events-none absolute bottom-full z-10 mb-ds-xs whitespace-nowrap rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-sm font-ds-strong text-ds-text shadow-ds-secondary",
+                    "pointer-events-none absolute bottom-full z-10 mb-ds-xs whitespace-nowrap rounded-ds-lg bg-ds-bg-container px-ds-sm py-ds-xs text-ds-sm font-ds-strong text-ds-text shadow-ds-secondary",
                     index === 0 ? "left-0" : index === points.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
                   )}
                 >
@@ -192,7 +192,7 @@ export function HoverCard({ label, content, children }: { label: string; content
           id={id}
           role="tooltip"
           aria-label={label}
-          className="pointer-events-none absolute right-0 top-full z-20 mt-ds-xs grid w-ds-screen-xs min-w-full grid-cols-1 gap-ds-sm rounded-ds-lg border border-ds-border bg-ds-bg-container p-ds-sm shadow-ds-secondary"
+          className="pointer-events-none absolute right-0 top-full z-20 mt-ds-xs grid w-ds-screen-xs min-w-full grid-cols-1 gap-ds-sm rounded-ds-lg bg-ds-bg-container p-ds-sm shadow-ds-secondary"
         >
           <p className="text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">{label}</p>
           {content}

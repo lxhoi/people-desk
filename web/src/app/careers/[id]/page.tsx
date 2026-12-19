@@ -37,12 +37,12 @@ export default async function CareerDetailPage({
 
   return (
     <div className="min-h-screen bg-ds-fill-quaternary">
-      <header className="border-b border-ds-border bg-ds-bg-container">
+      <header className="bg-ds-bg-container">
         <div className="mx-auto flex max-w-ds-screen-lg items-center justify-between px-ds-lg py-ds-base">
           <Link href="/careers" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">
             ← All open roles
           </Link>
-          <WorkspaceLink className="rounded-ds-lg border border-ds-border px-ds-sm py-ds-xs text-ds-base font-ds-strong text-ds-text hover:bg-ds-primary-bg" />
+          <WorkspaceLink className="rounded-ds-lg bg-ds-fill-secondary px-ds-sm py-ds-xs text-ds-base font-ds-strong text-ds-text hover:bg-ds-primary-bg" />
         </div>
       </header>
 

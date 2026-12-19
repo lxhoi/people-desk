@@ -11,7 +11,9 @@ For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow
 
 ## Standing requirements (Hoi)
 
-- Across all roles and routes, separate cards and selected tabs with tonal backgrounds. Keep keyboard focus indicators, form control boundaries and meaningful data separators visible.
+- App headings use the shared H1–H5 scale of 20, 16, 14, 12 and 10 px. Keep metric values independent.
+
+- Across all roles and routes, separate cards and selected tabs with tonal backgrounds. Use tonal fills for inputs, secondary buttons, feed composers, sidebar footers and alternating rows. Preserve focus and validation cues, chart marks and calendar time guides.
 - Every colour, spacing, radius, size, shadow and layout width uses an existing DS token or variable. Replace hardcoded values with the nearest existing token. Never create a new colour.
 - Use DS components (Modal, Form Item, Button, Tag, Alert, Checkbox...), never hand-built frames.
 - Icons use icon colour tokens (`colorIcon`, `colorIconHover`, status colours), not text tokens.

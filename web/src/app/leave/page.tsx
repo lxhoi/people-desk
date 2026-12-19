@@ -116,7 +116,7 @@ function LeaveInner({ dayParam }: { dayParam: string | null }) {
     <div className="grid gap-ds-base">
       <header className={PAGE_HEADER_CLASS}>
         <div>
-          <h1 className="text-ds-h3 font-ds-strong text-ds-text">Leave requests</h1>
+          <h1 className="font-ds-strong text-ds-text">Leave requests</h1>
         </div>
         <div className="flex flex-wrap items-center gap-ds-sm">
           <Button onClick={() => setOpen(true)}>

@@ -293,7 +293,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !mutation.isPending) onClose(); }}>
       <DialogContent className="w-[min(var(--spacing-ds-modal-lg),calc(100vw-var(--spacing-ds-xl)))] gap-0 p-0">
-        <DialogHeader className="border-b border-ds-border px-ds-lg py-ds-md pr-ds-xxl">
+        <DialogHeader className="bg-ds-fill-quaternary px-ds-lg py-ds-md pr-ds-xxl">
           <DialogTitle>{step === "stages" ? "Add or edit workflow stages" : workflow || job ? "Edit workflow" : "Create new workflow"}</DialogTitle>
           <DialogDescription>
             {step === "stages" ? currentName : job ? `Configure the workflow for ${job.title}.` : "Name the workflow and choose where it can be used."}
@@ -332,13 +332,13 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
               </>
             )}
             <section aria-labelledby="current-workflow-title" className="grid min-w-0 gap-ds-xs">
-              <h3 id="current-workflow-title" className="text-ds-base font-ds-strong">Current workflow</h3>
+              <h3 id="current-workflow-title" className="font-ds-strong">Current workflow</h3>
               <div className="min-w-0 overflow-x-auto pb-ds-xxs">
                 <ol role="list" aria-label="Workflow stage types" className="flex w-max gap-ds-sm">
                   {phaseOrder.map((phase) => {
                     const Icon = PHASE_ICONS[phase];
                     return (
-                      <li key={phase} className="flex w-ds-input-number flex-col items-center justify-center gap-ds-xs rounded-ds-lg border border-dashed border-ds-border bg-ds-bg-layout px-ds-xs py-ds-sm text-center text-ds-sm text-ds-text-secondary">
+                      <li key={phase} className="flex w-ds-input-number flex-col items-center justify-center gap-ds-xs rounded-ds-lg bg-ds-bg-layout px-ds-xs py-ds-sm text-center text-ds-sm text-ds-text-secondary">
                         <Icon className="size-ds-base text-ds-primary-text-active" aria-hidden="true" />
                         {PIPELINE_PHASES[phase].label}
                       </li>
@@ -347,7 +347,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                 </ol>
               </div>
             </section>
-            <DialogFooter className="border-t border-ds-border pt-ds-base">
+            <DialogFooter className="pt-ds-base">
               <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
               <Button type="submit">Save and proceed</Button>
             </DialogFooter>
@@ -457,14 +457,14 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
                       </div>
                     </form>
                   ) : null}
-                  <Button type="button" variant="secondary" size="sm" className="border-dashed text-ds-primary-text-active" disabled={Boolean(stageDraft)} aria-label={`Add stage to ${label}`} onClick={() => openStage({ id: uid(), name: "", criteria: "", phase, kind })}>
+                  <Button type="button" variant="secondary" size="sm" className="text-ds-primary-text-active" disabled={Boolean(stageDraft)} aria-label={`Add stage to ${label}`} onClick={() => openStage({ id: uid(), name: "", criteria: "", phase, kind })}>
                       <Plus className="size-ds-base" aria-hidden="true" /> Add stage
                   </Button>
                 </fieldset>
               );
             })}
             {error ? <p role="alert" className="text-ds-base text-ds-red-7">{error}</p> : null}
-            <DialogFooter className="border-t border-ds-border pt-ds-base">
+            <DialogFooter className="pt-ds-base">
               <Button type="button" variant="ghost" disabled={mutation.isPending || Boolean(stageDraft)} onClick={() => { setError(""); setStep("details"); }}>Back</Button>
               <Button type="button" variant="secondary" disabled={mutation.isPending} onClick={onClose}>Cancel</Button>
               <Button type="button" disabled={mutation.isPending || Boolean(stageDraft)} onClick={saveWorkflow}>
@@ -476,7 +476,7 @@ export function WorkflowBuilderDialog({ workflow, job, onClose }: WorkflowBuilde
         {dragPreview ? createPortal(
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed z-[100] flex max-w-ds-cascader items-center gap-ds-xs rounded-ds-lg border border-ds-primary-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base font-ds-strong text-ds-text shadow-ds-secondary backdrop-blur-sm"
+            className="pointer-events-none fixed z-[100] flex max-w-ds-cascader items-center gap-ds-xs rounded-ds-lg bg-ds-bg-container px-ds-sm py-ds-xs text-ds-base font-ds-strong text-ds-text shadow-ds-secondary backdrop-blur-sm"
             style={{ left: dragPreview.x, top: dragPreview.y }}
           >
             <GripVertical className="size-ds-base shrink-0 text-ds-primary-text-active" />

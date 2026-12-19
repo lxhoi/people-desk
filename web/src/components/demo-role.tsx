@@ -46,7 +46,7 @@ export function ExternalRoleBar() {
   const { data: state } = useAppState();
   if (isWorkspaceRole(state.role)) return null;
   return (
-    <div className="fixed bottom-ds-base right-ds-base z-40 flex items-center gap-ds-sm rounded-ds-xl border border-ds-border bg-ds-bg-container py-ds-xs pl-ds-base pr-ds-xs shadow-ds-secondary">
+    <div className="fixed bottom-ds-base right-ds-base z-40 flex items-center gap-ds-sm rounded-ds-xl bg-ds-bg-container py-ds-xs pl-ds-base pr-ds-xs shadow-ds-secondary">
       <span className="text-ds-sm text-ds-text-secondary">Demo · viewing as</span>
       <RoleSelect className="w-auto" />
     </div>
@@ -71,7 +71,7 @@ export function ExternalRoleGate({ role }: { role: Role }) {
     <div className="grid min-h-screen place-items-center bg-ds-bg-layout px-ds-lg">
       <Card className="w-full max-w-ds-screen-sm">
         <CardContent className="grid justify-items-center gap-ds-xs p-ds-xl text-center">
-          <h1 className="text-ds-xl font-ds-strong text-ds-text">The workspace is for employees</h1>
+          <h1 className="font-ds-strong text-ds-text">The workspace is for employees</h1>
           <p className="text-ds-base text-ds-text-secondary">
             {candidate
               ? "As a candidate you can browse open roles and follow your applications in the Candidate Portal."

@@ -76,7 +76,7 @@ export function WorkflowStageOverview({ name, stages }: { name: string; stages: 
       <div id={panelId} hidden={!selected}>
         {selected ? (
           <section aria-label={`${groupLabel(selected)} child stages`} className="mt-ds-base rounded-ds-xl bg-ds-primary-bg p-ds-base">
-            <h3 className="text-ds-base font-ds-strong text-ds-text">Child stages · {groupLabel(selected)}</h3>
+            <h3 className="font-ds-strong text-ds-text">Child stages · {groupLabel(selected)}</h3>
             <ol role="list" className="relative mt-ds-sm grid gap-ds-xs border-l border-ds-primary-border pl-ds-base">
               {selected.stages.map((stage, index) => (
                 <li key={stage.id} className="relative flex items-start gap-ds-sm rounded-ds-lg bg-ds-bg-container px-ds-sm py-ds-sm text-ds-base before:pointer-events-none before:absolute before:top-ds-md before:-left-[calc(var(--spacing-ds-base)+var(--ds-line-width))] before:w-ds-base before:border-t before:border-ds-primary-border">

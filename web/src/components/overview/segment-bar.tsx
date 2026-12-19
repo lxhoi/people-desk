@@ -38,7 +38,7 @@ function SegmentTooltip({ id, align, children }: { id: string; align: TipAlign; 
       role="tooltip"
       id={id}
       className={cn(
-        "pointer-events-none absolute bottom-full z-20 mb-ds-xs grid w-max max-w-[min(var(--spacing-ds-screen-xs),calc(100vw-var(--spacing-ds-xl)))] gap-ds-xxs whitespace-normal rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-left text-ds-sm text-ds-text-secondary shadow-ds-secondary",
+        "pointer-events-none absolute bottom-full z-20 mb-ds-xs grid w-max max-w-[min(var(--spacing-ds-screen-xs),calc(100vw-var(--spacing-ds-xl)))] gap-ds-xxs whitespace-normal rounded-ds-lg bg-ds-bg-container px-ds-sm py-ds-xs text-left text-ds-sm text-ds-text-secondary shadow-ds-secondary",
         align === "start" ? "left-0" : align === "end" ? "right-0" : "left-1/2 -translate-x-1/2",
       )}
     >

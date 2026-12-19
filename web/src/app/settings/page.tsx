@@ -13,7 +13,7 @@ import { useResetAppState } from "@/lib/queries";
 /** One read-only line of a settings card: label on the left, value on the right. */
 function SettingRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-ds-xs border-t border-ds-border-secondary py-ds-sm first:border-t-0">
+    <div className="flex flex-wrap items-center justify-between gap-ds-xs py-ds-sm">
       <span className="text-ds-base text-ds-text-secondary">{label}</span>
       <span className="text-ds-base font-ds-strong text-ds-text">{value}</span>
     </div>

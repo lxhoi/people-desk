@@ -138,7 +138,7 @@ function InterviewList({ candidates, showJob }: { candidates: CandidateApplicati
 
   return (
     <>
-      <ul role="list" className="divide-y divide-ds-border">
+      <ul role="list" className="[&>:nth-child(even)]:bg-ds-fill-quaternary">
         {candidates.map((item) => {
           const interview = item.interviews[item.stage];
           const evaluated = interview?.status === "Completed" && Boolean(item.reviews[item.stage]);
@@ -200,7 +200,7 @@ export function InterviewerHiring() {
   return (
     <div className="grid gap-ds-md">
       <header>
-        <h1 className="text-ds-h3 font-ds-strong text-ds-text">Hiring</h1>
+        <h1 className="font-ds-strong text-ds-text">Hiring</h1>
         <p className="mt-ds-xs text-ds-base text-ds-text-secondary">
           Interviews assigned to you and the jobs you help hire for. HR manages jobs, workflows and candidate decisions.
         </p>
@@ -213,13 +213,13 @@ export function InterviewerHiring() {
             <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{formatCount(myInterviews.length)} candidate{myInterviews.length === 1 ? "" : "s"} to interview</p>
           </div>
         </CardHeader>
-        <CardContent className="border-t border-ds-border p-0">
+        <CardContent className="p-0">
           <InterviewList candidates={myInterviews} showJob />
         </CardContent>
       </Card>
 
       <section className="grid gap-ds-sm">
-        <h2 className="text-ds-lg font-ds-strong text-ds-text">My jobs</h2>
+        <h2 className="font-ds-strong text-ds-text">My jobs</h2>
         {jobs.length ? jobs.map((job) => {
           const count = myInterviews.filter((candidate) => candidate.job === job.id).length;
           return (
@@ -249,14 +249,14 @@ export function InterviewerJobDetail({ job }: { job: Job }) {
     <div className="grid gap-ds-md">
       <Link href="/hiring" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">← Back to Job list</Link>
       <header className="rounded-ds-xl bg-ds-bg-container px-ds-lg py-ds-md">
-        <h1 className="text-ds-h3 font-ds-strong text-ds-text">{job.title}</h1>
+        <h1 className="font-ds-strong text-ds-text">{job.title}</h1>
         <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{[job.department, job.location].join(" · ")}</p>
       </header>
       <Card>
         <CardHeader>
           <CardTitle>My interviews for this job</CardTitle>
         </CardHeader>
-        <CardContent className="border-t border-ds-border p-0">
+        <CardContent className="p-0">
           <InterviewList candidates={myInterviews} showJob={false} />
         </CardContent>
       </Card>

@@ -41,7 +41,7 @@ const SCROLL_AREA = "outline-none focus-visible:ring-2 focus-visible:ring-inset 
 const ROW_LAYOUT = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-ds-sm gap-y-ds-xxs px-ds-sm py-ds-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-ds-base";
 const ROW_TIME = "col-start-1 row-start-2 flex min-w-0 flex-wrap items-baseline gap-x-ds-xs gap-y-ds-xxs tabular-nums sm:col-start-2 sm:row-start-1 sm:justify-end sm:gap-x-ds-base";
 const ROW_ACTIONS = "col-start-2 row-span-2 row-start-1 flex items-center gap-ds-xs sm:col-start-3 sm:row-span-1";
-const SECONDARY_ACTION = "border-line bg-surface text-foreground hover:bg-surface-muted";
+const SECONDARY_ACTION = "bg-ds-fill-secondary text-foreground hover:bg-surface-muted";
 /** Start timer: tinted primary so it stands out from the row's other actions. */
 const START_TIMER_STYLE = "border-ds-primary-border bg-ds-primary-bg font-ds-strong text-ds-primary-text-active hover:bg-ds-primary-bg-hover";
 const STOP_TIMER_STYLE = "border-ds-error bg-ds-error text-white hover:bg-ds-error-hover";
@@ -152,7 +152,7 @@ function InfoTooltip({
           role="tooltip"
           onMouseEnter={show}
           onMouseLeave={scheduleHide}
-          className="fixed z-[100] w-max max-w-[min(18rem,calc(100vw-1rem))] whitespace-pre-wrap rounded-ds-lg border border-line bg-surface px-ds-sm py-ds-xs text-left text-ds-sm font-normal text-foreground shadow-ds-secondary"
+          className="fixed z-[100] w-max max-w-[min(18rem,calc(100vw-1rem))] whitespace-pre-wrap rounded-ds-lg bg-surface px-ds-sm py-ds-xs text-left text-ds-sm font-normal text-foreground shadow-ds-secondary"
         >
           {message}
         </div>,
@@ -517,7 +517,7 @@ export function TimesheetView({
       <CardContent className="flex min-h-0 flex-1 flex-col p-0">
         {period === "day" ? (
           <>
-            <div className="grid shrink-0 gap-ds-xs border-b border-line px-ds-xs py-ds-xs sm:grid-cols-[minmax(0,1fr)_auto] sm:px-ds-base">
+            <div className="grid shrink-0 gap-ds-xs px-ds-xs py-ds-xs sm:grid-cols-[minmax(0,1fr)_auto] sm:px-ds-base">
               <div className="grid min-w-0 grid-cols-7 gap-ds-xxs" role="group" aria-label="Days of the week">
                 {days.map((day) => {
                   const total = dailyTotals.get(day) ?? 0;
@@ -537,13 +537,13 @@ export function TimesheetView({
                   );
                 })}
               </div>
-              <div className="flex items-center justify-between gap-ds-xs border-t border-line px-ds-xs pt-ds-xs text-ds-sm text-muted sm:min-w-24 sm:flex-col sm:justify-center sm:gap-ds-xxs sm:border-t-0 sm:border-l sm:px-ds-sm sm:pt-0">
+              <div className="flex items-center justify-between gap-ds-xs px-ds-xs pt-ds-xs text-ds-sm text-muted sm:min-w-24 sm:flex-col sm:justify-center sm:gap-ds-xxs sm:px-ds-sm sm:pt-0">
                 <span>Week total</span>
                 <strong className="text-ds-base font-ds-strong tabular-nums text-ds-text">{duration(weekTotal)}</strong>
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-b border-line px-ds-sm py-ds-sm sm:px-ds-base">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs px-ds-sm py-ds-sm sm:px-ds-base">
               <div>
                 <p className="text-ds-sm font-medium text-muted">Daily total</p>
                 <DailyTotal seconds={dayTotal} leaveDay={selectedDay} />
@@ -562,7 +562,7 @@ export function TimesheetView({
 
             <div className={SCROLL_AREA} role="region" aria-label="Daily time entries" tabIndex={0}>
               {dayEntries.length || missingRows.length ? (
-                <div className="divide-y divide-line">
+                <div className="[&>:nth-child(even)]:bg-ds-fill-quaternary">
                   {dayEntries.map(entryRow)}
                   {missingRows.map((row) => {
                     const task = taskMap.get(row.task);
@@ -618,7 +618,7 @@ export function TimesheetView({
                 </div>
               )}
             </div>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-t border-line bg-background px-ds-sm py-ds-xs sm:px-ds-base">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs bg-background px-ds-sm py-ds-xs sm:px-ds-base">
               <Button
                 variant="secondary"
                 size="sm"
@@ -638,7 +638,7 @@ export function TimesheetView({
             <div className={cn("overflow-x-auto", SCROLL_AREA)} role="region" aria-label="Weekly timesheet" tabIndex={0}>
               <table className="w-full min-w-[820px] border-separate border-spacing-0 text-ds-base lg:h-full">
                 <thead className="lg:sticky lg:top-0 lg:z-20">
-                  <tr className="bg-background [&>th]:border-b [&>th]:border-line lg:h-px">
+                  <tr className="bg-background lg:h-px">
                     <th scope="col" className="sticky left-0 z-10 bg-background px-ds-sm py-ds-sm text-left text-ds-sm font-medium text-muted">
                       Task / project
                     </th>
@@ -662,7 +662,7 @@ export function TimesheetView({
                         </th>
                       );
                     })}
-                    <th scope="col" className="border-l bg-ds-fill-secondary px-ds-base py-ds-sm text-right text-ds-sm font-ds-strong whitespace-nowrap text-ds-text">
+                    <th scope="col" className="bg-ds-fill-secondary px-ds-base py-ds-sm text-right text-ds-sm font-ds-strong whitespace-nowrap text-ds-text">
                       Week total
                     </th>
                   </tr>
@@ -675,8 +675,8 @@ export function TimesheetView({
                     );
                     const total = taskEntries.reduce((sum, entry) => sum + entry.seconds, 0);
                     return (
-                      <tr key={`${project}:${task}`} className="[&>*]:border-b [&>*]:border-line lg:h-px">
-                        <th scope="row" className="sticky left-0 z-10 w-36 min-w-36 border-r border-line bg-surface px-ds-sm py-ds-sm text-left sm:w-52 sm:min-w-52">
+                      <tr key={`${project}:${task}`} className="even:bg-ds-fill-quaternary lg:h-px">
+                        <th scope="row" className="sticky left-0 z-10 w-36 min-w-36 bg-surface px-ds-sm py-ds-sm text-left sm:w-52 sm:min-w-52">
                           <TaskLabel task={taskInfo} project={projectMap.get(project)} taskId={task} projectId={project} />
                         </th>
                         {days.map((day) => {
@@ -718,7 +718,7 @@ export function TimesheetView({
                             </td>
                           );
                         })}
-                        <td className="border-l border-line px-ds-base text-right text-ds-base font-semibold tabular-nums text-foreground">
+                        <td className="px-ds-base text-right text-ds-base font-semibold tabular-nums text-foreground">
                           {duration(total)}
                         </td>
                       </tr>
@@ -738,27 +738,27 @@ export function TimesheetView({
                     </tr>
                   ) : null}
                   <tr aria-hidden="true" className="hidden lg:table-row">
-                    <td className="sticky left-0 z-10 border-r border-line bg-surface" />
+                    <td className="sticky left-0 z-10 bg-surface" />
                     {days.map((day) => <td key={day} className={day === today ? "bg-accent-soft/40" : undefined} />)}
-                    <td className="border-l border-line" />
+                    <td />
                   </tr>
                 </tbody>
                 <tfoot className="lg:sticky lg:bottom-0 lg:z-20">
-                  <tr className="bg-background font-semibold [&>*]:border-t [&>*]:border-line lg:h-px">
+                  <tr className="bg-background font-semibold lg:h-px">
                     <th scope="row" className="sticky left-0 z-10 bg-background px-ds-sm py-ds-sm text-left text-ds-sm font-medium text-muted">Daily total</th>
                     {days.map((day) => (
                       <td key={day} className={cn("bg-background px-ds-xs py-ds-sm text-center", day === today && "bg-accent-soft")}>
                         <DailyTotal seconds={dailyTotals.get(day) ?? 0} />
                       </td>
                     ))}
-                    <td className="border-l border-line bg-ds-fill-secondary px-ds-base py-ds-sm text-right font-ds-strong tabular-nums text-ds-text">
+                    <td className="bg-ds-fill-secondary px-ds-base py-ds-sm text-right font-ds-strong tabular-nums text-ds-text">
                       {duration(weekTotal)}
                     </td>
                   </tr>
                 </tfoot>
               </table>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-t border-line bg-background px-ds-sm py-ds-xs sm:px-ds-base">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs bg-background px-ds-sm py-ds-xs sm:px-ds-base">
               <Button
                 size="sm"
                 variant="secondary"
@@ -775,14 +775,14 @@ export function TimesheetView({
 
         {period === "month" ? (
           <>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-b border-line px-ds-sm py-ds-xs sm:px-ds-base">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs px-ds-sm py-ds-xs sm:px-ds-base">
               <Select
                 aria-label="Calendar range"
                 value={calendarView}
                 onChange={(event) =>
                   setCalendarView(event.target.value as "day" | "five-day" | "week")
                 }
-                className="h-ds-control-lg w-32 border-line bg-surface text-foreground sm:h-9 sm:w-36"
+                className="h-ds-control-lg w-32 bg-ds-fill-secondary text-foreground sm:h-9 sm:w-36"
               >
                 <option value="day">Day view</option>
                 <option value="five-day">5-day view</option>
@@ -794,7 +794,7 @@ export function TimesheetView({
               </Button>
             </div>
             {calendarEntries.length === 0 ? (
-              <div className="grid shrink-0 justify-items-center gap-ds-sm border-b border-line px-ds-base py-ds-xl text-center">
+              <div className="grid shrink-0 justify-items-center gap-ds-sm px-ds-base py-ds-xl text-center">
                 <p className="text-ds-base text-muted">No time entries this week. Drag on the calendar to log a time range, or start a timer.</p>
                 <Button size="sm" variant="secondary" className={cn("h-ds-control-lg sm:h-ds-xl", SECONDARY_ACTION)} onClick={() => onStartTimerForDay(today)}>
                   <Play className="size-3.5" aria-hidden="true" />
@@ -804,7 +804,7 @@ export function TimesheetView({
             ) : null}
             <div ref={calendarViewport} className={cn("overflow-x-auto", SCROLL_AREA)} role="region" aria-label="Calendar timesheet" tabIndex={0}>
               <div
-                className="grid border-b border-line bg-background text-ds-sm lg:sticky lg:top-0 lg:z-30"
+                className="grid bg-background text-ds-sm lg:sticky lg:top-0 lg:z-30"
                 style={calendarGridStyle}
               >
                 <div />
@@ -885,7 +885,7 @@ export function TimesheetView({
                                 `${String(Math.min(23, hour + 1)).padStart(2, "0")}:${hour === 23 ? "59" : "00"}`
                               )
                             }
-                            className="absolute right-1 top-1 rounded-ds-sm border border-line bg-surface px-ds-xs py-ds-xxs text-ds-xxs font-medium text-accent-hover opacity-0 transition-opacity outline-none group-hover/hour:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent"
+                            className="absolute right-1 top-1 rounded-ds-sm bg-ds-fill-secondary px-ds-xs py-ds-xxs text-ds-xxs font-medium text-accent-hover opacity-0 transition-opacity outline-none group-hover/hour:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent"
                           >
                             + Add time
                           </button>
@@ -893,7 +893,7 @@ export function TimesheetView({
                       ))}
                       {calendarSelection?.day === day && calendarSelection.end > calendarSelection.start ? (
                         <div
-                          className="pointer-events-none absolute left-1 right-1 z-20 rounded-ds-base border border-accent bg-accent-soft/90 px-ds-xs py-ds-xxs text-ds-sm font-semibold text-accent-hover"
+                          className="pointer-events-none absolute left-1 right-1 z-20 rounded-ds-base bg-accent-soft/90 px-ds-xs py-ds-xxs text-ds-sm font-semibold text-accent-hover"
                           style={{
                             top: (calendarSelection.start / 60) * CALENDAR_HOUR_HEIGHT,
                             height: Math.max(24, ((calendarSelection.end - calendarSelection.start) / 60) * CALENDAR_HOUR_HEIGHT),
@@ -917,7 +917,7 @@ export function TimesheetView({
                               event.dataTransfer.effectAllowed = "move";
                               event.dataTransfer.setData("text/plain", entry.id);
                             }}
-                            className={`absolute z-10 overflow-hidden rounded-ds-base border border-line border-l-2 border-l-accent bg-accent-soft text-left leading-tight text-foreground transition-colors hover:border-accent hover:bg-ds-primary-bg-hover ${
+                            className={`absolute z-10 overflow-hidden rounded-ds-base bg-accent-soft text-left leading-tight text-foreground transition-colors hover:bg-ds-primary-bg-hover ${
                               laneCount > 1 ? "px-ds-xxs py-ds-xxs text-ds-xxs" : "px-ds-xs py-ds-xxs text-ds-xs"
                             }`}
                             style={{
@@ -955,7 +955,7 @@ export function TimesheetView({
                 })}
               </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-t border-line bg-background px-ds-sm py-ds-sm text-ds-base sm:px-ds-base">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs bg-background px-ds-sm py-ds-sm text-ds-base sm:px-ds-base">
               <span className="font-medium text-muted">
                 {calendarView === "day" ? "Day total" : calendarView === "five-day" ? "5-day total" : "Week total"} <strong className="ml-ds-xxs font-semibold tabular-nums text-accent-hover">{duration(calendarTotal)}</strong>
               </span>

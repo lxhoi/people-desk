@@ -62,6 +62,8 @@
   --radius-ds-xxl: 16px; /* borderRadiusXXL */
   --radius-ds-full: 9999px; /* borderRadiusFull */
   /* App text is one step up the DS type scale (per Hoi, 18 Dec 2026): each token takes the next DS size. Headings unchanged. */
+  --text-ds-heading-5: 10px;
+  --text-ds-heading-5--line-height: 1.6;
   --text-ds-xxs: 11px; /* fontSizeXS */
   --text-ds-xxs--line-height: 1.67;
   --text-ds-xs: 12px; /* fontSizeSM */
@@ -191,6 +193,14 @@ body {
   .dropdown-menu-content[data-state] {
     animation: none;
   }
+}
+
+@layer base {
+  h1 { @apply text-ds-lg; }
+  h2 { @apply text-ds-base; }
+  h3 { @apply text-ds-sm; }
+  h4 { @apply text-ds-xs; }
+  h5 { @apply text-ds-heading-5; }
 }
 
 @layer components {

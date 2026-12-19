@@ -14,7 +14,7 @@ export function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTa
 }
 
 export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={cn("divide-y divide-ds-border", className)} {...props} />;
+  return <tbody className={cn("[&>:nth-child(even)]:bg-ds-fill-quaternary", className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {

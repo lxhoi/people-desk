@@ -194,7 +194,7 @@ function HoursChart({
                     {hovered === index ? (
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute left-1/2 z-10 grid -translate-x-1/2 -translate-y-full gap-ds-xxs whitespace-nowrap rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-left shadow-ds-secondary"
+                        className="pointer-events-none absolute left-1/2 z-10 grid -translate-x-1/2 -translate-y-full gap-ds-xxs whitespace-nowrap rounded-ds-lg bg-ds-bg-container px-ds-sm py-ds-xs text-left shadow-ds-secondary"
                         style={{ top: `calc(${y(value ?? previous[index])}% - var(--spacing-ds-xs))` }}
                       >
                         <span className="text-ds-sm text-ds-text-secondary">{formatReadableDay(day)}</span>
@@ -563,7 +563,7 @@ export default function OverviewPage() {
         <div className="grid min-w-0 grid-cols-1 gap-ds-sm pt-ds-lg fit:pt-0">
           <header className="flex flex-wrap items-center justify-between gap-ds-base fit:flex-nowrap">
             <div className="min-w-0 fit:flex-1">
-              <h1 className="text-ds-h3 font-ds-strong text-ds-text fit:truncate fit:text-ds-lg">{greeting}, {DEMO_USER.name}</h1>
+              <h1 className="font-ds-strong text-ds-text fit:truncate">{greeting}, {DEMO_USER.name}</h1>
               <p className="text-ds-base text-ds-text-secondary fit:truncate fit:text-ds-sm">Your week at {DEMO_COMPANY.name}, {formatWeekRange(weekStart, weekEnd)}</p>
             </div>
             <div className="flex flex-wrap items-center gap-ds-sm fit:shrink-0 fit:flex-nowrap">
@@ -573,7 +573,7 @@ export default function OverviewPage() {
             </div>
           </header>
           {isError ? (
-            <div role="alert" className="flex flex-wrap items-center gap-ds-xs rounded-ds-lg border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-xs">
+            <div role="alert" className="flex flex-wrap items-center gap-ds-xs rounded-ds-lg bg-ds-error-bg px-ds-base py-ds-xs">
               <TriangleAlert aria-hidden className="size-ds-base text-ds-red-7" />
               <p className="flex-1 text-ds-base text-ds-text">We couldn&apos;t load your dashboard. Check your connection, then try again.</p>
               <Button variant="ghost" size="sm" onClick={() => void refetch()}>Try again</Button>

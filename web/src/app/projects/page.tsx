@@ -66,11 +66,11 @@ function MultiSelectFilter({ label, options, value, onChange, className = "" }: 
   const summary = value.length === 0 ? `All ${label.toLowerCase()}` : value.length === 1 ? value[0] : `${value.length} selected`;
   return (
     <details className={`group relative ${className}`}>
-      <summary aria-label={`Filter by ${label.toLowerCase()}`} className="flex h-9 cursor-pointer list-none items-center justify-between gap-ds-xs rounded-ds-lg border border-ds-border bg-white px-ds-sm text-ds-sm text-ds-text hover:bg-ds-fill-alter">
+      <summary aria-label={`Filter by ${label.toLowerCase()}`} className="flex h-9 cursor-pointer list-none items-center justify-between gap-ds-xs rounded-ds-lg bg-ds-fill-secondary px-ds-sm text-ds-sm text-ds-text hover:bg-ds-fill-alter">
         <span className="truncate">{summary}</span><span aria-hidden="true">⌄</span>
       </summary>
-      <div className="absolute left-0 top-10 z-30 grid max-h-64 min-w-full gap-ds-xxs overflow-y-auto rounded-ds-lg border border-ds-border bg-white p-ds-xs shadow-ds-secondary">
-        <div className="flex justify-between gap-ds-base border-b border-ds-border-secondary pb-ds-xxs text-ds-xs">
+      <div className="absolute left-0 top-10 z-30 grid max-h-64 min-w-full gap-ds-xxs overflow-y-auto rounded-ds-lg bg-white p-ds-xs shadow-ds-secondary">
+        <div className="flex justify-between gap-ds-base pb-ds-xxs text-ds-xs">
           <button type="button" className="text-ds-primary-text-active" onClick={() => onChange(options)}>Select all</button>
           <button type="button" className="text-ds-text-secondary" onClick={() => onChange([])}>Clear</button>
         </div>
@@ -501,7 +501,7 @@ function ProjectsContent() {
       <div className="grid gap-ds-lg">
         <header className={PAGE_HEADER_CLASS}>
           <div>
-            <h1 className="text-ds-h3 font-ds-strong text-ds-text">
+            <h1 className="font-ds-strong text-ds-text">
               Projects
             </h1>
           </div>
@@ -517,7 +517,7 @@ function ProjectsContent() {
         </header>
 
         <Card className="overflow-visible">
-          <div className="flex flex-wrap items-center justify-between gap-ds-sm border-b border-line px-ds-base py-ds-sm">
+          <div className="flex flex-wrap items-center justify-between gap-ds-sm px-ds-base py-ds-sm">
             <p className="text-ds-base text-muted">
               {filteredProjects.length} project{filteredProjects.length === 1 ? "" : "s"}
             </p>
@@ -538,7 +538,7 @@ function ProjectsContent() {
             </div>
           </div>
           <div id="project-filters" hidden={!projectFiltersOpen}>
-            <div className="flex flex-wrap items-center gap-ds-xs border-b border-line bg-background p-ds-sm">
+            <div className="flex flex-wrap items-center gap-ds-xs bg-background p-ds-sm">
               <MultiSelectFilter label="departments" options={[...new Set(activeProjects.map((project) => project.department))].sort()} value={departmentFilter} onChange={setDepartmentFilter} className="w-44" />
               <MultiSelectFilter label="health" options={["On track", "At risk", "Needs review"]} value={healthFilter} onChange={setHealthFilter} className="w-36" />
               {showMoney ? <MultiSelectFilter label="billing" options={["Invoiced", "Not invoiced"]} value={billingFilter} onChange={setBillingFilter} className="w-36" /> : null}
@@ -551,7 +551,7 @@ function ProjectsContent() {
             </div>
           </div>
           {appliedFilterLabels.length > 0 && (
-            <div className="flex flex-wrap items-center gap-ds-xs border-b border-line px-ds-base py-ds-xs" aria-label="Applied filters">
+            <div className="flex flex-wrap items-center gap-ds-xs px-ds-base py-ds-xs" aria-label="Applied filters">
               {appliedFilterLabels.map(({ key, value }) => <Badge key={key} variant="muted">{value}</Badge>)}
             </div>
           )}
@@ -704,13 +704,13 @@ function ProjectsContent() {
                     {taskPermissionError ? (
                       <div
                         role="alert"
-                        className="flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-sm text-ds-base text-ds-error-text"
+                        className="flex flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl bg-ds-error-bg px-ds-base py-ds-sm text-ds-base text-ds-error-text"
                       >
                         <span className="font-semibold">Error: {taskPermissionError}</span>
                       </div>
                     ) : null}
                   <div className="overflow-hidden rounded-ds-xl bg-ds-fill-alter">
-                    <div className="flex flex-wrap items-center justify-between gap-ds-sm border-b border-ds-border-secondary px-ds-base py-ds-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-ds-sm bg-ds-fill-quaternary px-ds-base py-ds-sm">
                       <div className="flex flex-wrap items-center gap-ds-xs">
                         <Select
                           aria-label="Filter tasks by status"
@@ -854,7 +854,7 @@ function ProjectsContent() {
                               <div
                                 className={
                                   isSubtask
-                                    ? "flex items-start gap-ds-xs border-l-2 border-ds-primary-border pl-ds-base"
+                                    ? "flex items-start gap-ds-xs rounded-ds-base bg-ds-primary-bg pl-ds-base"
                                     : ""
                                 }
                               >
@@ -968,7 +968,7 @@ function ProjectsContent() {
                     </div>
 
                     <div className="overflow-hidden rounded-ds-xl bg-ds-fill-alter">
-                      <div className="flex items-center justify-between border-b border-ds-border-secondary px-ds-base py-ds-sm">
+                      <div className="flex items-center justify-between bg-ds-fill-quaternary px-ds-base py-ds-sm">
                         <div>
                           <p className="text-ds-base font-semibold text-ds-text">Project members</p>
                           <p className="text-ds-sm text-ds-text-secondary">
@@ -1072,7 +1072,7 @@ function ProjectsContent() {
                     </div>
 
                     <div className="overflow-hidden rounded-ds-xl bg-ds-fill-alter">
-                      <div className="border-b border-ds-border-secondary px-ds-base py-ds-sm">
+                      <div className="bg-ds-fill-quaternary px-ds-base py-ds-sm">
                         <p className="text-ds-base font-semibold text-ds-text">Task progress breakdown</p>
                       </div>
                       <Table>
@@ -1147,7 +1147,7 @@ function ProjectsContent() {
                     </div>
 
                     <div className="overflow-hidden rounded-ds-xl bg-ds-fill-alter">
-                      <div className="border-b border-ds-border-secondary px-ds-base py-ds-sm">
+                      <div className="bg-ds-fill-quaternary px-ds-base py-ds-sm">
                         <p className="text-ds-base font-semibold text-ds-text">Open tasks forecast</p>
                       </div>
                       <Table>
@@ -1298,7 +1298,7 @@ function ProjectsContent() {
                       />
                     </Field>
                     <div className="grid gap-ds-sm sm:grid-cols-2">
-                      <label className="flex items-center gap-ds-xs rounded-ds-lg border border-ds-border px-ds-sm py-ds-xs text-ds-base text-ds-text">
+                      <label className="flex items-center gap-ds-xs rounded-ds-lg bg-ds-fill-secondary px-ds-sm py-ds-xs text-ds-base text-ds-text">
                         <input
                           type="checkbox"
                           checked={settingsDraft.billable}
@@ -1413,7 +1413,7 @@ function ProjectsContent() {
             </DialogDescription>
           </DialogHeader>
           {deleteProjectTaskCount > 0 ? (
-            <div className="rounded-ds-xl border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-sm text-ds-sm font-semibold text-ds-error-text">
+            <div className="rounded-ds-xl bg-ds-error-bg px-ds-base py-ds-sm text-ds-sm font-semibold text-ds-error-text">
               Cascade impact: {deleteProjectTaskCount} active task(s)/sub-task(s) under “
               {confirmDeleteProject?.name}” will be soft-deleted together.
             </div>

@@ -49,9 +49,9 @@ export function HrNotifications() {
           align="start"
           sideOffset={8}
           collisionPadding={12}
-          className="z-50 w-ds-notification rounded-ds-xl border border-ds-border bg-ds-bg-container shadow-ds-secondary"
+          className="z-50 w-ds-notification rounded-ds-xl bg-ds-bg-container shadow-ds-secondary"
         >
-          <div className="flex items-center justify-between border-b border-ds-border px-ds-base py-ds-sm">
+          <div className="flex items-center justify-between px-ds-base py-ds-sm">
             <p className="text-ds-base font-ds-strong text-ds-text">Notifications</p>
             <button
               type="button"
@@ -63,7 +63,7 @@ export function HrNotifications() {
             </button>
           </div>
           {notifications.length ? (
-            <ul className="max-h-ds-notification divide-y divide-ds-border overflow-y-auto">
+            <ul className="max-h-ds-notification [&>:nth-child(even)]:bg-ds-fill-quaternary overflow-y-auto">
               {notifications.slice(0, 20).map((item) => (
                 <li key={item.id}>
                   <Link

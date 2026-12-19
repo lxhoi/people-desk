@@ -873,7 +873,7 @@ function ReportsContent() {
     <Card className="shadow-ds-tertiary">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-ds-sm py-ds-base">
         <div className="flex items-center gap-ds-sm">
-          <CardTitle className="text-ds-lg">
+          <CardTitle>
             Time entries · {formatDecimalHours(summary.totalSeconds)}
           </CardTitle>
           {reportKind === "time" && topSection === "Time" ? (
@@ -977,7 +977,7 @@ function ReportsContent() {
     <div className="grid gap-ds-md">
       {/* Top Page Title & + New report dropdown */}
       <header className={PAGE_HEADER_CLASS}>
-        <h1 className="text-ds-h3 font-ds-strong text-ds-text">Reports</h1>
+        <h1 className="font-ds-strong text-ds-text">Reports</h1>
         <div className="flex flex-wrap items-center gap-ds-sm">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -1041,7 +1041,7 @@ function ReportsContent() {
       {exportNotice ? (
         <div
           role="status"
-          className="flex items-center justify-between gap-ds-sm rounded-ds-xl border border-ds-success-border bg-ds-success-bg px-ds-base py-ds-sm text-ds-base text-ds-success-text-active"
+          className="flex items-center justify-between gap-ds-sm rounded-ds-xl bg-ds-success-bg px-ds-base py-ds-sm text-ds-base text-ds-success-text-active"
         >
           <span className="font-semibold">{exportNotice}</span>
           <Button size="sm" variant="ghost" onClick={() => setExportNotice(null)}>
@@ -1063,7 +1063,7 @@ function ReportsContent() {
                 aria-label="Report period"
                 value={period}
                 onChange={(event) => setPeriodRange(event.target.value as ReportPeriod)}
-                className="h-9 rounded-ds-lg border border-ds-border bg-white px-ds-sm text-ds-base font-medium text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+                className="h-9 rounded-ds-lg bg-ds-fill-secondary px-ds-sm text-ds-base font-medium text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
               >
                 {Object.entries(PERIOD_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -1072,7 +1072,7 @@ function ReportsContent() {
                 ))}
               </select>
 
-              <div className="inline-flex h-9 items-center overflow-hidden rounded-ds-lg border border-ds-border bg-white">
+              <div className="inline-flex h-9 items-center overflow-hidden rounded-ds-lg bg-ds-fill-secondary">
                 <button
                   type="button"
                   aria-label="Previous period"
@@ -1082,7 +1082,7 @@ function ReportsContent() {
                 >
                   <ChevronLeft className="h-ds-base w-ds-base" />
                 </button>
-                <span className="inline-flex items-center gap-ds-xs border-x border-line px-ds-sm text-ds-sm font-medium text-ds-text">
+                <span className="inline-flex items-center gap-ds-xs bg-ds-fill-tertiary px-ds-sm text-ds-sm font-medium text-ds-text">
                   <Calendar className="h-3.5 w-3.5 text-ds-text-secondary" />
                   {periodHeading}
                 </span>
@@ -1136,7 +1136,7 @@ function ReportsContent() {
           <Card>
             <CardContent className="grid justify-items-center gap-ds-sm px-ds-xl py-ds-xxl text-center">
               <Badge variant="muted">DETAILED EXPENSE</Badge>
-              <h2 className="text-ds-lg font-bold text-ds-text">No expense data available</h2>
+              <h2 className="font-bold text-ds-text">No expense data available</h2>
               <p className="max-w-md text-ds-base text-ds-text-secondary">
                 Expense reports will appear here when expense tracking is available in PeopleDesk.
               </p>
@@ -1168,7 +1168,7 @@ function ReportsContent() {
                   <span>/</span>
                   <span className="text-ds-primary-text-active">{selectedProjectClient}</span>
                 </div>
-                <h2 className="mt-ds-xxs text-ds-h3 font-bold tracking-tight text-ds-text">
+                <h2 className="mt-ds-xxs font-bold tracking-tight text-ds-text">
                   {selectedProject.name}
                 </h2>
               </div>
@@ -1378,7 +1378,7 @@ function ReportsContent() {
               <div className="overflow-x-auto bg-white">
                 <table className="w-full min-w-[680px] border-collapse text-left text-ds-base">
                   <thead>
-                    <tr className="border-y border-line text-ds-sm font-medium text-ds-text-secondary">
+                    <tr className="text-ds-sm font-medium text-ds-text-secondary">
                       <th className="py-ds-sm pr-ds-base font-medium">Name</th>
                       <th className="px-ds-base py-ds-sm text-right font-medium">
                         <button
@@ -1399,7 +1399,7 @@ function ReportsContent() {
                       <th hidden={!showMoney} className="py-ds-sm pl-ds-base text-right font-medium">Billable amount</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line">
+                  <tbody className="[&>:nth-child(even)]:bg-ds-fill-quaternary">
                     {projectDetailRows.length === 0 ? (
                       <tr>
                         <td colSpan={5} className="py-ds-xxl text-center">
@@ -1575,7 +1575,7 @@ function ReportsContent() {
                   </tbody>
                   {projectDetailRows.length > 0 ? (
                     <tfoot>
-                      <tr className="border-t border-line text-ds-base font-bold text-ds-text">
+                      <tr className="bg-ds-fill-tertiary text-ds-base font-bold text-ds-text">
                         <th scope="row" className="py-ds-base pr-ds-base">Total</th>
                         <td className="px-ds-base py-ds-base text-right tabular-nums">
                           {formatHoursPlain(summary.totalSeconds)}
@@ -1769,7 +1769,7 @@ function ReportsContent() {
               <div className="overflow-x-auto bg-white">
                 <table className="w-full min-w-[680px] border-collapse text-left text-ds-base">
                   <thead>
-                    <tr className="border-b border-line text-ds-sm font-medium text-ds-text-secondary">
+                    <tr className="text-ds-sm font-medium text-ds-text-secondary">
                       {reportTab === "Tasks" ? (
                         <th className="w-ds-control-lg py-ds-sm pr-ds-xs font-medium">
                           <input type="checkbox" aria-label="Select all tasks created by you"
@@ -1799,7 +1799,7 @@ function ReportsContent() {
                       {reportTab === "Projects" || reportTab === "Tasks" ? <TableActionsHead /> : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line">
+                  <tbody className="[&>:nth-child(even)]:bg-ds-fill-quaternary">
                     {breakdown.length === 0 ? (
                       <tr>
                         <td colSpan={5 + (reportTab === "Tasks" ? 1 : 0) + (reportTab === "Projects" || reportTab === "Tasks" ? 1 : 0)} className="py-ds-xxl text-center">
@@ -1929,7 +1929,7 @@ function ReportsContent() {
                   </tbody>
                   {breakdown.length > 0 ? (
                     <tfoot>
-                      <tr className="border-t border-line text-ds-base font-bold text-ds-text">
+                      <tr className="bg-ds-fill-tertiary text-ds-base font-bold text-ds-text">
                         {reportTab === "Tasks" && <td />}
                         <th scope="row" className="py-ds-base pr-ds-base">Total</th>
                         <td hidden={!showMoney} className="px-ds-base py-ds-base" />
@@ -1956,7 +1956,7 @@ function ReportsContent() {
       {topSection === "Profitability" ? (
         <Card>
           <CardHeader className="py-ds-base">
-            <CardTitle className="text-ds-lg">Project profitability</CardTitle>
+            <CardTitle>Project profitability</CardTitle>
           </CardHeader>
           <Table>
             <TableHeader>
@@ -2033,7 +2033,7 @@ function ReportsContent() {
       {topSection === "Contractor" ? (
         <Card>
           <CardHeader className="py-ds-base">
-            <CardTitle className="text-ds-lg">Teammates & contractors</CardTitle>
+            <CardTitle>Teammates & contractors</CardTitle>
           </CardHeader>
           <Table>
             <TableHeader>
@@ -2082,7 +2082,7 @@ function ReportsContent() {
       {topSection === "Invoicing" ? (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between py-ds-base">
-            <CardTitle className="text-ds-lg">Invoicing overview</CardTitle>
+            <CardTitle>Invoicing overview</CardTitle>
             <Button asChild size="sm">
               <Link href="/invoices">Manage invoices</Link>
             </Button>
@@ -2133,7 +2133,7 @@ function ReportsContent() {
       {topSection === "Saved reports" ? (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between py-ds-base">
-            <CardTitle className="text-ds-lg">Saved reports</CardTitle>
+            <CardTitle>Saved reports</CardTitle>
             <Button size="sm" onClick={() => setSaveOpen(true)}>
               Save current report
             </Button>

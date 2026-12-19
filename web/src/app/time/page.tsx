@@ -1176,14 +1176,14 @@ function TimeTrackingContent() {
     <>
       <div className="flex min-w-0 flex-col gap-ds-base lg:min-h-0 lg:flex-1">
         <header className={PAGE_HEADER_CLASS}>
-          <h1 className="text-ds-h3 font-ds-strong text-ds-text">Time tracking</h1>
+          <h1 className="font-ds-strong text-ds-text">Time tracking</h1>
           <HeaderUtilities />
         </header>
 
         {!assignedProjects.length ? (
           <Card className="rounded-ds-xl bg-surface shadow-none">
             <CardContent className="grid justify-items-center gap-ds-sm p-ds-xl text-center">
-              <h2 className="text-ds-lg font-semibold text-foreground">No assigned projects</h2>
+              <h2 className="font-semibold text-foreground">No assigned projects</h2>
               <p className="max-w-sm text-ds-base text-muted">You need access to a project before you can log time.</p>
               <Button asChild className="mt-ds-xxs">
                 <Link href="/projects">Go to Projects & tasks</Link>
@@ -1213,7 +1213,7 @@ function TimeTrackingContent() {
               </div>
 
               <div className="order-last flex w-full flex-wrap items-center gap-x-ds-xs gap-y-ds-xxs md:order-none md:w-auto md:justify-center">
-                <div role="group" aria-label="Navigate time period" className="flex items-center rounded-ds-lg border border-line">
+                <div role="group" aria-label="Navigate time period" className="flex items-center rounded-ds-lg bg-ds-fill-secondary">
                   <Button
                     type="button"
                     size="icon"
@@ -1680,7 +1680,7 @@ function TimeTrackingContent() {
                     Skip non-working days
                   </label>
                 </div>
-                <div role="note" className="flex gap-ds-xs rounded-ds-lg border border-ds-info-border bg-ds-info-bg px-ds-sm py-ds-xs text-ds-base text-ds-text">
+                <div role="note" className="flex gap-ds-xs rounded-ds-lg bg-ds-info-bg px-ds-sm py-ds-xs text-ds-base text-ds-text">
                   <Info aria-hidden="true" className="mt-ds-xxs size-ds-base shrink-0 fill-ds-info text-white" />
                   <p>
                     Repeats every {watchedRecurrenceInterval} {watchedManualRecurrence === "daily" ? "day(s)" : "week(s)"}, starting {formatDateDMY(watchedManualDay || selectedDay)} — through {watchedRecurrenceUntil ? formatDateDMY(watchedRecurrenceUntil) : `${formatDateDMY(addLocalDays(watchedManualDay || selectedDay, DEFAULT_RECURRENCE_DAYS))} (4-week default)`}

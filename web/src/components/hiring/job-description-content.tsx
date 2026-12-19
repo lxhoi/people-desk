@@ -32,7 +32,7 @@ export function JobDescriptionContent({ job }: { job: Job }) {
       </dl>
 
       <section className="max-w-ds-screen-sm">
-        <h3 className="text-ds-lg font-ds-strong text-ds-text">About the role</h3>
+        <h3 className="font-ds-strong text-ds-text">About the role</h3>
         <p className="mt-ds-xxs whitespace-pre-wrap wrap-anywhere">{job.description}</p>
 
         {([
@@ -50,17 +50,17 @@ export function JobDescriptionContent({ job }: { job: Job }) {
 
       <div className="grid gap-ds-base rounded-ds-xl bg-ds-bg-layout p-ds-base md:grid-cols-2 sm:p-ds-md">
         <section>
-          <h3 className="text-ds-lg font-ds-strong text-ds-text">Nice to have</h3>
+          <h3 className="font-ds-strong text-ds-text">Nice to have</h3>
           <ul className="mt-ds-xs list-disc space-y-ds-xxs pl-ds-md marker:text-ds-primary-text-active">
             {details.nice.map((item) => <li key={item}>{item}</li>)}
           </ul>
         </section>
         <section>
-          <h3 className="text-ds-lg font-ds-strong text-ds-text">What we offer</h3>
+          <h3 className="font-ds-strong text-ds-text">What we offer</h3>
           <ul role="list" className="mt-ds-xs flex flex-wrap gap-ds-xs">
             {details.benefits.map((benefit) => (
               <li key={benefit}>
-                <Badge variant="muted" className="rounded-ds-full border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xxs text-ds-text">
+                <Badge variant="muted" className="rounded-ds-full bg-ds-fill-secondary px-ds-sm py-ds-xxs text-ds-text">
                   <span className="block first-letter:uppercase">{benefit}</span>
                 </Badge>
               </li>
@@ -71,12 +71,12 @@ export function JobDescriptionContent({ job }: { job: Job }) {
 
       {job.stages.length > 0 ? (
         <section>
-          <h3 className="text-ds-lg font-ds-strong text-ds-text">Hiring process</h3>
+          <h3 className="font-ds-strong text-ds-text">Hiring process</h3>
           <ol role="list" className="mt-ds-sm flex flex-wrap items-center gap-ds-sm">
             {job.stages.map((stage, index) => (
               <li key={stage.id} className="flex min-w-0 items-center gap-ds-sm">
                 {index > 0 ? <ArrowRight aria-hidden="true" className="size-ds-base shrink-0 text-ds-text-secondary" /> : null}
-                <span className="inline-flex min-w-0 items-center gap-ds-xs rounded-ds-full border border-ds-border bg-ds-bg-container py-ds-xxs pr-ds-sm pl-ds-xxs text-ds-sm font-normal text-ds-text">
+                <span className="inline-flex min-w-0 items-center gap-ds-xs rounded-ds-full bg-ds-fill-secondary py-ds-xxs pr-ds-sm pl-ds-xxs text-ds-sm font-normal text-ds-text">
                   <span aria-hidden="true" className="grid size-ds-md shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg font-ds-strong text-ds-primary-text-active">{index + 1}</span>
                   <span className="wrap-anywhere">{stage.name}</span>
                 </span>
@@ -86,7 +86,7 @@ export function JobDescriptionContent({ job }: { job: Job }) {
         </section>
       ) : null}
 
-      <section className="border-t border-ds-border pt-ds-base">
+      <section className="pt-ds-base">
         <h3 className="font-ds-strong text-ds-text">About {DEMO_COMPANY.name}</h3>
         <p className="mt-ds-xxs max-w-ds-screen-sm">{details.company}</p>
       </section>

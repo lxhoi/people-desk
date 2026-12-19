@@ -85,7 +85,7 @@ export default function JobDetailPage() {
       <AppShell>
         <Card>
           <CardContent className="p-ds-xl text-center">
-            <h1 className="text-ds-xl font-ds-strong">Job description not found</h1>
+            <h1 className="font-ds-strong">Job description not found</h1>
             <Button asChild className="mt-ds-base" variant="secondary">
               <Link href="/hiring">← Back to Job list</Link>
             </Button>
@@ -159,7 +159,7 @@ export default function JobDetailPage() {
         <section aria-labelledby="job-overview-title" className="rounded-ds-xl bg-ds-bg-container px-ds-md sm:px-ds-lg">
           <header className="flex flex-wrap items-center justify-between gap-ds-base py-ds-md">
             <div>
-              <h1 id="job-overview-title" className="text-ds-h3 font-ds-strong text-ds-text">{job.title}</h1>
+              <h1 id="job-overview-title" className="font-ds-strong text-ds-text">{job.title}</h1>
               <p className="mt-ds-xs text-ds-base text-ds-text-secondary">{job.department} · {job.location}</p>
             </div>
             <DropdownMenu>
@@ -173,9 +173,9 @@ export default function JobDetailPage() {
               </DropdownMenuContent>
             </DropdownMenu>
           </header>
-          <div aria-labelledby="posting-status-title" className="flex flex-wrap items-center justify-between gap-ds-sm border-t border-ds-border py-ds-base">
+          <div aria-labelledby="posting-status-title" className="flex flex-wrap items-center justify-between gap-ds-sm py-ds-base">
             <div>
-              <h2 id="posting-status-title" className="text-ds-base font-ds-strong text-ds-text">Public posting</h2>
+              <h2 id="posting-status-title" className="font-ds-strong text-ds-text">Public posting</h2>
               <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">
                 {job.status === "published" ? "Live on the careers site" : JOB_STATUS_LABELS[job.status]}
               </p>
@@ -235,13 +235,13 @@ export default function JobDetailPage() {
         {activeDetailTab === "top-fits" ? (
           <section aria-labelledby="top-fits-title" className="rounded-ds-xl bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
             <header>
-              <h2 id="top-fits-title" className="text-ds-xl font-ds-strong text-ds-text">Top-fits</h2>
+              <h2 id="top-fits-title" className="font-ds-strong text-ds-text">Top-fits</h2>
               <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">
                 Active candidates ranked by how well their application matches this job description. Review a profile, then accept to move them to the next stage or decline.
               </p>
             </header>
             {rankedCandidates.length ? (
-              <ol role="list" className="mt-ds-base divide-y divide-ds-border border-t border-ds-border">
+              <ol role="list" className="mt-ds-base [&>:nth-child(even)]:bg-ds-fill-quaternary">
                 {rankedCandidates.map(({ candidate: item, fit }, index) => (
                   <li key={item.id} className="flex flex-wrap items-center gap-ds-sm py-ds-base sm:flex-nowrap sm:gap-ds-base">
                     <span className="w-ds-lg shrink-0 text-center text-ds-base font-ds-strong tabular-nums text-ds-text-secondary">{index + 1}</span>
@@ -274,7 +274,7 @@ export default function JobDetailPage() {
                 ))}
               </ol>
             ) : (
-              <p className="mt-ds-base border-t border-ds-border py-ds-md text-ds-base text-ds-text-secondary">No active candidates to rank yet.</p>
+              <p className="mt-ds-base py-ds-md text-ds-base text-ds-text-secondary">No active candidates to rank yet.</p>
             )}
           </section>
         ) : null}
@@ -283,17 +283,17 @@ export default function JobDetailPage() {
           <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-ds-xxl rounded-ds-xl bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
             <header className="flex flex-wrap items-center justify-between gap-ds-sm">
               <div>
-                <h2 id="candidates-overview-title" className="text-ds-xl font-ds-strong text-ds-text">Candidates</h2>
+                <h2 id="candidates-overview-title" className="font-ds-strong text-ds-text">Candidates</h2>
                 <p className="mt-ds-xxs text-ds-base tabular-nums text-ds-text-secondary">{formatCount(activeCandidates.length)} active · {formatCount(candidates.length)} total</p>
               </div>
               <Button asChild size="sm" variant="secondary">
                 <Link href={`/hiring/jobs/${job.id}?tab=candidates`}>View candidates</Link>
               </Button>
             </header>
-            <div role="group" aria-label="Active candidates by stage" className="mt-ds-base overflow-x-auto border-y border-ds-border py-ds-sm">
+            <div role="group" aria-label="Active candidates by stage" className="mt-ds-base overflow-x-auto py-ds-sm">
               <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(job.stages.length, 1)}, minmax(130px, 1fr))` }}>
                 {job.stages.map((stage, index) => (
-                  <div key={stage.id} className="min-w-0 border-l border-ds-border px-ds-sm py-ds-xs first:border-l-0">
+                  <div key={stage.id} className="min-w-0 px-ds-sm py-ds-xs">
                     <p className="truncate text-ds-sm text-ds-text-secondary" title={stage.name}>{stage.name}</p>
                     <p className="mt-ds-xxs text-ds-lg font-ds-strong text-ds-text">
                       {formatCount(activeCandidates.filter((candidate) => candidate.stage === index).length)}
@@ -304,7 +304,7 @@ export default function JobDetailPage() {
               </div>
             </div>
             {candidates.length ? (
-              <ul id="candidate-preview-list" role="list" className="mt-ds-xxs divide-y divide-ds-border">
+              <ul id="candidate-preview-list" role="list" className="mt-ds-xxs [&>:nth-child(even)]:bg-ds-fill-quaternary">
                 {visibleCandidates.map((item) => (
                   <li key={item.id} className="flex items-start gap-ds-sm py-ds-base sm:items-center sm:gap-ds-base sm:py-ds-md">
                     <span aria-hidden="true" className="grid size-ds-control-lg shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-base font-ds-strong text-ds-primary-text-active">
@@ -359,7 +359,7 @@ export default function JobDetailPage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-ds-base border-t border-ds-border py-ds-md text-ds-base text-ds-text-secondary">No candidates for this role yet.</p>
+              <p className="mt-ds-base py-ds-md text-ds-base text-ds-text-secondary">No candidates for this role yet.</p>
             )}
             {candidates.length > CANDIDATE_PREVIEW_LIMIT ? (
               <div className="flex justify-center py-ds-xs">

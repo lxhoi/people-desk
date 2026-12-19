@@ -190,7 +190,7 @@ export function TimesheetRowActions({
             event.preventDefault();
             trigger.current?.focus();
           }}
-          className="z-50 rounded-ds-xl border border-line bg-surface p-ds-sm text-foreground shadow-ds-secondary"
+          className="z-50 rounded-ds-xl bg-surface p-ds-sm text-foreground shadow-ds-secondary"
         >
           <DatePicker
             day={day}

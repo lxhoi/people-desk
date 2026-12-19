@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function SurveysPage() {
   return (
     <div className="min-h-screen bg-ds-fill-quaternary">
-      <header className="border-b border-ds-border bg-ds-bg-container">
+      <header className="bg-ds-bg-container">
         <div className="mx-auto flex max-w-ds-screen-lg items-center justify-between px-ds-lg py-ds-base">
           <div className="flex items-center gap-ds-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -29,13 +29,13 @@ export default function SurveysPage() {
 
       <main className="mx-auto max-w-ds-screen-lg px-ds-lg py-ds-xxl">
         <header className="mb-ds-lg">
-          <h1 className="text-ds-h2 font-ds-strong text-ds-text">My surveys</h1>
+          <h1 className="font-ds-strong text-ds-text">My surveys</h1>
           <p className="mt-ds-xs text-ds-base text-ds-text-secondary">Surveys and feedback forms you were invited to answer.</p>
         </header>
         <Card>
           <CardContent className="grid justify-items-center gap-ds-xs p-ds-xl text-center">
             <ClipboardList className="size-ds-xl text-ds-text-tertiary" aria-hidden="true" />
-            <h2 className="text-ds-lg font-ds-strong text-ds-text">No surveys yet</h2>
+            <h2 className="font-ds-strong text-ds-text">No surveys yet</h2>
             <p className="max-w-ds-screen-xs text-ds-base text-ds-text-secondary">
               When {DEMO_COMPANY.name} sends you a survey or a feedback form, it will appear here.
             </p>

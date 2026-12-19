@@ -105,7 +105,7 @@ export function CandidateProfileDialog({
           <header className="flex items-center gap-ds-base rounded-ds-xl bg-ds-primary-bg p-ds-base">
             <div
               aria-hidden="true"
-              className="grid h-ds-xxl w-ds-xxl shrink-0 place-items-center overflow-hidden rounded-ds-full border-(length:--ds-line-width-bold) border-ds-bg-container bg-ds-primary-bg text-ds-lg font-ds-strong text-ds-primary-text-active shadow-ds-tertiary"
+              className="grid h-ds-xxl w-ds-xxl shrink-0 place-items-center overflow-hidden rounded-ds-full bg-ds-primary-bg text-ds-lg font-ds-strong text-ds-primary-text-active shadow-ds-tertiary"
             >
               {initials(candidate.name)}
             </div>
@@ -117,13 +117,13 @@ export function CandidateProfileDialog({
             </div>
           </header>
 
-          <section className="border-t border-ds-border-secondary pt-ds-sm">
+          <section className="pt-ds-sm">
             <h3 className="mb-ds-xxs font-ds-strong">Professional summary</h3>
             <p className="text-ds-text-secondary">{candidate.cv || (candidate.cvFileName ? "Resume uploaded. Download it to review the candidate’s experience." : profile.summary)}</p>
           </section>
 
           {!candidate.cvFileName ? <>
-          <section className="border-t border-ds-border-secondary pt-ds-sm">
+          <section className="pt-ds-sm">
             <h3 className="mb-ds-xs font-ds-strong">Core skills</h3>
             <div className="flex flex-wrap gap-ds-xs">
               {profile.skills.map((skill) => (
@@ -134,7 +134,7 @@ export function CandidateProfileDialog({
             </div>
           </section>
 
-          <section className="border-t border-ds-border-secondary pt-ds-sm">
+          <section className="pt-ds-sm">
             <h3 className="mb-ds-xs font-ds-strong">Experience</h3>
             <div className="grid gap-ds-sm">
               {profile.experience.map((rec) => (
@@ -149,19 +149,19 @@ export function CandidateProfileDialog({
             </div>
           </section>
 
-          <section className="border-t border-ds-border-secondary pt-ds-sm">
+          <section className="pt-ds-sm">
             <h3 className="mb-ds-xxs font-ds-strong">Education</h3>
             <p className="font-normal">{profile.degree}</p>
             <p className="text-ds-sm text-ds-text-secondary">{profile.education}</p>
           </section>
 
-          <section className="border-t border-ds-border-secondary pt-ds-sm">
+          <section className="pt-ds-sm">
             <h3 className="mb-ds-xxs font-ds-strong">Portfolio</h3>
             <p className="text-ds-primary-text-active">{profile.portfolio}</p>
           </section>
           </> : null}
 
-          <section className="border-t border-ds-border-secondary pt-ds-sm">
+          <section className="pt-ds-sm">
             <h3 className="mb-ds-xxs font-ds-strong">Application</h3>
             <p className="text-ds-text-secondary">{candidate.answer}</p>
             <p className="mt-ds-xs text-ds-sm font-normal text-ds-text-secondary">
@@ -171,7 +171,7 @@ export function CandidateProfileDialog({
           </section>
 
           {fit ? (
-            <section className="border-t border-ds-border-secondary pt-ds-sm">
+            <section className="pt-ds-sm">
               <h3 className="mb-ds-xxs font-ds-strong">Top-fits score</h3>
               <p className="text-ds-text-secondary">
                 <span className="font-ds-strong tabular-nums">{fit.score}/100</span> · {fitLabel(fit.score)}
@@ -181,7 +181,7 @@ export function CandidateProfileDialog({
           ) : null}
 
           {hasCoverLetter ? (
-            <section className="border-t border-ds-border-secondary pt-ds-sm">
+            <section className="pt-ds-sm">
               <h3 className="mb-ds-xxs font-ds-strong">Cover letter</h3>
               {candidate.coverLetter ? (
                 <p className="whitespace-pre-line text-ds-text-secondary">{candidate.coverLetter}</p>
@@ -653,7 +653,7 @@ export function AcceptNextStageDialog({
             {stageKind === "review" ? (
               <form
                 onSubmit={reviewForm.handleSubmit(handlePassReview)}
-                className="grid gap-ds-sm border-t border-ds-border-secondary pt-ds-sm"
+                className="grid gap-ds-sm pt-ds-sm"
                 noValidate
               >
                 <p className="text-ds-sm text-ds-text-secondary">
@@ -702,7 +702,7 @@ export function AcceptNextStageDialog({
             {stageKind === "test" ? (
               <form
                 onSubmit={handleSendAssessment}
-                className="grid gap-ds-sm border-t border-ds-border-secondary pt-ds-sm"
+                className="grid gap-ds-sm pt-ds-sm"
               >
                 <div className="flex items-center justify-between">
                   <p className="text-ds-base font-ds-strong text-ds-text">Assessment List</p>
@@ -802,7 +802,7 @@ export function AcceptNextStageDialog({
             {stageKind === "interview" ? (
               <form
                 onSubmit={interviewForm.handleSubmit(handleScheduleInterview)}
-                className="grid gap-ds-sm border-t border-ds-border-secondary pt-ds-sm"
+                className="grid gap-ds-sm pt-ds-sm"
                 noValidate
               >
                 <Field
