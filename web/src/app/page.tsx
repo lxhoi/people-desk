@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Check, ChevronDown, Info, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { AppShell, HeaderUtilities, QuickSearch } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -149,12 +149,22 @@ function smoothPath(points: { x: number; y: number }[]) {
   return d;
 }
 
-/** Small trend chart at the bottom of a KPI card. */
+/** Small trend chart beside a KPI value: a purple line fading into a transparent purple fill. */
 function Sparkline({ values, label }: { values: number[]; label: string }) {
+  const gradientId = useId();
   const points = scaleSeries(values).map((point) => ({ x: point.x, y: 8 + point.y * 0.84 }));
+  const line = smoothPath(points);
+  const area = `${line} L ${points[points.length - 1].x} 100 L ${points[0].x} 100 Z`;
   return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label} className="h-ds-xl w-full overflow-visible">
-      <path d={smoothPath(points)} fill="none" stroke="var(--color-ds-text-tertiary)" strokeWidth={1.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label} className="h-ds-xxl w-full overflow-visible">
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--color-ds-primary)" stopOpacity={0.24} />
+          <stop offset="100%" stopColor="var(--color-ds-primary)" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <path d={area} fill={`url(#${gradientId})`} />
+      <path d={line} fill="none" stroke="var(--color-ds-primary)" strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -177,21 +187,25 @@ function Kpi({
   seriesLabel: string;
 }) {
   return (
-    <Card className="flex flex-col gap-ds-base p-ds-lg">
-      <div className="grid gap-ds-xs">
-        <p className="flex items-center gap-ds-xxs text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
-          {title}
-          <span title={hint} aria-label={hint} className="inline-flex text-ds-text-secondary">
-            <Info aria-hidden className="size-ds-sm" />
-          </span>
-        </p>
-        <p className="text-ds-h1 font-ds-strong text-ds-text tabular-nums">{value}</p>
-        <p className="flex flex-wrap items-center gap-ds-xs">
-          {trend ? <TrendText trend={trend} /> : null}
-          <span className="text-ds-base text-ds-text-secondary">{caption}</span>
-        </p>
+    <Card className="grid gap-ds-xs p-ds-lg">
+      <p className="flex items-center gap-ds-xxs text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
+        {title}
+        <span title={hint} aria-label={hint} className="inline-flex text-ds-text-secondary">
+          <Info aria-hidden className="size-ds-sm" />
+        </span>
+      </p>
+      <div className="flex flex-wrap items-center gap-x-ds-base gap-y-ds-xs">
+        <p className="whitespace-nowrap text-ds-h1 font-ds-strong text-ds-text tabular-nums">{value}</p>
+        {series && series.length > 1 ? (
+          <div className="ml-auto min-w-ds-xxl max-w-ds-screen-xs flex-1">
+            <Sparkline values={series} label={seriesLabel} />
+          </div>
+        ) : null}
       </div>
-      {series && series.length > 1 ? <Sparkline values={series} label={seriesLabel} /> : <div className="h-ds-xl" aria-hidden />}
+      <p className="flex flex-wrap items-center gap-ds-xs">
+        {trend ? <TrendText trend={trend} /> : null}
+        <span className="text-ds-base text-ds-text-secondary">{caption}</span>
+      </p>
     </Card>
   );
 }
@@ -482,14 +496,16 @@ export default function OverviewPage() {
           </div>
         ) : null}
 
-        <section aria-label="Key figures" className="grid gap-ds-base lg:grid-cols-3 lg:has-[[aria-expanded=true]]:items-start">
+        <section aria-label="Key figures" className="grid gap-ds-base lg:grid-cols-3 lg:items-start">
           {loading ? (
             [0, 1, 2].map((key) => (
               <Card key={key} className="grid gap-ds-sm p-ds-lg">
                 <SkeletonBar className="w-2/5" />
-                <SkeletonBar className="h-ds-xxl w-3/5" />
-                <SkeletonBar />
-                <SkeletonBar className="h-ds-xl" />
+                <div className="flex items-center justify-between gap-ds-base">
+                  <SkeletonBar className="h-ds-xxl w-2/5" />
+                  <SkeletonBar className="h-ds-xxl w-2/5" />
+                </div>
+                <SkeletonBar className="w-3/5" />
               </Card>
             ))
           ) : (
