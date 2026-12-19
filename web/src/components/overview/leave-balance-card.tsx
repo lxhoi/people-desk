@@ -102,16 +102,16 @@ function MiniBar({ used, pending = 0, total, label }: { used: number; pending?: 
 
 function LegendItem({ kind, label, value }: { kind: SegmentKind; label: string; value: string }) {
   return (
-    <li className="grid gap-ds-xxs">
+    <li className="flex items-center justify-between gap-ds-xs @[14rem]/leave:grid @[14rem]/leave:justify-start @[14rem]/leave:gap-ds-xxs">
       <span className="flex items-center gap-ds-xxs text-ds-sm text-ds-text-secondary">
         <span
           aria-hidden
-          className={cn("size-ds-xs rounded-ds-full", SEGMENT_FILL[kind], kind === "left" && "bg-ds-text-tertiary")}
+          className={cn("size-ds-xs shrink-0 rounded-ds-full", SEGMENT_FILL[kind], kind === "left" && "bg-ds-text-tertiary")}
           style={kind === "pending" ? { ...PENDING_STRIPES, boxShadow: "inset 0 0 0 1px var(--color-ds-primary-border)" } : undefined}
         />
         {label}
       </span>
-      <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{value}</span>
+      <span className="whitespace-nowrap text-ds-base font-ds-strong tabular-nums text-ds-text">{value}</span>
     </li>
   );
 }
@@ -199,9 +199,9 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
   ];
 
   return (
-    <Card className="flex flex-col gap-ds-base p-ds-lg">
-      <div className="flex items-center justify-between gap-ds-xs">
-        <h2 className="flex items-center gap-ds-xxs text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
+    <Card className="@container/leave flex flex-col gap-ds-base p-ds-lg">
+      <div className="flex flex-wrap items-center justify-between gap-ds-xs">
+        <h2 className="flex items-center gap-ds-xxs whitespace-nowrap text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
           Leave balance
           <HoverTip
             label="How leave balance is calculated"
@@ -219,7 +219,7 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
             <Info aria-hidden className="size-ds-sm text-ds-text-secondary" />
           </HoverTip>
         </h2>
-        <Button asChild variant="secondary" size="sm">
+        <Button asChild variant="secondary" size="sm" className="shrink-0">
           <Link href={`/leave?day=${today}`}>Request leave</Link>
         </Button>
       </div>
@@ -252,7 +252,7 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
                 </HoverTip>
               ))}
           </div>
-          <ul className="grid grid-cols-3 gap-ds-sm" aria-label="Annual leave breakdown">
+          <ul className="grid gap-ds-xxs @[14rem]/leave:grid-cols-3 @[14rem]/leave:gap-ds-sm" aria-label="Annual leave breakdown">
             <LegendItem kind="used" label="Used" value={daysLabel(used)} />
             <LegendItem kind="pending" label="Pending" value={daysLabel(pending)} />
             <LegendItem kind="left" label="Left" value={daysLabel(left)} />
@@ -295,7 +295,7 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
                   bar={<MiniBar used={0} total={COMP_OFF_EARNED_DAYS} label={`Comp off: ${COMP_OFF_EARNED_DAYS} days earned, none used`} />}
                 />
                 <OtherLeaveRow
-                  name="Unpaid leave"
+                  name="Unpaid"
                   detail="taken, no limit"
                   value={daysLabel(unpaidTaken)}
                   bar={<MiniBar used={0} total={0} label={`Unpaid leave: no limit, ${unpaidTaken} days taken`} />}
