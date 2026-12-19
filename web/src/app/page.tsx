@@ -489,7 +489,7 @@ export default function OverviewPage() {
         <ApprovalsCard state={state} today={today} className={place.approvals} />
         <TeamTodayCard state={state} team={people} entries={teamWeekEntries(state, everyone, weekStartKey(addLocalDays(today, -1)), today)} today={today} className={place.teamToday} />
         {teamHoursKpi}
-        <TimeOffCard state={state} today={today} title="Team time off & holidays" weeks={2} className={place.timeOff} />
+        <TimeOffCard state={state} today={today} title="Team time off & holidays" weeks={5} className={place.timeOff} />
         <TeamProjectsCard entries={teamEntries} projects={projects} className={place.projects} />
         <InterviewsCard state={state} className={place.interviews} />
         <ThingsToDoCard state={state} today={today} className={place.tasks} />
@@ -505,7 +505,7 @@ export default function OverviewPage() {
         {hoursKpi}
         {leaveBalance}
         {hoursChart}
-        <TimeOffCard state={state} today={today} title="Time off & holidays" weeks={3} className={place.timeOff} />
+        <TimeOffCard state={state} today={today} title="Time off & holidays" weeks={6} className={place.timeOff} />
         {topProjects}
         <CompanyFeedCard role={role} today={today} className={place.feed} />
       </>
