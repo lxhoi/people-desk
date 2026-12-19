@@ -246,7 +246,7 @@ export const PAGE_HEADER_CLASS =
 type ShellContextValue = { openNavigation: () => void; registerHeader: () => () => void };
 const ShellContext = createContext<ShellContextValue | null>(null);
 
-function AccountMenu({ compact = false }: { compact?: boolean }) {
+function AccountMenu() {
   // The stored role is only known in the browser, so the label waits for hydration.
   const hydrated = useIsHydrated();
   const { data: state } = useAppState();
@@ -266,22 +266,22 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           aria-label={`Account menu, ${DEMO_USER.name}`}
-          className={cn("flex shrink-0 items-center gap-ds-sm rounded-ds-lg text-left outline-none transition-colors hover:bg-ds-bg-text-hover focus-visible:ring-2 focus-visible:ring-ds-primary", compact ? "size-ds-control" : "w-full p-ds-xs")}
+          className="flex w-full shrink-0 items-center gap-ds-sm rounded-ds-lg p-ds-xs text-left outline-none transition-colors hover:bg-ds-bg-text-hover focus-visible:ring-2 focus-visible:ring-ds-primary"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={DEMO_USER.avatar} alt="" width={32} height={32} className="size-ds-control shrink-0 rounded-ds-full" />
-          {!compact && <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1">
             <span className="block truncate text-ds-base font-ds-strong text-ds-text">{DEMO_USER.name}</span>
             <span className="block truncate text-ds-sm text-ds-text-secondary">{hydrated ? roleLabel(state.role) : "\u00a0"}</span>
-          </span>}
-          {!compact && <ChevronDown aria-hidden className="size-ds-base text-ds-text-secondary" />}
+          </span>
+          <ChevronDown aria-hidden className="size-ds-base text-ds-text-secondary" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
           aria-label="Account menu"
-          side={compact ? "bottom" : "top"}
-          align={compact ? "end" : "start"}
+          side="top"
+          align="start"
           sideOffset={8}
           collisionPadding={12}
           className="z-50 grid w-ds-list-content gap-ds-sm rounded-ds-xl bg-ds-bg-container p-ds-sm shadow-ds-secondary"
@@ -299,9 +299,9 @@ function AccountMenu({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** The navigation button on small screens. Search, notifications and the account live in the sidebar only, also while it is collapsed. */
 export function HeaderUtilities({ standalone = false }: { standalone?: boolean }) {
   const shell = useContext(ShellContext);
-  const collapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
 
   useLayoutEffect(() => {
     if (standalone || !shell) return;
@@ -309,14 +309,9 @@ export function HeaderUtilities({ standalone = false }: { standalone?: boolean }
   }, [shell, standalone]);
 
   return (
-    <div className={cn("ml-auto flex shrink-0 items-center gap-ds-xs", !collapsed && "lg:hidden")}>
-      {collapsed && <div className="hidden items-center gap-ds-xs lg:flex">
-        <SidebarSearch />
-        <HrNotifications />
-        <AccountMenu compact />
-      </div>}
+    <div className="ml-auto flex shrink-0 items-center gap-ds-xs lg:hidden">
       {shell ? (
-        <Button type="button" size="icon" variant="ghost" aria-label="Open navigation" className="lg:hidden" onClick={shell.openNavigation}>
+        <Button type="button" size="icon" variant="ghost" aria-label="Open navigation" onClick={shell.openNavigation}>
           <Menu className="size-ds-base" aria-hidden="true" />
         </Button>
       ) : null}
