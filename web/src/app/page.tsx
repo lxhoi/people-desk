@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, ChevronDown, Info, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, Info, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { AppShell, HeaderUtilities, QuickSearch } from "@/components/app-shell";
@@ -50,16 +50,27 @@ function OverviewCard({ title, action, children, className }: { title?: string; 
   );
 }
 
-function CardLink({ href, children }: { href: string; children: ReactNode }) {
+/** Icon-only "open" link for a card header; the old text stays as its accessible name and tooltip. */
+function CardLink({ href, label }: { href: string; label: string }) {
   return (
-    <Button
-      asChild
-      variant="ghost"
-      size="sm"
-      className="shrink-0 bg-ds-fill-tertiary text-ds-text hover:bg-ds-fill-secondary hover:text-ds-text"
-    >
-      <Link href={href}>{children}</Link>
-    </Button>
+    <span className="group/open relative shrink-0">
+      <Button
+        asChild
+        variant="ghost"
+        size="sm"
+        className="size-ds-xl bg-ds-fill-tertiary p-0 text-ds-text hover:bg-ds-fill-secondary hover:text-ds-text"
+      >
+        <Link href={href} aria-label={label}>
+          <ArrowUpRight aria-hidden className="size-ds-control-xs" />
+        </Link>
+      </Button>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute right-0 top-full z-10 mt-ds-xs hidden w-max rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-sm text-ds-text shadow-ds-secondary group-hover/open:block group-has-[:focus-visible]/open:block"
+      >
+        {label}
+      </span>
+    </span>
   );
 }
 
@@ -814,7 +825,7 @@ export default function OverviewPage() {
         </section>
 
         <section aria-label="Time" className="grid gap-ds-base lg:grid-cols-3">
-          <OverviewCard className="lg:col-span-2" title="Hours logged per day" action={<CardLink href="/time">Open timesheet</CardLink>}>
+          <OverviewCard className="lg:col-span-2" title="Hours logged per day" action={<CardLink href="/time" label="Open timesheet" />}>
             {loading ? (
               <SkeletonBar className="min-h-ds-steps-desc flex-1" />
             ) : isError ? (
@@ -837,7 +848,7 @@ export default function OverviewPage() {
             )}
           </OverviewCard>
 
-          <OverviewCard title={period === "this" ? "Top projects this week" : "Top projects last week"} action={<CardLink href="/reports?scope=personal">View report</CardLink>}>
+          <OverviewCard title={period === "this" ? "Top projects this week" : "Top projects last week"} action={<CardLink href="/reports?scope=personal" label="View report" />}>
             {loading ? (
               [0, 1, 2].map((key) => <div key={key} className="grid gap-ds-xs"><SkeletonBar /><SkeletonBar /></div>)
             ) : isError ? (
@@ -858,7 +869,7 @@ export default function OverviewPage() {
         </section>
 
         <section aria-label="People" className="grid gap-ds-base lg:grid-cols-3">
-          <OverviewCard title="Who is off this week" action={<CardLink href="/leave">Leave calendar</CardLink>}>
+          <OverviewCard title="Who is off this week" action={<CardLink href="/leave" label="Leave calendar" />}>
             {loading ? <PeopleSkeleton /> : isError ? <EmptyState small>Leave couldn&apos;t be loaded.</EmptyState> : offThisWeek.length === 0 ? (
               <EmptyState small>Nobody on your team is off this week.</EmptyState>
             ) : (
@@ -875,7 +886,7 @@ export default function OverviewPage() {
             )}
           </OverviewCard>
 
-          <OverviewCard title="Welcome new members" action={<CardLink href="/projects">View team</CardLink>}>
+          <OverviewCard title="Welcome new members" action={<CardLink href="/projects" label="View team" />}>
             {loading ? <PeopleSkeleton /> : isError ? <EmptyState small>Team members couldn&apos;t be loaded.</EmptyState> : newMembers.length === 0 ? (
               <EmptyState small>No one new has joined recently.</EmptyState>
             ) : (
@@ -887,7 +898,7 @@ export default function OverviewPage() {
             )}
           </OverviewCard>
 
-          <OverviewCard title="Celebrations" action={<CardLink href="/leave">View calendar</CardLink>}>
+          <OverviewCard title="Celebrations" action={<CardLink href="/leave" label="View calendar" />}>
             {loading ? <PeopleSkeleton /> : isError ? <EmptyState small>Celebrations couldn&apos;t be loaded.</EmptyState> : celebrations.length === 0 ? (
               <EmptyState small>No birthdays or work anniversaries this week.</EmptyState>
             ) : (
