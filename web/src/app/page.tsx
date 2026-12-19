@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, Info, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { AppShell, HeaderUtilities, QuickSearch } from "@/components/app-shell";
@@ -319,7 +319,6 @@ function MissingDaysNote({ days }: { days: string[] }) {
 
 function Kpi({
   title,
-  hint,
   value,
   trend,
   caption,
@@ -333,7 +332,6 @@ function Kpi({
   badge?: ReactNode;
   children?: ReactNode;
   title: string;
-  hint: string;
   value: string;
   trend?: Trend | null;
   caption?: string;
@@ -345,9 +343,6 @@ function Kpi({
     <Card className="flex flex-col gap-ds-xs p-ds-lg">
       <p className="flex items-center gap-ds-xxs text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
         {title}
-        <span title={hint} aria-label={hint} className="inline-flex text-ds-text-secondary">
-          <Info aria-hidden className="size-ds-sm" />
-        </span>
       </p>
       <div className="flex flex-wrap items-center gap-x-ds-base gap-y-ds-xs">
         <div className="flex items-center gap-ds-xs">
@@ -693,7 +688,6 @@ export default function OverviewPage() {
             <>
               <Kpi
                 title={period === "this" ? "Hours logged this week" : "Hours logged last week"}
-                hint="Your hours in the selected week"
                 value={isError ? "–" : formatDurationHours(weekSeconds)}
                 trend={isError || change === null ? null : hoursTrend}
                 caption={isError ? "Data unavailable" : change === null ? "Start tracking to see trends" : "vs last week"}
@@ -746,7 +740,6 @@ export default function OverviewPage() {
               <LeaveBalanceCard leave={myLeave} today={today} isError={isError} />
               <Kpi
                 title="Team members"
-                hint="People in your workspace"
                 value={isError ? "–" : String(teamSize)}
                 caption={isError ? "Data unavailable" : undefined}
                 series={isError ? undefined : teamSeries}
