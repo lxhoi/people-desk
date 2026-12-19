@@ -46,7 +46,7 @@ export function HrNotifications() {
       <Popover.Portal>
         <Popover.Content
           aria-label="Notifications"
-          align="start"
+          align="end"
           sideOffset={8}
           collisionPadding={12}
           className="z-50 w-ds-notification rounded-ds-xl bg-ds-bg-container shadow-ds-secondary"

@@ -558,19 +558,19 @@ export default function OverviewPage() {
   }
 
   return (
-    <AppShell pageTitle="Overview" plainHeader fitWindow>
-      <div className="grid grid-cols-1 gap-ds-lg fit:h-full fit:grid-rows-[auto_minmax(0,1fr)] fit:gap-ds-sm fit:py-ds-sm roomy:gap-ds-base roomy:py-ds-base">
-        <div className="grid min-w-0 grid-cols-1 gap-ds-sm pt-ds-lg fit:pt-0">
-          <header className="flex flex-wrap items-center justify-between gap-ds-base fit:flex-nowrap">
-            <div className="min-w-0 fit:flex-1">
+    <AppShell pageTitle="Overview" fitWindow>
+      <div className="grid grid-cols-1 gap-ds-lg fit:h-full fit:grid-rows-[auto_minmax(0,1fr)] fit:gap-ds-sm fit:pb-ds-sm roomy:gap-ds-base roomy:pb-ds-base">
+        <div className="grid min-w-0 grid-cols-1 gap-ds-sm">
+          <header className="-mx-ds-base flex flex-wrap items-center justify-between gap-ds-base bg-ds-bg-container px-ds-base py-ds-sm lg:pl-[var(--shell-inset,var(--spacing-ds-base))] fit:flex-nowrap">
+            <div className="min-w-0 flex-1">
               <h1 className="font-ds-strong text-ds-text fit:truncate">{greeting}, {DEMO_USER.name}</h1>
               <p className="text-ds-base text-ds-text-secondary fit:truncate fit:text-ds-sm">Your week at {DEMO_COMPANY.name}, {formatWeekRange(weekStart, weekEnd)}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-ds-sm fit:shrink-0 fit:flex-nowrap">
+            <div className="order-last flex w-full flex-wrap items-center gap-ds-sm lg:order-none lg:w-auto fit:shrink-0 fit:flex-nowrap">
               {filters}
               <QuickSearch />
-              <HeaderUtilities />
             </div>
+            <HeaderUtilities />
           </header>
           {isError ? (
             <div role="alert" className="flex flex-wrap items-center gap-ds-xs rounded-ds-lg bg-ds-error-bg px-ds-base py-ds-xs">
