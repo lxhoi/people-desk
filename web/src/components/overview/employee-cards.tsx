@@ -90,13 +90,13 @@ function TodoCard({ title, todos, today, emptyText, className }: { title: string
       {open.length === 0 ? (
         <EmptyState small>{emptyText}</EmptyState>
       ) : (
-        <ul className="grid gap-ds-sm">
+        <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
           {(showAll ? open : open.slice(0, MAX_TODOS)).map((todo) => (
             <li key={todo.id} className="flex items-center gap-ds-sm">
               {todo.person ? <PersonAvatar id={todo.person} /> : <IconDisc icon={todo.icon} tone={todo.due < today ? "danger" : "neutral"} />}
-              <div className="grid min-w-0 flex-1">
-                <p className="text-ds-base text-ds-text">{todo.title}</p>
-                <p className="flex flex-wrap items-center gap-x-ds-xs">
+              <div className="grid min-w-0 flex-1 fit:@xl:flex fit:@xl:items-center fit:@xl:justify-between fit:@xl:gap-ds-sm">
+                <p className="text-ds-base text-ds-text fit:text-ds-sm fit:@xl:truncate">{todo.title}</p>
+                <p className="flex shrink-0 flex-wrap items-center gap-x-ds-xs">
                   <DueLabel due={todo.due} today={today} />
                   {todo.flag ? <span className="text-ds-sm text-ds-gold-9">{todo.flag}</span> : null}
                 </p>
@@ -188,7 +188,7 @@ export function ThingsToDoCard({ state, today, className }: { state: AppState; t
 
 type TimeOffItem = { id: string; kind: "mine" | "team" | "holiday"; person?: string; title: string; detail: string; from: string; to: string; status?: LeaveRequest["status"] };
 
-export function UpcomingTimeOffCard({ state, today }: { state: AppState; today: string }) {
+export function UpcomingTimeOffCard({ state, today, className }: { state: AppState; today: string; className?: string }) {
   const { leave, role } = state;
   const team = teamOf(role, state.projects);
   const upcoming = (request: { to: string; status?: string }) => request.to >= today && request.status !== "Rejected";
@@ -206,11 +206,11 @@ export function UpcomingTimeOffCard({ state, today }: { state: AppState; today: 
   while (workdaysBetween(requestDay, requestDay) === 0) requestDay = addLocalDays(requestDay, 1);
 
   return (
-    <OverviewCard title="Time off & holidays" action={<CardLink href="/leave" label={canApproveLeave(role) ? "Team leave" : "Leave calendar"} />}>
+    <OverviewCard title="Time off & holidays" className={className} action={<CardLink href="/leave" label={canApproveLeave(role) ? "Team leave" : "Leave calendar"} />}>
       {items.length === 0 ? (
         <EmptyState small>{role === "admin" ? "No one has time off coming up." : "No upcoming time off or holidays."}</EmptyState>
       ) : (
-        <ul className="grid gap-ds-sm">
+        <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
           {items.slice(0, 5).map((item) => {
             const now = item.from <= today && item.to >= today;
             return (
@@ -282,8 +282,8 @@ export function CompanyFeedCard({ role, today, className }: { role: Role; today:
   };
 
   return (
-    <OverviewCard title="Company feed" className={className}>
-      <form onSubmit={submit} className="-mx-ds-lg grid gap-ds-xs border-b border-ds-border-secondary px-ds-lg pb-ds-base">
+    <OverviewCard title="Company feed" className={className} scroll={false}>
+      <form onSubmit={submit} className="-mx-ds-lg grid gap-ds-xs border-b border-ds-border-secondary px-ds-lg pb-ds-base fit:-mx-ds-sm fit:px-ds-sm fit:pb-ds-sm roomy:-mx-ds-base roomy:px-ds-base">
         {canAnnounce ? (
           <div role="group" aria-label="Post type" className="flex gap-ds-xxs">
             {(["shoutout", "announcement"] as const).map((value) => (
@@ -314,8 +314,8 @@ export function CompanyFeedCard({ role, today, className }: { role: Role; today:
         </div>
       </form>
       {/* On wide screens the other two cards set the row height; the posts scroll inside it. */}
-      <div className="lg:relative lg:min-h-ds-steps-desc lg:flex-1">
-      <ul aria-label="Posts" tabIndex={0} className="grid grid-cols-1 content-start gap-ds-base rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary lg:absolute lg:inset-0 lg:overflow-y-auto lg:pr-ds-xs">
+      <div className="lg:relative lg:min-h-ds-steps-desc lg:flex-1 fit:min-h-0">
+      <ul aria-label="Posts" tabIndex={0} className="grid grid-cols-1 content-start gap-ds-base rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary lg:absolute lg:inset-0 lg:overflow-y-auto lg:pr-ds-xs lg:[scrollbar-width:thin]">
         {posts.map((post) => {
           const who = post.kind === "celebration" ? post.person : post.author;
           let content: ReactNode;

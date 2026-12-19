@@ -69,7 +69,7 @@ export function TrendText({ trend }: { trend: Trend }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-ds-xxs text-ds-base font-ds-strong tabular-nums",
+        "inline-flex items-center gap-ds-xxs text-ds-base font-ds-strong tabular-nums fit:text-ds-sm",
         tone === "good" ? "text-ds-green-8" : tone === "bad" ? "text-ds-red-7" : "text-ds-text-secondary",
       )}
     >
@@ -120,7 +120,7 @@ function Sparkline({ values, label, pointLabels }: { values: number[]; label: st
   const area = `${line} L ${points[points.length - 1].x} 100 L ${points[0].x} 100 Z`;
   const active = hovered === null ? null : points[hovered];
   return (
-    <div className="relative h-ds-xxl w-full">
+    <div className="relative h-ds-xxl w-full fit:h-ds-xl">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label} className="absolute inset-0 size-full overflow-visible">
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -264,17 +264,15 @@ export function Kpi({
   pointLabels?: string[];
 }) {
   return (
-    <Card className="flex flex-col gap-ds-xs p-ds-lg">
-      <p className="flex items-center gap-ds-xxs text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
-        {title}
-      </p>
-      <div className="flex flex-wrap items-center gap-x-ds-base gap-y-ds-xs">
+    <Card className="flex min-w-0 flex-col gap-ds-xs p-ds-lg fit:min-h-0 fit:gap-ds-xxs fit:p-ds-sm roomy:gap-ds-xs roomy:p-ds-base">
+      <p className="text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary fit:shrink-0 fit:truncate fit:text-ds-xs">{title}</p>
+      <div className="flex flex-wrap items-center gap-x-ds-base gap-y-ds-xs fit:flex-nowrap fit:gap-x-ds-xs">
         <div className="flex items-center gap-ds-xs">
-          <p className="whitespace-nowrap text-ds-h1 font-ds-strong text-ds-text tabular-nums">{value}</p>
+          <p className="whitespace-nowrap text-ds-h1 fit:text-ds-h3 roomy:text-ds-h2 font-ds-strong text-ds-text tabular-nums">{value}</p>
           {badge}
         </div>
         {series && series.length > 1 ? (
-          <div className="ml-auto min-w-ds-xxl max-w-ds-screen-xs flex-1">
+          <div className="ml-auto min-w-ds-xxl max-w-ds-screen-xs flex-1 fit:min-w-0">
             <Sparkline values={series} label={seriesLabel} pointLabels={pointLabels} />
           </div>
         ) : null}
@@ -282,7 +280,7 @@ export function Kpi({
       {trend || caption ? (
         <p className="flex flex-wrap items-center gap-ds-xs">
           {trend ? <TrendText trend={trend} /> : null}
-          {caption ? <span className="text-ds-base text-ds-text-secondary">{caption}</span> : null}
+          {caption ? <span className="text-ds-base text-ds-text-secondary fit:text-ds-sm">{caption}</span> : null}
         </p>
       ) : null}
       {children}

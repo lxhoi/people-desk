@@ -86,8 +86,8 @@ function SegmentLegendItem({ segment, align }: { segment: Segment; align: TipAli
   const content = (
     <>
       <span aria-hidden className={cn("size-ds-xs shrink-0 self-center rounded-ds-full", DOT_FILL[segment.tone])} />
-      <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{segment.figure}</span>
-      <span className="text-ds-sm text-ds-text-secondary">{segment.name}</span>
+      <span className="text-ds-base font-ds-strong tabular-nums text-ds-text fit:text-ds-xs roomy:text-ds-sm">{segment.figure}</span>
+      <span className="text-ds-sm text-ds-text-secondary fit:text-ds-xs">{segment.name}</span>
     </>
   );
 
@@ -129,7 +129,7 @@ function SegmentLegendItem({ segment, align }: { segment: Segment; align: TipAli
 export function SegmentBar({ segments, label }: { segments: Segment[]; label: string }) {
   const visible = segments.filter((segment) => segment.value > 0);
   return (
-    <div role="group" aria-label={label} className="mt-auto grid gap-ds-xs pt-ds-xs">
+    <div role="group" aria-label={label} className="mt-auto grid gap-ds-xs pt-ds-xs fit:gap-ds-xxs fit:pt-0">
       <div className="relative flex gap-ds-xxs">
         {visible.length === 0 ? (
           <span className="h-ds-xs flex-1 rounded-ds-full bg-ds-fill-secondary" />
@@ -140,7 +140,7 @@ export function SegmentBar({ segments, label }: { segments: Segment[]; label: st
         )}
       </div>
       {visible.length > 0 ? (
-        <ul className="flex flex-wrap items-center justify-between gap-x-ds-base gap-y-ds-xxs">
+        <ul className="flex flex-wrap items-center justify-between gap-x-ds-base fit:flex-nowrap fit:gap-x-ds-xxs gap-y-ds-xxs">
           {visible.map((segment, index) => (
             <SegmentLegendItem key={segment.key} segment={segment} align={segmentAlign(index, visible.length)} />
           ))}

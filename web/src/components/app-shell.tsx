@@ -37,9 +37,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/input";
-import { useAppState, useResetAppState } from "@/lib/queries";
+import { useAppState, useIsHydrated, useResetAppState } from "@/lib/queries";
 import type { Role } from "@/lib/types";
-import { canAccess, isWorkspaceRole, type AppArea } from "@/lib/permissions";
+import { canAccess, isWorkspaceRole, roleLabel, type AppArea } from "@/lib/permissions";
 import { ExternalRoleGate, RoleSelect } from "@/components/demo-role";
 import { cn } from "@/lib/utils";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
@@ -246,59 +246,81 @@ export const PAGE_HEADER_CLASS =
 type ShellContextValue = { openNavigation: () => void; registerHeader: () => () => void };
 const ShellContext = createContext<ShellContextValue | null>(null);
 
+/** Account menu (demo role and reset). With `showName` the trigger also shows the person's name and role, as in the sidebar. */
+function AccountMenu({ showName = false }: { showName?: boolean }) {
+  // The stored role is only known in the browser, so the label waits for hydration.
+  const hydrated = useIsHydrated();
+  const { data: state } = useAppState();
+  const resetMutation = useResetAppState();
+  const { notify } = useToast();
+  const [open, setOpen] = useState(false);
+
+  const handleReset = async () => {
+    await resetMutation.mutateAsync();
+    setOpen(false);
+    notify("Demo data reset to initial state.");
+  };
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          aria-label={showName ? `Account menu, ${DEMO_USER.name}` : "Account menu"}
+          className={cn(
+            "flex items-center outline-none focus-visible:ring-2 focus-visible:ring-ds-primary",
+            showName ? "min-w-0 flex-1 gap-ds-sm rounded-ds-lg text-left transition-colors hover:bg-ds-bg-text-hover" : "size-ds-control shrink-0 rounded-ds-full",
+          )}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={DEMO_USER.avatar} alt="" width={32} height={32} className="size-ds-control shrink-0 rounded-ds-full" />
+          {showName ? (
+            <span className="min-w-0">
+              <span className="block truncate text-ds-base font-ds-strong text-ds-text">{DEMO_USER.name}</span>
+              <span className="block truncate text-ds-sm text-ds-text-secondary">{hydrated ? roleLabel(state.role) : "\u00a0"}</span>
+            </span>
+          ) : null}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          aria-label="Account menu"
+          align={showName ? "start" : "end"}
+          sideOffset={8}
+          collisionPadding={12}
+          className="z-50 grid w-ds-list-content gap-ds-sm rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-sm shadow-ds-secondary"
+        >
+          <Field label="View as role">
+            <RoleSelect />
+          </Field>
+          <Button type="button" variant="ghost" size="sm" onClick={handleReset} disabled={resetMutation.isPending} className="justify-start">
+            <RotateCcw className="size-ds-sm" aria-hidden="true" />
+            Reset sample data
+          </Button>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
 /**
- * Search, notifications, account menu (and the menu button on small screens), shown at the right end
- * of each page's title row, as in the one-row page header layout. Put it last in the page's <header>.
+ * Notifications, account menu and the menu button at the right end of a page's title row. On desktop the open
+ * sidebar shows the account and notifications at its bottom, so this only appears on small screens or while the
+ * sidebar is collapsed. Put it last in the page's <header>.
  */
 export function HeaderUtilities({ standalone = false }: { standalone?: boolean }) {
   const shell = useContext(ShellContext);
-  const resetMutation = useResetAppState();
-  const { notify } = useToast();
-  const [demoOpen, setDemoOpen] = useState(false);
+  const sidebarCollapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
 
   useLayoutEffect(() => {
     if (standalone || !shell) return;
     return shell.registerHeader();
   }, [shell, standalone]);
 
-  const handleReset = async () => {
-    await resetMutation.mutateAsync();
-    setDemoOpen(false);
-    notify("Demo data reset to initial state.");
-  };
-
   return (
-    <div className="flex shrink-0 items-center gap-ds-xs">
+    <div className={cn("flex shrink-0 items-center gap-ds-xs", shell && !sidebarCollapsed && "lg:hidden")}>
       <HrNotifications />
-      <Popover.Root open={demoOpen} onOpenChange={setDemoOpen}>
-        <Popover.Trigger asChild>
-          <button
-            type="button"
-            aria-label="Account menu"
-            className="grid size-ds-control shrink-0 place-items-center rounded-ds-full outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={DEMO_USER.avatar} alt={DEMO_USER.name} width={32} height={32} className="size-ds-control rounded-ds-full" />
-          </button>
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content
-            aria-label="Account menu"
-            align="end"
-            sideOffset={8}
-            collisionPadding={12}
-            className="z-50 grid w-ds-list-content gap-ds-sm rounded-ds-xl border border-ds-border bg-ds-bg-container p-ds-sm shadow-ds-secondary"
-          >
-            <Field label="View as role">
-              <RoleSelect />
-            </Field>
-            <Button type="button" variant="ghost" size="sm" onClick={handleReset} disabled={resetMutation.isPending} className="justify-start">
-              <RotateCcw className="size-ds-sm" aria-hidden="true" />
-              Reset sample data
-            </Button>
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
+      <AccountMenu />
       {shell ? (
         <Button type="button" size="icon" variant="ghost" aria-label="Open navigation" className="lg:hidden" onClick={shell.openNavigation}>
           <Menu className="size-ds-base" aria-hidden="true" />
@@ -322,7 +344,7 @@ export function QuickSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <form role="search" className="relative w-ds-list-content" onSubmit={(event) => event.preventDefault()}>
+    <form role="search" className="relative w-ds-list-content fit:w-ds-dropdown roomy:w-ds-cascader" onSubmit={(event) => event.preventDefault()}>
       <Search className="pointer-events-none absolute left-ds-sm top-1/2 size-ds-base -translate-y-1/2 text-ds-text-secondary" aria-hidden="true" />
       <input
         ref={inputRef}
@@ -330,7 +352,7 @@ export function QuickSearch() {
         aria-label="Quick search"
         aria-keyshortcuts="Meta+K Control+K"
         placeholder="Quick search"
-        className="h-ds-control w-full rounded-ds-lg border border-transparent bg-ds-fill-tertiary pl-ds-xl pr-ds-xxl text-ds-base text-ds-text outline-none placeholder:text-ds-text-secondary focus-visible:border-ds-primary focus-visible:bg-ds-bg-container focus-visible:ring-2 focus-visible:ring-ds-primary"
+        className="h-ds-control w-full rounded-ds-lg border border-transparent bg-ds-fill-tertiary pl-ds-xl pr-ds-xl text-ds-base text-ds-text outline-none placeholder:text-ds-text-secondary fit:text-ds-sm focus-visible:border-ds-primary focus-visible:bg-ds-bg-container focus-visible:ring-2 focus-visible:ring-ds-primary"
       />
       <kbd aria-hidden="true" className="pointer-events-none absolute right-ds-sm top-1/2 -translate-y-1/2 font-sans text-ds-sm font-ds-strong text-ds-text-secondary">⌘K</kbd>
     </form>
@@ -426,44 +448,21 @@ function MenuSearchResults({
   );
 }
 
-/** The people's company, pinned to the bottom of the sidebar with a Settings icon link on the right. */
-function WorkspaceFooter({
-  compact = false,
-  showSettings = false,
-  settingsActive = false,
-  onNavigate,
-}: {
-  compact?: boolean;
-  showSettings?: boolean;
-  settingsActive?: boolean;
-  onNavigate?: () => void;
-}) {
+/** The company workspace at the top of the sidebar: logo and name link home, with a Settings icon link on the right. */
+function WorkspaceHeader({ compact = false, showSettings = false, settingsActive = false, onNavigate }: { /** One line, as wide as its content, for the bar of a collapsed sidebar. */ compact?: boolean; showSettings?: boolean; settingsActive?: boolean; onNavigate?: () => void }) {
   return (
-    <div className={cn("flex w-full items-center gap-ds-sm", compact ? "justify-center" : "justify-between")} title={compact ? `${DEMO_COMPANY.name} workspace` : undefined}>
-      <div className="flex min-w-0 items-center gap-ds-sm">
+    <div className={cn("flex min-w-0 items-center justify-between gap-ds-xs", !compact && "flex-1")}>
+      <Link href="/" onNavigate={onNavigate} aria-label={`${DEMO_COMPANY.name} workspace home`} className="flex min-w-0 items-center gap-ds-sm rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={DEMO_COMPANY.logo} alt={compact ? `${DEMO_COMPANY.name} workspace` : ""} width={32} height={32} className="size-ds-control shrink-0 rounded-ds-lg" />
-        {compact ? null : (
-          <span className="min-w-0">
-            <span className="block truncate text-ds-base font-ds-strong text-ds-text">{DEMO_COMPANY.name}</span>
-            <span className="block text-ds-sm text-ds-text-secondary">Workspace</span>
-          </span>
-        )}
-      </div>
-      {showSettings && !compact ? (
-        <Button
-          asChild
-          size="icon"
-          variant="ghost"
-          className={cn("shrink-0", settingsActive && "bg-ds-fill-secondary text-ds-text")}
-        >
-          <Link
-            href="/settings"
-            aria-label="Settings"
-            title="Settings"
-            aria-current={settingsActive ? "page" : undefined}
-            onNavigate={onNavigate}
-          >
+        <img src={DEMO_COMPANY.logo} alt="" width={32} height={32} className="size-ds-control shrink-0 rounded-ds-lg" />
+        <span className="min-w-0">
+          <span className="block truncate text-ds-base font-ds-strong text-ds-text">{DEMO_COMPANY.name}</span>
+          {compact ? null : <span className="block text-ds-sm text-ds-text-secondary">Workspace</span>}
+        </span>
+      </Link>
+      {showSettings ? (
+        <Button asChild size="icon" variant="ghost" className={cn("shrink-0", settingsActive && "bg-ds-fill-secondary text-ds-text")}>
+          <Link href="/settings" aria-label="Settings" title="Settings" aria-current={settingsActive ? "page" : undefined} onNavigate={onNavigate}>
             <Settings className="size-ds-base" strokeWidth={2} aria-hidden="true" />
           </Link>
         </Button>
@@ -552,13 +551,13 @@ function SidebarDropdown({ module, open, activeHref, search }: { module: NavModu
 }
 
 /**
- * Desktop sidebar on a white background, lighter than the content area beside it: logo and collapse toggle on top, then
+ * Desktop sidebar on a white background, lighter than the content area beside it: workspace and collapse toggle on top, then
  * one list of tabs: a module with a single page is a plain tab, a module with several is a dropdown over its
  * pages. The current page is highlighted.
- * Collapsed, the sidebar leaves the layout: AppShell keeps the logo in the same place, with the expand toggle (see CollapsedSidebarOverlay).
+ * Collapsed, the sidebar leaves the layout: AppShell keeps the workspace in the same place, with the expand toggle (see CollapsedSidebarOverlay).
  */
 /**
- * While the desktop sidebar is collapsed: the logo stays exactly where the open sidebar shows it, with the expand
+ * While the desktop sidebar is collapsed: the workspace stays exactly where the open sidebar shows it, with the expand
  * toggle next to it. On pages with a white title row it sits over that row's left end (the row makes room through
  * --shell-inset); on pages without one it gets a white bar of its own across the top.
  */
@@ -567,10 +566,7 @@ const COLLAPSED_BAR_CLASS = "hidden items-center gap-ds-xs py-ds-sm pl-ds-base p
 function CollapsedSidebarContent() {
   return (
     <>
-      <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/peopledesk-logo.svg" alt="People Desk" height={32} className="h-ds-control w-auto" />
-      </Link>
+      <WorkspaceHeader compact />
       <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}>
         <PanelLeftOpen className="size-ds-base" aria-hidden="true" />
       </Button>
@@ -602,21 +598,13 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
   const closedModules = useSyncExternalStore(subscribeSidebar, readClosedModules, () => "").split(",");
   const modules = navEntries(role);
 
-  const logo = (
-    <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/peopledesk-logo.svg" alt="People Desk" height={32} className="h-ds-control w-auto" />
-    </Link>
-  );
-
-  // Collapsed, the sidebar leaves the layout so the page uses the full width; AppShell shows the logo and toggle instead.
+  // Collapsed, the sidebar leaves the layout so the page uses the full width; AppShell shows the workspace and toggle instead.
   if (collapsed) return null;
-
 
   return (
     <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh w-ds-sidebar shrink-0 flex-col bg-ds-bg-container lg:flex">
       <div className="flex shrink-0 items-center justify-between gap-ds-xs py-ds-sm pl-ds-base pr-ds-xs">
-        {logo}
+        <WorkspaceHeader showSettings={canAccess(role, "settings")} settingsActive={isHrefActive("/settings", activeHref, search)} />
         <Button type="button" size="icon" variant="ghost" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={() => setSidebarCollapsed(true)}>
           <PanelLeftClose className="size-ds-base" aria-hidden="true" />
         </Button>
@@ -638,11 +626,9 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
         </nav>
       </div>
 
-      <div className="flex shrink-0 items-center border-t border-ds-border-secondary py-ds-sm pl-ds-base pr-ds-xs">
-        <WorkspaceFooter
-          showSettings={canAccess(role, "settings")}
-          settingsActive={isHrefActive("/settings", activeHref, search)}
-        />
+      <div className="flex shrink-0 items-center gap-ds-xs border-t border-ds-border-secondary py-ds-sm pl-ds-base pr-ds-xs">
+        <AccountMenu showName />
+        <HrNotifications />
       </div>
     </aside>
   );
@@ -663,8 +649,9 @@ function MobileNavigationWithSearch(props: { role: Role; activeHref: string; que
   );
 }
 
-/** plainHeader: the page's title row is not the white PAGE_HEADER_CLASS bar (Overview), so a collapsed sidebar keeps a top bar. */
-export function AppShell({ children, activeNavHref, pageTitle, plainHeader = false }: { children: ReactNode; activeNavHref?: string; pageTitle?: string; plainHeader?: boolean }) {
+/** plainHeader: the page's title row is not the white PAGE_HEADER_CLASS bar (Overview), so a collapsed sidebar keeps a top bar.
+ *  fitWindow: the page fills the window height instead of scrolling, on screens large enough ("fit" in globals.css). */
+export function AppShell({ children, activeNavHref, pageTitle, plainHeader = false, fitWindow = false }: { children: ReactNode; activeNavHref?: string; pageTitle?: string; plainHeader?: boolean; fitWindow?: boolean }) {
   const pathname = usePathname();
   const isTimesheet = pathname === "/time";
   const { data: state } = useAppState();
@@ -711,8 +698,14 @@ export function AppShell({ children, activeNavHref, pageTitle, plainHeader = fal
             <DialogTitle className="sr-only">{DEMO_COMPANY.name} workspace</DialogTitle>
             <DialogDescription className="sr-only">Navigate to another section of People Desk.</DialogDescription>
             <div className="grid gap-ds-base pr-ds-xxl">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/peopledesk-logo.svg" alt="People Desk" height={32} className="h-ds-control w-auto self-start" />
+              <WorkspaceHeader
+                showSettings={canAccess(state.role, "settings")}
+                settingsActive={(activeNavHref ?? pathname) === "/settings"}
+                onNavigate={() => {
+                  setMobileQuery("");
+                  setNavigationOpen(false);
+                }}
+              />
               <MenuSearch value={mobileQuery} onChange={setMobileQuery} />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -728,25 +721,16 @@ export function AppShell({ children, activeNavHref, pageTitle, plainHeader = fal
                 />
               </Suspense>
             </div>
-            <div className="border-t border-ds-border-secondary pt-ds-sm">
-              <WorkspaceFooter
-                showSettings={canAccess(state.role, "settings")}
-                settingsActive={(activeNavHref ?? pathname) === "/settings"}
-                onNavigate={() => {
-                  setMobileQuery("");
-                  setNavigationOpen(false);
-                }}
-              />
-            </div>
           </DialogContent>
         </Dialog>
 
         <main
-          // Room in the white title row for the collapsed sidebar's logo and toggle, plus a gap before the title.
+          // Room in the white title row for the collapsed sidebar's workspace and toggle, plus a gap before the title.
           style={sidebarCollapsed && !plainHeader && overlayWidth ? ({ "--shell-inset": `calc(${overlayWidth}px + var(--spacing-ds-xs))` } as CSSProperties) : undefined}
           className={cn(
             "flex w-full min-w-0 flex-1 flex-col gap-ds-lg bg-ds-bg-layout px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl",
             "lg:min-h-0 lg:overflow-y-auto",
+            fitWindow && "fit:gap-0 fit:overflow-hidden fit:px-ds-base fit:pb-0",
           )}
         >
           {pageHeaders === 0 ? (
@@ -757,7 +741,7 @@ export function AppShell({ children, activeNavHref, pageTitle, plainHeader = fal
               <HeaderUtilities standalone />
             </header>
           ) : null}
-          <div className={cn("min-w-0", isTimesheet && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col")}>{children}</div>
+          <div className={cn("min-w-0", isTimesheet && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col", fitWindow && "fit:min-h-0 fit:flex-1")}>{children}</div>
         </main>
       </div>
       </div>

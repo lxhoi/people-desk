@@ -70,7 +70,7 @@ function FilterChip<T extends string>({
           <button
             type="button"
             className={cn(
-              "inline-flex h-full items-center gap-ds-xxs rounded-ds-full pl-ds-sm text-ds-base outline-none transition-colors hover:bg-ds-fill-secondary focus-visible:ring-2 focus-visible:ring-ds-primary",
+              "inline-flex h-full items-center gap-ds-xxs rounded-ds-full pl-ds-sm text-ds-base outline-none fit:text-ds-sm transition-colors hover:bg-ds-fill-secondary focus-visible:ring-2 focus-visible:ring-ds-primary",
               changed ? "pr-ds-xxs" : "pr-ds-xs",
             )}
           >
@@ -139,7 +139,7 @@ function HoursChart({
     : "";
 
   return (
-    <div className="flex flex-1 flex-col gap-ds-base">
+    <div className="flex flex-1 flex-col gap-ds-base fit:min-h-0 fit:gap-ds-xs">
       <ul className="flex flex-wrap items-center gap-ds-base text-ds-base text-ds-text-secondary" aria-label="Legend">
         <li className="flex items-center gap-ds-xs">
           <span aria-hidden className="size-ds-xs rounded-ds-full bg-ds-primary" />
@@ -150,14 +150,14 @@ function HoursChart({
           {previousLabel}
         </li>
       </ul>
-      <div className="flex flex-1 gap-ds-xs">
-        <div className="flex min-h-ds-steps-desc flex-col justify-between pb-ds-lg text-right text-ds-sm tabular-nums text-ds-text-secondary" aria-hidden>
+      <div className="flex flex-1 gap-ds-xs fit:min-h-0">
+        <div className="flex min-h-ds-steps-desc flex-col justify-between pb-ds-lg fit:min-h-0 text-right text-ds-sm tabular-nums text-ds-text-secondary" aria-hidden>
           {ticks.map((tick) => (
             <span key={tick} className="-my-ds-xs">{tick}h</span>
           ))}
         </div>
         <div className="flex flex-1 flex-col">
-          <div className="relative min-h-ds-steps-desc flex-1">
+          <div className="relative min-h-ds-steps-desc flex-1 fit:min-h-0">
             {ticks.map((tick) => (
               <div key={tick} aria-hidden className="absolute inset-x-0 border-t border-ds-border-secondary" style={{ top: `${100 - (tick / max) * 100}%` }} />
             ))}
@@ -315,13 +315,14 @@ export default function OverviewPage() {
   const projectOptions = [{ value: "all", label: "All projects" }, ...projects.map((p) => ({ value: p.id, label: p.name }))];
 
   const filters = (
-    <div className="flex flex-wrap items-center gap-ds-xs" role="group" aria-label="Filters">
+    <div className="flex flex-wrap items-center gap-ds-xs fit:shrink-0 fit:flex-nowrap" role="group" aria-label="Filters">
       <FilterChip label="Period" value={period} defaultValue="this" options={periodOptions} onChange={setPeriod} />
       <FilterChip label="Project" value={project} defaultValue="all" options={projectOptions} onChange={setProject} />
-      <p className="flex-1 text-right text-ds-base text-ds-text-secondary">Showing results for {formatWeekRange(weekStart, weekEnd)}</p>
-      <Button variant="ghost" onClick={resetFilters} disabled={!filtersChanged}>
-        <RotateCcw aria-hidden className="size-ds-control-xs" />Reset
-      </Button>
+      {filtersChanged ? (
+        <Button variant="ghost" size="icon" aria-label="Reset filters" title="Reset filters" onClick={resetFilters}>
+          <RotateCcw aria-hidden className="size-ds-control-xs" />
+        </Button>
+      ) : null}
     </div>
   );
   const hoursKpi = (
@@ -455,7 +456,7 @@ export default function OverviewPage() {
     </Kpi>
   );
   const hoursChart = (
-    <OverviewCard className="lg:col-span-2" title="Hours logged per day" action={<CardLink href="/time" label="Open timesheet" />}>
+    <OverviewCard className="lg:col-span-2" scroll={false} title="Hours logged per day" action={<CardLink href="/time" label="Open timesheet" />}>
       {weekSeconds === 0 && previousHoursByDay.every((seconds) => seconds === 0) ? (
         <EmptyState
           action={<Button asChild variant="secondary"><Link href="/time"><Plus aria-hidden className="size-ds-control-xs" />Log time manually</Link></Button>}
@@ -475,7 +476,7 @@ export default function OverviewPage() {
     </OverviewCard>
   );
   const topProjects = (
-    <OverviewCard title={period === "this" ? "Your projects this week" : "Your projects last week"} action={<CardLink href="/reports?scope=personal" label="View report" />}>
+    <OverviewCard className="lg:col-span-2" title={period === "this" ? "Your projects this week" : "Your projects last week"} action={<CardLink href="/reports?scope=personal" label="View report" />}>
       {projectTotals.length === 0 ? (
         <EmptyState>Your projects appear here once you log time on them.</EmptyState>
       ) : (
@@ -508,137 +509,116 @@ export default function OverviewPage() {
     />
   );
 
-  /* Each role reads top to bottom in order of importance. The filters sit right above the first cards they change. */
-  let content: ReactNode;
+  /*
+   * Layout grid: 12 columns. The cards take 9 (three card columns of 3), the panel on the right takes 3.
+   * Cards run top to bottom in order of importance for each role; what is personal sits in the panel with the feed.
+   */
+  let cards: ReactNode;
+  let panel: ReactNode;
+  let rows = "fit:grid-rows-3";
   if (loading || isError) {
-    content = <PlaceholderCards error={!loading} />;
+    const body = isError && !loading ? <EmptyState small>This couldn&apos;t be loaded.</EmptyState> : <PeopleSkeleton />;
+    cards = [0, 1, 2].map((key) => (
+      <Fragment key={key}>
+        <OverviewCard className="lg:col-span-2">{body}</OverviewCard>
+        <OverviewCard>{body}</OverviewCard>
+      </Fragment>
+    ));
+    panel = <OverviewCard className="lg:col-span-3 fit:flex-1">{body}</OverviewCard>;
   } else if (role === "admin") {
-    content = (
+    rows = "fit:grid-rows-4";
+    cards = (
       <>
-        <Row label="Company actions and health">
-          <ApprovalsCard state={state} today={today} className="lg:col-span-2" />
-          <Stack>
-            {teamMembersKpi}
-            <TimesheetsOnTimeKpi teamSize={teamSize} today={today} />
-          </Stack>
-        </Row>
-        <Row label="Hiring">
-          <HiringCard state={state} className="lg:col-span-2" />
-          <StartingSoonCard today={today} />
-        </Row>
-        {filters}
-        <Row label="Billable hours and invoices">
-          {teamHoursKpi}
-          <InvoicesCard state={state} today={today} className="lg:col-span-2" />
-        </Row>
-        <Row label="Time off and company feed">
-          <TimeOffCalendarCard state={state} people={people} today={today} title="Company time off, next 2 weeks" className="lg:col-span-2" />
-          <CompanyFeedCard role={role} today={today} />
-        </Row>
-        <Row label="Your own work">
-          <ThingsToDoCard state={state} today={today} className="lg:col-span-2" />
-          <Stack>
-            {hoursKpi}
-            {leaveBalance}
-          </Stack>
-        </Row>
+        <ApprovalsCard state={state} today={today} className="lg:col-span-2" />
+        {teamMembersKpi}
+        <HiringCard state={state} className="lg:col-span-2" />
+        <TimesheetsOnTimeKpi teamSize={teamSize} today={today} />
+        <InvoicesCard state={state} today={today} className="lg:col-span-2" />
+        {teamHoursKpi}
+        <TimeOffCalendarCard state={state} people={people} today={today} title="Company time off, next 2 weeks" className="lg:col-span-2" />
+        <StartingSoonCard today={today} />
       </>
     );
   } else if (role === "manager") {
-    content = (
+    cards = (
       <>
-        <Row label="Approvals and team">
-          <ApprovalsCard state={state} today={today} className="lg:col-span-2" />
-          <TeamTodayCard state={state} team={people} entries={teamWeekEntries(state, everyone, weekStartKey(addLocalDays(today, -1)), today)} today={today} />
-        </Row>
-        <TimeOffCalendarCard state={state} people={people} today={today} title="Team time off, next 2 weeks" />
-        {filters}
-        <Row label="Team hours and hiring">
-          {teamHoursKpi}
-          <TeamProjectsCard entries={teamEntries} projects={projects} />
-          <InterviewsCard state={state} />
-        </Row>
-        <Row label="Your own work and company feed">
-          <ThingsToDoCard state={state} today={today} />
-          <Stack>
-            {hoursKpi}
-            {leaveBalance}
-          </Stack>
-          <CompanyFeedCard role={role} today={today} />
-        </Row>
+        <ApprovalsCard state={state} today={today} className="lg:col-span-2" />
+        <TeamTodayCard state={state} team={people} entries={teamWeekEntries(state, everyone, weekStartKey(addLocalDays(today, -1)), today)} today={today} />
+        <TimeOffCalendarCard state={state} people={people} today={today} title="Team time off, next 2 weeks" className="lg:col-span-2" />
+        {teamHoursKpi}
+        <TeamProjectsCard entries={teamEntries} projects={projects} className="lg:col-span-2" />
+        <InterviewsCard state={state} />
       </>
     );
   } else {
-    content = (
+    cards = (
       <>
-        {filters}
-        <Row label="Your tasks, hours and leave">
-          <ThingsToDoCard state={state} today={today} className="lg:col-span-2" />
-          <Stack>
-            {hoursKpi}
-            {leaveBalance}
-          </Stack>
-        </Row>
-        <Row label="Hours and time off">
-          {hoursChart}
-          <UpcomingTimeOffCard state={state} today={today} />
-        </Row>
-        <Row label="Company feed and projects">
-          <CompanyFeedCard role={role} today={today} className="lg:col-span-2" />
-          {topProjects}
-        </Row>
+        <ThingsToDoCard state={state} today={today} className="lg:col-span-2" />
+        {hoursKpi}
+        {hoursChart}
+        <UpcomingTimeOffCard state={state} today={today} className="lg:row-span-2" />
+        {topProjects}
       </>
     );
   }
+  if (!panel) {
+    panel =
+      role === "employee" ? (
+        <>
+          {leaveBalance}
+          <CompanyFeedCard role={role} today={today} className="lg:col-span-2 fit:flex-1" />
+        </>
+      ) : (
+        <>
+          <ThingsToDoCard state={state} today={today} className="fit:flex-1" />
+          {hoursKpi}
+          {leaveBalance}
+          <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:flex-1" />
+        </>
+      );
+  }
 
   return (
-    <AppShell pageTitle="Overview" plainHeader>
-      <div className="grid grid-cols-1 gap-ds-lg">
-        <header className="flex flex-wrap items-center justify-between gap-ds-base pt-ds-lg">
-          <div className="min-w-0">
-            <h1 className="text-ds-h3 font-ds-strong text-ds-text">{greeting}, {DEMO_USER.name}</h1>
-            <p className="text-ds-base text-ds-text-secondary">Here is how your week is going at {DEMO_COMPANY.name}.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-ds-sm">
-            <QuickSearch />
-            <HeaderUtilities />
-          </div>
-        </header>
+    <AppShell pageTitle="Overview" plainHeader fitWindow>
+      <div className="grid grid-cols-1 gap-ds-lg fit:h-full fit:grid-cols-12 fit:grid-rows-[auto_minmax(0,1fr)] fit:gap-ds-sm fit:py-ds-sm roomy:gap-ds-base roomy:py-ds-base">
+        <div className="grid min-w-0 grid-cols-1 gap-ds-sm pt-ds-lg fit:col-span-9 fit:pt-0">
+          <header className="flex flex-wrap items-center justify-between gap-ds-base fit:flex-nowrap">
+            <div className="min-w-0 fit:flex-1">
+              <h1 className="text-ds-h3 font-ds-strong text-ds-text fit:truncate fit:text-ds-lg">{greeting}, {DEMO_USER.name}</h1>
+              <p className="text-ds-base text-ds-text-secondary fit:truncate fit:text-ds-sm">Your week at {DEMO_COMPANY.name}, {formatWeekRange(weekStart, weekEnd)}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-ds-sm fit:shrink-0 fit:flex-nowrap">
+              {filters}
+              <QuickSearch />
+              <HeaderUtilities />
+            </div>
+          </header>
+          {isError ? (
+            <div role="alert" className="flex flex-wrap items-center gap-ds-xs rounded-ds-lg border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-xs">
+              <TriangleAlert aria-hidden className="size-ds-base text-ds-red-7" />
+              <p className="flex-1 text-ds-base text-ds-text">We couldn&apos;t load your dashboard. Check your connection, then try again.</p>
+              <Button variant="ghost" size="sm" onClick={() => void refetch()}>Try again</Button>
+            </div>
+          ) : null}
+        </div>
 
-        {isError ? (
-          <div role="alert" className="flex flex-wrap items-center gap-ds-xs rounded-ds-lg border border-ds-error-border bg-ds-error-bg px-ds-base py-ds-xs">
-            <TriangleAlert aria-hidden className="size-ds-base text-ds-red-7" />
-            <p className="flex-1 text-ds-base text-ds-text">We couldn&apos;t load your dashboard. Check your connection, then try again.</p>
-            <Button variant="ghost" size="sm" onClick={() => void refetch()}>Try again</Button>
-          </div>
-        ) : null}
-
-        <Fragment key={role}>{content}</Fragment>
+        <Fragment key={role}>
+          <section aria-label="Dashboard" className={cn("grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:col-span-9 fit:min-h-0 fit:gap-ds-sm roomy:gap-ds-base", rows)}>
+            {cards}
+          </section>
+          {/* One surface: inside it the cards lose their own border and are split by lines. Tooltips stay within its width. */}
+          <aside
+            aria-label="Your own work and company feed"
+            className={cn(
+              "grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3",
+              "fit:col-span-3 fit:col-start-10 fit:row-span-2 fit:row-start-1 fit:flex fit:min-h-0 fit:flex-col fit:gap-0 fit:rounded-ds-xl fit:border fit:border-ds-border fit:bg-ds-bg-container",
+              "fit:*:rounded-none fit:*:border-0 fit:*:bg-transparent fit:[&>*+*]:border-t fit:[&_[role=tooltip]]:max-w-ds-sidebar",
+            )}
+          >
+            {panel}
+          </aside>
+        </Fragment>
       </div>
     </AppShell>
-  );
-}
-
-/** Three columns on wide screens, one on small ones. */
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return <section aria-label={label} className="grid grid-cols-1 gap-ds-base lg:grid-cols-3">{children}</section>;
-}
-
-/** Two cards sharing one column of a Row. */
-function Stack({ children }: { children: ReactNode }) {
-  return <div className="grid min-w-0 grid-cols-1 gap-ds-base">{children}</div>;
-}
-
-function PlaceholderCards({ error }: { error: boolean }) {
-  const body = error ? <EmptyState small>This couldn&apos;t be loaded.</EmptyState> : <PeopleSkeleton />;
-  return (
-    <>
-      {[0, 1].map((key) => (
-        <Row key={key} label={error ? "Unavailable" : "Loading"}>
-          <OverviewCard className="lg:col-span-2">{body}</OverviewCard>
-          <OverviewCard>{body}</OverviewCard>
-        </Row>
-      ))}
-    </>
   );
 }

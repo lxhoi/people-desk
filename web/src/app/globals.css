@@ -131,6 +131,19 @@
   --color-ds-gold-9: #874d00; /* gold/9 */
 }
 
+/* A card body that scrolls inside the Overview's fixed height. */
+@utility fit-scroll {
+  @media (min-width: 1200px) and (min-height: 720px) {
+    min-height: 0;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
+}
+
+/* Overview fills the window without page scroll: "fit" needs screenXL and room for its rows, "roomy" has space for larger figures. */
+@custom-variant fit (@media (min-width: 1200px) and (min-height: 720px));
+@custom-variant roomy (@media (min-width: 1200px) and (min-height: 860px));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, ReceiptText, TriangleAlert } from "lucide-react";
+import { BriefcaseBusiness, PartyPopper, ReceiptText, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CardLink, EmptyState, OverviewCard } from "@/components/overview/card-parts";
@@ -42,7 +42,7 @@ function SubHeading({ children }: { children: ReactNode }) {
 
 /* ---------- Manager: the team today ---------- */
 
-export function TeamTodayCard({ state, team, entries, today }: { state: AppState; team: string[]; entries: TeamEntry[]; today: string }) {
+export function TeamTodayCard({ state, team, entries, today, className }: { state: AppState; team: string[]; entries: TeamEntry[]; today: string; className?: string }) {
   const day = currentOrNextWorkday(today);
   const absences = absencesOn(day, state.leave).filter((request) => team.includes(request.person));
   const offIds = new Set(absences.map((request) => request.person));
@@ -53,7 +53,7 @@ export function TeamTodayCard({ state, team, entries, today }: { state: AppState
   const notLogged = team.filter((id) => !excused.has(id) && !entries.some((entry) => entry.person === id && entry.day === checkDay));
 
   return (
-    <OverviewCard title={day === today ? "Team today" : `Team on ${weekdayDay(day)}`} action={<CardLink href="/projects" label="Open projects" />}>
+    <OverviewCard className={className} title={day === today ? "Team today" : `Team on ${weekdayDay(day)}`} action={<CardLink href="/projects" label="Open projects" />} scroll={false}>
       <SegmentBar
         label="Where the team is"
         segments={[
@@ -62,10 +62,11 @@ export function TeamTodayCard({ state, team, entries, today }: { state: AppState
           { key: "off", value: offIds.size, tone: "muted", figure: String(offIds.size), name: "Off", tip: <PeopleTip people={absences.map((request) => ({ id: request.person, detail: request.type }))} /> },
         ]}
       />
+      <div className="flex flex-col gap-ds-sm fit:flex-1 fit:gap-ds-xs fit-scroll">
       {absences.length ? (
         <>
           <SubHeading>Off</SubHeading>
-          <ul className="grid gap-ds-sm">
+          <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
             {absences.map((request) => (
               <PersonRow key={request.id} id={request.person} detail={`${request.type}, ${formatLeaveDays(request.from, request.to)}`} tag={request.status === "Pending" ? <Badge variant="warning">Pending</Badge> : undefined} />
             ))}
@@ -76,7 +77,7 @@ export function TeamTodayCard({ state, team, entries, today }: { state: AppState
       {notLogged.length === 0 ? (
         <p className="text-ds-base text-ds-text-secondary">Everyone has logged their time.</p>
       ) : (
-        <ul className="grid gap-ds-sm">
+        <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
           {notLogged.map((id) => (
             <li key={id} className="flex items-center gap-ds-sm">
               <PersonAvatar id={id} />
@@ -85,6 +86,7 @@ export function TeamTodayCard({ state, team, entries, today }: { state: AppState
           ))}
         </ul>
       )}
+      </div>
     </OverviewCard>
   );
 }
@@ -101,14 +103,17 @@ export function TimeOffCalendarCard({ state, people, today, title, className }: 
   const holidayOn = (day: string) => HOLIDAYS.find((holiday) => holiday.from <= day && holiday.to >= day);
   const offByDay = new Map(days.map((day) => [day, absencesOn(day, state.leave).filter((request) => people.includes(request.person))]));
   const rows = people.filter((id) => days.some((day) => offByDay.get(day)?.some((request) => request.person === id)));
+  const freeOn = (day: string) => people.length - new Set(offByDay.get(day)?.map((request) => request.person)).size;
+  const isLow = (day: string) => !holidayOn(day) && freeOn(day) / people.length <= LOW_COVER;
+  const lowDays = days.filter(isLow);
   // Holidays in the calendar, then the next one after it.
   const byDate = [...HOLIDAYS].sort((left, right) => left.from.localeCompare(right.from));
   const holidays = [...byDate.filter((holiday) => holiday.to >= first && holiday.from <= last), ...byDate.filter((holiday) => holiday.from > last).slice(0, 1)];
 
   return (
     <OverviewCard title={title} className={className} action={<CardLink href="/leave" label="Open leave requests" />}>
-      <div className="relative overflow-x-auto rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary" tabIndex={0} role="region" aria-label={title}>
-        <table className="w-full min-w-ds-screen-sm table-fixed border-separate border-spacing-x-ds-xxs border-spacing-y-ds-xs text-ds-sm">
+      <div className="relative shrink-0 overflow-x-auto rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary" tabIndex={0} role="region" aria-label={title}>
+        <table className="w-full min-w-ds-screen-sm table-fixed fit:min-w-ds-modal-dialog border-separate border-spacing-x-ds-xxs border-spacing-y-ds-xs fit:border-spacing-y-ds-xxs text-ds-sm">
           <thead>
             <tr>
               <th scope="col" className="w-ds-steps-desc text-left align-bottom font-normal text-ds-text-secondary">Person</th>
@@ -136,7 +141,7 @@ export function TimeOffCalendarCard({ state, people, today, title, className }: 
                       <span
                         title={holiday ? holiday.name : request ? `${request.type}${request.status === "Pending" ? " (pending)" : ""}` : undefined}
                         className={cn(
-                          "flex h-ds-control items-center justify-center rounded-ds-base",
+                          "flex h-ds-control items-center justify-center rounded-ds-base fit:h-ds-control-sm",
                           holiday
                             ? "bg-ds-success-bg"
                             : request?.status === "Pending"
@@ -158,14 +163,14 @@ export function TimeOffCalendarCard({ state, people, today, title, className }: 
               {days.map((day) => {
                 const holiday = holidayOn(day);
                 if (holiday) {
-                  return <td key={day} title={holiday.name} className="text-center text-ds-green-8">Holiday</td>;
+                  return <td key={day} title={holiday.name} className="text-center text-ds-green-8"><PartyPopper aria-hidden className="mx-auto size-ds-base" /><span className="sr-only">{holiday.name}</span></td>;
                 }
-                const free = people.length - new Set(offByDay.get(day)?.map((request) => request.person)).size;
-                const low = free / people.length <= LOW_COVER;
+                const free = freeOn(day);
+                const low = isLow(day);
                 return (
                   <td key={day} className="text-center tabular-nums">
                     <span className={cn("inline-flex items-center gap-ds-xxs rounded-ds-base px-ds-xxs", low ? "bg-ds-warning-bg font-ds-strong text-ds-gold-9" : "text-ds-text-secondary")}>
-                      {low ? <TriangleAlert aria-hidden className="size-ds-sm" /> : null}
+                      {low ? <TriangleAlert aria-hidden className="size-ds-sm fit:hidden" /> : null}
                       {free}/{people.length}
                       {low ? <span className="sr-only"> short-staffed</span> : null}
                     </span>
@@ -178,6 +183,7 @@ export function TimeOffCalendarCard({ state, people, today, title, className }: 
       </div>
       <p className="text-ds-sm text-ds-text-secondary">
         {rows.length === 0 ? "Nobody has time off in these two weeks. " : rows.length < people.length ? "Everyone not listed is available. " : ""}
+        {lowDays.length ? `Short-staffed: ${lowDays.map(shortDay).join(", ")}. ` : ""}
         {holidays.length ? `Holidays: ${holidays.map((holiday) => `${holiday.name} (${formatLeaveDays(holiday.from, holiday.to)})`).join(", ")}.` : ""}
       </p>
     </OverviewCard>
@@ -225,7 +231,7 @@ export function TeamHoursKpi({ title, entries, previous, projects, days }: { tit
 }
 
 /** Projects by hours, the ones over budget first. */
-export function TeamProjectsCard({ entries, projects }: { entries: TeamEntry[]; projects: Project[] }) {
+export function TeamProjectsCard({ entries, projects, className }: { entries: TeamEntry[]; projects: Project[]; className?: string }) {
   const total = sumSeconds(entries as TimeEntry[]);
   const rows = projects
     .map((project) => ({
@@ -241,6 +247,7 @@ export function TeamProjectsCard({ entries, projects }: { entries: TeamEntry[]; 
   return (
     <OverviewCard
       title="Project hours"
+      className={className}
       badge={over ? <Badge variant="warning">{over} over budget</Badge> : undefined}
       action={<CardLink href="/reports" label="View report" />}
     >
@@ -257,7 +264,7 @@ export function TeamProjectsCard({ entries, projects }: { entries: TeamEntry[]; 
 
 /* ---------- Manager: interviews ---------- */
 
-export function InterviewsCard({ state }: { state: AppState }) {
+export function InterviewsCard({ state, className }: { state: AppState; className?: string }) {
   const now = new Date();
   const mine = state.hiring.applications
     .filter((candidate) => {
@@ -289,18 +296,18 @@ export function InterviewsCard({ state }: { state: AppState }) {
   );
 
   return (
-    <OverviewCard title="Interviews" action={<CardLink href="/hiring" label="Open hiring" />}>
+    <OverviewCard title="Interviews" className={className} action={<CardLink href="/hiring" label="Open hiring" />}>
       {mine.length === 0 ? <EmptyState small>No interviews are assigned to you right now.</EmptyState> : null}
       {toEvaluate.length ? (
         <>
           <SubHeading>Waiting for your evaluation</SubHeading>
-          <ul className="grid gap-ds-sm">{toEvaluate.map((item) => row(item, true))}</ul>
+          <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">{toEvaluate.map((item) => row(item, true))}</ul>
         </>
       ) : null}
       {upcoming.length ? (
         <>
           <SubHeading>Coming up</SubHeading>
-          <ul className="grid gap-ds-sm">{upcoming.map((item) => row(item, false))}</ul>
+          <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">{upcoming.map((item) => row(item, false))}</ul>
         </>
       ) : null}
     </OverviewCard>
@@ -349,8 +356,8 @@ export function HiringCard({ state, className }: { state: AppState; className?: 
       {jobs.length === 0 ? (
         <EmptyState small>No open positions.</EmptyState>
       ) : (
-        <div className="relative overflow-x-auto rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary" tabIndex={0} role="region" aria-label="Candidates by stage">
-          <table className="w-full min-w-ds-screen-sm text-ds-base">
+        <div className="relative shrink-0 overflow-x-auto rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary" tabIndex={0} role="region" aria-label="Candidates by stage">
+          <table className="w-full min-w-ds-screen-sm text-ds-base fit:min-w-ds-modal-dialog fit:text-ds-sm">
             <thead>
               <tr className="text-ds-sm text-ds-text-secondary">
                 <th scope="col" className="pb-ds-xs pr-ds-base text-left font-normal">Open position</th>
@@ -362,14 +369,14 @@ export function HiringCard({ state, className }: { state: AppState; className?: 
                 const candidates = active(job.id);
                 return (
                   <tr key={job.id} className="border-t border-ds-border-secondary">
-                    <th scope="row" className="py-ds-sm pr-ds-base text-left font-normal">
+                    <th scope="row" className="py-ds-sm fit:py-ds-xxs pr-ds-base text-left font-normal fit:whitespace-nowrap">
                       <Link href={`/hiring/jobs/${job.id}?tab=candidates`} className="text-ds-text hover:underline focus-visible:rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">{job.title}</Link>
                     </th>
                     {stages.map((stage) => {
                       const exists = job.stages.some((item) => item.name === stage);
                       const count = candidates.filter((item) => item.stages[item.stage]?.name === stage).length;
                       return (
-                        <td key={stage} className={cn("px-ds-xs py-ds-sm text-right tabular-nums", count ? "font-ds-strong text-ds-text" : "text-ds-text-secondary")}>
+                        <td key={stage} className={cn("px-ds-xs py-ds-sm fit:py-ds-xxs text-right tabular-nums", count ? "font-ds-strong text-ds-text" : "text-ds-text-secondary")}>
                           {exists ? count : <><span aria-hidden>–</span><span className="sr-only">Not used</span></>}
                         </td>
                       );
@@ -394,17 +401,17 @@ export function HiringCard({ state, className }: { state: AppState; className?: 
   );
 }
 
-export function StartingSoonCard({ today }: { today: string }) {
+export function StartingSoonCard({ today, className }: { today: string; className?: string }) {
   const joining = STARTING_SOON.filter((person) => person.starts >= today);
   const onboarding = stillOnboarding();
   const tone = (status: string) => (status === "Completed" ? "success" : status === "In progress" ? "warning" : "muted") as "success" | "warning" | "muted";
   return (
-    <OverviewCard title="New people">
+    <OverviewCard title="New people" className={className}>
       <SubHeading>Starting soon</SubHeading>
       {joining.length === 0 ? (
         <p className="text-ds-base text-ds-text-secondary">No one is about to start.</p>
       ) : (
-        <ul className="grid gap-ds-sm">
+        <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
           {joining.map((person) => (
             <li key={person.name} className="flex items-center gap-ds-sm">
               <Avatar name={person.name} decorative />
@@ -419,7 +426,7 @@ export function StartingSoonCard({ today }: { today: string }) {
       {onboarding.length ? (
         <>
           <SubHeading>In onboarding</SubHeading>
-          <ul className="grid gap-ds-sm">
+          <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
             {onboarding.map((member) => (
               <PersonRow key={member.person} id={member.person} detail={`Started ${shortDay(member.joined)}`} tag={<Badge className="shrink-0" variant={tone(member.onboarding)}>{member.onboarding}</Badge>} />
             ))}
@@ -444,15 +451,15 @@ export function InvoicesCard({ state, today, className }: { state: AppState; tod
       {toIssue.length + overdue.length === 0 ? (
         <EmptyState small>All billable hours are invoiced and paid.</EmptyState>
       ) : (
-        <ul className="grid gap-ds-sm">
+        <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
           {overdue.map((invoice) => (
             <li key={invoice.id} className="flex items-center gap-ds-sm">
               <IconDisc icon={ReceiptText} tone="danger" />
-              <div className="grid min-w-0 flex-1">
-                <p className="text-ds-base text-ds-text">{invoice.number} for {invoice.recipient}</p>
-                <p className="text-ds-sm text-ds-red-7">Overdue, sent {shortDay(invoice.date)}</p>
+              <div className="grid min-w-0 flex-1 fit:@xl:flex fit:@xl:items-center fit:@xl:justify-between fit:@xl:gap-ds-sm">
+                <p className="text-ds-base text-ds-text fit:text-ds-sm fit:@xl:truncate">{invoice.number} for {invoice.recipient}</p>
+                <p className="shrink-0 text-ds-sm text-ds-red-7">Overdue, sent {shortDay(invoice.date)}</p>
               </div>
-              <span className="shrink-0 text-ds-base font-ds-strong tabular-nums text-ds-text">{money(invoice.amount)}</span>
+              <span className="shrink-0 text-ds-base font-ds-strong tabular-nums text-ds-text fit:text-ds-sm">{money(invoice.amount)}</span>
               <Button asChild variant="secondary" size="sm" className="shrink-0">
                 <Link href="/invoices" aria-label={`Open ${invoice.number}`}>Open</Link>
               </Button>
@@ -461,11 +468,11 @@ export function InvoicesCard({ state, today, className }: { state: AppState; tod
           {toIssue.map((item) => (
             <li key={item.project.id} className="flex items-center gap-ds-sm">
               <IconDisc icon={ReceiptText} />
-              <div className="grid min-w-0 flex-1">
-                <p className="text-ds-base text-ds-text">{item.project.name}{item.client ? ` for ${item.client}` : ""}</p>
-                <p className="text-ds-sm text-ds-text-secondary">Not invoiced yet, {formatLeaveDays(item.from, item.to)}</p>
+              <div className="grid min-w-0 flex-1 fit:@xl:flex fit:@xl:items-center fit:@xl:justify-between fit:@xl:gap-ds-sm">
+                <p className="text-ds-base text-ds-text fit:text-ds-sm fit:@xl:truncate">{item.project.name}{item.client ? ` for ${item.client}` : ""}</p>
+                <p className="shrink-0 text-ds-sm text-ds-text-secondary">Not invoiced yet, {formatLeaveDays(item.from, item.to)}</p>
               </div>
-              <span className="shrink-0 text-ds-base font-ds-strong tabular-nums text-ds-text">{compactHours(item.seconds)}</span>
+              <span className="shrink-0 text-ds-base font-ds-strong tabular-nums text-ds-text fit:text-ds-sm">{compactHours(item.seconds)}</span>
               <Button asChild variant="secondary" size="sm" className="shrink-0">
                 <Link href={`/invoices?project=${item.project.id}&from=${item.from}&to=${item.to}`} aria-label={`Create an invoice for ${item.project.name}`}>Create</Link>
               </Button>

@@ -139,8 +139,8 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
   ];
 
   return (
-    <Card className="flex flex-col gap-ds-base p-ds-lg">
-      <h2 className="flex items-center gap-ds-xxs whitespace-nowrap text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
+    <Card className="flex min-w-0 flex-col gap-ds-base p-ds-lg fit:min-h-0 fit:gap-ds-xxs fit:p-ds-sm roomy:gap-ds-xs roomy:p-ds-base">
+      <h2 className="flex items-center gap-ds-xxs whitespace-nowrap text-ds-sm fit:text-ds-xs font-ds-strong uppercase tracking-wide text-ds-text-secondary">
         Leave balance
         <HoverTip
           label="How leave balance is calculated"
@@ -159,11 +159,11 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
         </HoverTip>
       </h2>
 
-      <div className="grid gap-ds-xxs">
+      <div className="grid gap-ds-xxs fit:gap-0">
         <p className="flex items-baseline gap-ds-xs font-ds-strong tabular-nums text-ds-text">
-          {isError ? <span className="text-ds-h1">–</span> : <><span className="text-ds-h1">{left}</span><span className="text-ds-h3">{left === 1 ? "day" : "days"} left</span></>}
+          {isError ? <span className="text-ds-h1">–</span> : <><span className="text-ds-h1 fit:text-ds-h3 roomy:text-ds-h2">{left}</span><span className="text-ds-h3 fit:text-ds-base">{left === 1 ? "day" : "days"} left</span></>}
         </p>
-        <p className="text-ds-base text-ds-text-secondary">{isError ? "Data unavailable" : `of ${ANNUAL_LEAVE_DAYS} annual days in ${year}`}</p>
+        <p className="text-ds-base text-ds-text-secondary fit:text-ds-sm">{isError ? "Data unavailable" : `of ${ANNUAL_LEAVE_DAYS} annual days in ${year}`}</p>
       </div>
 
       {isError ? null : (

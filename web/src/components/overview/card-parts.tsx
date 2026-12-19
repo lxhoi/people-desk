@@ -7,16 +7,16 @@ import { cn } from "@/lib/utils";
 
 /* Shared building blocks of the Overview cards. */
 
-export function OverviewCard({ title, badge, action, children, className }: { title?: string; badge?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+export function OverviewCard({ title, badge, action, children, className, scroll = true }: { title?: string; badge?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; /** False when the content scrolls by itself or shows tooltips outside the card. */ scroll?: boolean }) {
   return (
-    <Card className={cn("flex min-w-0 flex-col", className)}>
+    <Card className={cn("flex min-w-0 flex-col fit:min-h-0", className)}>
       {title ? (
-        <div className={cn("flex min-h-ds-xxl items-center justify-between gap-ds-base border-b border-ds-border-secondary pl-ds-lg", action ? "pr-ds-xs" : "pr-ds-lg")}>
-          <h2 className="flex items-center gap-ds-xs text-ds-lg font-ds-strong text-ds-text">{title}{badge}</h2>
+        <div className={cn("flex min-h-ds-xxl shrink-0 items-center justify-between gap-ds-base border-b border-ds-border-secondary pl-ds-lg fit:min-h-ds-control-lg fit:pl-ds-sm roomy:pl-ds-base", action ? "pr-ds-xs" : "pr-ds-lg fit:pr-ds-sm")}>
+          <h2 className="flex items-center gap-ds-xs text-ds-lg fit:whitespace-nowrap fit:text-ds-base fit:*:px-ds-xxs fit:*:py-0 fit:*:text-ds-xs font-ds-strong text-ds-text">{title}{badge}</h2>
           {action}
         </div>
       ) : null}
-      <div className="flex flex-1 flex-col gap-ds-sm p-ds-lg">{children}</div>
+      <div className={cn("flex flex-1 flex-col gap-ds-sm p-ds-lg fit:min-h-0 fit:p-ds-sm roomy:p-ds-base", "@container", scroll && "fit-scroll")}>{children}</div>
     </Card>
   );
 }
