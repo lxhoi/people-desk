@@ -252,7 +252,7 @@ function postDay(at: string, today: string) {
 
 export function CompanyFeedCard({ role, today, className }: { role: Role; today: string; className?: string }) {
   const canAnnounce = canPostAnnouncements(role);
-  const [kind, setKind] = useState<"shoutout" | "announcement">("shoutout");
+  const [kind, setKind] = useState<"shoutout" | "announcement">(canAnnounce ? "announcement" : "shoutout");
   const [shoutout, setShoutout] = useState("");
   const [ownPosts, setOwnPosts] = useState<FeedPost[]>([]);
   const [wished, setWished] = useState<string[]>([]);
@@ -282,10 +282,10 @@ export function CompanyFeedCard({ role, today, className }: { role: Role; today:
 
   return (
     <OverviewCard title="Company feed" className={className} scroll={false}>
-      <form onSubmit={submit} className="-mx-ds-lg grid gap-ds-xs px-ds-lg pb-ds-base fit:-mx-ds-sm fit:px-ds-sm fit:pb-ds-sm roomy:-mx-ds-base roomy:px-ds-base">
+      <form onSubmit={submit} className="-mx-ds-lg grid grid-cols-1 gap-ds-xs px-ds-lg pb-ds-base fit:-mx-ds-sm fit:px-ds-sm fit:pb-ds-sm roomy:-mx-ds-base roomy:px-ds-base">
         {canAnnounce ? (
           <div role="group" aria-label="Post type" className="flex gap-ds-xxs">
-            {(["shoutout", "announcement"] as const).map((value) => (
+            {(["announcement", "shoutout"] as const).map((value) => (
               <Button
                 key={value}
                 type="button"
@@ -293,7 +293,7 @@ export function CompanyFeedCard({ role, today, className }: { role: Role; today:
                 size="sm"
                 aria-pressed={kind === value}
                 onClick={() => setKind(value)}
-                className={cn("fit:h-ds-control-sm", kind === value && "bg-ds-primary-bg font-ds-strong text-ds-text hover:bg-ds-primary-bg-hover")}
+                className={cn("fit:h-ds-control-sm fit:px-ds-xs", kind === value && "bg-ds-primary-bg font-ds-strong text-ds-text hover:bg-ds-primary-bg-hover")}
               >
                 {value === "shoutout" ? "Shout-out" : "Announcement"}
               </Button>
@@ -305,7 +305,7 @@ export function CompanyFeedCard({ role, today, className }: { role: Role; today:
           <Input
             value={shoutout}
             onChange={(event) => setShoutout(event.target.value)}
-            placeholder={canAnnounce && kind === "announcement" ? "Announce to everyone" : "Give a shout-out"}
+            placeholder={canAnnounce && kind === "announcement" ? "Announce" : "Give a shout-out"}
             aria-label={canAnnounce && kind === "announcement" ? "Announcement" : "Shout out a teammate"}
             className="min-w-0"
           />

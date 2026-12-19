@@ -10,11 +10,15 @@ import { HoverCard, Kpi, MissingDaysNote, PeopleTip, PersonRow, ProjectBudgetRow
 import { LeaveBalanceCard } from "@/components/overview/leave-balance-card";
 import { SegmentBar } from "@/components/overview/segment-bar";
 import {
+  HiringCard,
   InterviewsCard,
+  InvoicesCard,
+  StartingSoonCard,
   TeamHoursKpi,
   TeamProjectsCard,
   TeamTodayCard,
   TimeOffCalendarCard,
+  TimesheetsOnTimeKpi,
 } from "@/components/overview/team-cards";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -405,9 +409,9 @@ export default function OverviewPage() {
   const teamEntries = teamWeekEntries(state, everyone, weekStart, today).filter(inProjectScope);
   const teamPrevious = teamWeekEntries(state, everyone, addLocalDays(weekStart, -7), today).filter((entry) => inProjectScope(entry) && entry.day <= addLocalDays(today, -7));
   const shownDays = days.filter((day) => day <= today);
-  const teamHoursKpi = role === "manager" && (
+  const teamHoursKpi = (
     <TeamHoursKpi
-      title="Team hours this week"
+      title={role === "admin" ? "Company hours this week" : "Team hours this week"}
       entries={teamEntries}
       previous={teamPrevious}
       projects={projects}
@@ -422,19 +426,24 @@ export default function OverviewPage() {
     const layouts: Partial<Record<Role, number[]>> = {
       employee: [2, 1, 1, 2, 2, 2, 2],
       manager: [2, 1, 1, 2, 1, 1, 1, 1, 1, 1],
-      admin: [2, 1, 1, 1, 1],
+      admin: [2, 1, 1, 2, 1, 1, 1, 2, 1],
     };
     cards = (layouts[role] ?? []).map((span, index) => (
       <OverviewCard key={index} className={span === 2 ? wide : undefined}>{body}</OverviewCard>
     ));
   } else if (role === "admin") {
+    // Company work only, in the order Hoi set: needs action, company health, hiring, billable hours and invoices, time off, feed.
     cards = (
       <>
         <ApprovalsCard state={state} today={today} className={wide} />
         {teamMembersKpi}
-        {hoursKpi}
-        {leaveBalance}
-        <CompanyFeedCard role={role} today={today} />
+        <TimesheetsOnTimeKpi teamSize={teamSize} today={today} />
+        <HiringCard state={state} className={wide} />
+        <StartingSoonCard today={today} />
+        {teamHoursKpi}
+        <InvoicesCard state={state} today={today} />
+        <TimeOffCalendarCard state={state} people={people} today={today} title="Company time off, next 2 weeks" className="lg:col-span-3 fit:col-span-2" />
+        <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:col-span-1" />
       </>
     );
   } else if (role === "manager") {
@@ -490,10 +499,7 @@ export default function OverviewPage() {
         <section
           key={role}
           aria-label="Dashboard"
-          className={cn(
-            "grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:min-h-0 fit:gap-ds-sm roomy:gap-ds-base fit:[&_[role=tooltip]]:max-w-ds-sidebar",
-            role === "admin" ? "fit:grid-rows-2" : "fit:grid-cols-4 fit:grid-rows-3",
-          )}
+          className="grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:min-h-0 fit:grid-cols-4 fit:grid-rows-3 fit:gap-ds-sm roomy:gap-ds-base fit:[&_[role=tooltip]]:max-w-ds-sidebar"
         >
           {cards}
         </section>

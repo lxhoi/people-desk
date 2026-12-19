@@ -15,6 +15,8 @@ import { canSeeMoney, isInterviewer } from "@/lib/permissions";
 import {
   STARTING_SOON,
   TEAM_WEEKLY_PROJECT_BUDGET_HOURS,
+  TIMESHEETS_LATE,
+  TIMESHEETS_ON_TIME,
   absencesOn,
   currentOrNextWorkday,
   interviewTime,
@@ -24,7 +26,7 @@ import {
   stillOnboarding,
   type TeamEntry,
 } from "@/lib/team-overview";
-import { addLocalDays } from "@/lib/timesheet";
+import { addLocalDays, weekStartKey } from "@/lib/timesheet";
 import type { AppState, CandidateApplication, Project, TimeEntry } from "@/lib/types";
 import { cn, formatDurationHours } from "@/lib/utils";
 
@@ -314,6 +316,32 @@ export function InterviewsCard({ state, className }: { state: AppState; classNam
 
 /* ---------- Admin / HR ---------- */
 
+export function TimesheetsOnTimeKpi({ teamSize, today }: { teamSize: number; today: string }) {
+  const rate = (count: number) => Math.round((count / teamSize) * 100);
+  const onTime = TIMESHEETS_ON_TIME[TIMESHEETS_ON_TIME.length - 1];
+  const change = rate(onTime) - rate(TIMESHEETS_ON_TIME[TIMESHEETS_ON_TIME.length - 2]);
+  const lastWeek = addLocalDays(weekStartKey(today), -7);
+  return (
+    <Kpi
+      title="Timesheets on time"
+      value={`${rate(onTime)}%`}
+      trend={{ direction: change > 0 ? "up" : change < 0 ? "down" : "flat", text: `${Math.abs(change)} pts` }}
+      caption={`for ${formatLeaveDays(lastWeek, addLocalDays(lastWeek, 4))}`}
+      series={TIMESHEETS_ON_TIME.map(rate)}
+      seriesLabel="Timesheets on time over the last 8 weeks"
+      pointLabels={TIMESHEETS_ON_TIME.map((count, index) => `Week of ${shortDay(addLocalDays(lastWeek, (index - TIMESHEETS_ON_TIME.length + 1) * 7))}: ${rate(count)}%`)}
+    >
+      <SegmentBar
+        label="Timesheets handed in"
+        segments={[
+          { key: "on-time", value: onTime, tone: "strong", figure: String(onTime), name: "On time" },
+          { key: "late", value: teamSize - onTime, tone: "muted", figure: String(teamSize - onTime), name: "Late", tip: <PeopleTip people={TIMESHEETS_LATE.map((id) => ({ id }))} /> },
+        ]}
+      />
+    </Kpi>
+  );
+}
+
 export function HiringCard({ state, className }: { state: AppState; className?: string }) {
   const jobs = state.hiring.jobs.filter((job) => job.status === "published");
   const drafts = state.hiring.jobs.filter((job) => job.status === "draft");
@@ -332,7 +360,7 @@ export function HiringCard({ state, className }: { state: AppState; className?: 
           <table className="w-full min-w-ds-screen-sm text-ds-base fit:min-w-ds-modal-dialog fit:text-ds-sm">
             <thead>
               <tr className="text-ds-sm text-ds-text-secondary">
-                <th scope="col" className="pb-ds-xs pr-ds-base text-left font-normal">Open position</th>
+                <th scope="col" className="pb-ds-xs pr-ds-base fit:pr-ds-xs text-left font-normal">Open position</th>
                 {stages.map((stage) => <th key={stage} scope="col" className="px-ds-xs pb-ds-xs text-right font-normal">{stage}</th>)}
               </tr>
             </thead>
@@ -341,7 +369,7 @@ export function HiringCard({ state, className }: { state: AppState; className?: 
                 const candidates = active(job.id);
                 return (
                   <tr key={job.id} className="border-t border-ds-border-secondary">
-                    <th scope="row" className="py-ds-sm fit:py-ds-xxs pr-ds-base text-left font-normal fit:whitespace-nowrap">
+                    <th scope="row" className="py-ds-sm fit:py-ds-xxs pr-ds-base fit:pr-ds-xs text-left font-normal min-[1400px]:whitespace-nowrap">
                       <Link href={`/hiring/jobs/${job.id}?tab=candidates`} className="text-ds-text hover:underline focus-visible:rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">{job.title}</Link>
                     </th>
                     {stages.map((stage) => {
@@ -417,7 +445,7 @@ export function InvoicesCard({ state, today, className }: { state: AppState; tod
     <OverviewCard
       title="Invoices"
       className={className}
-      badge={<>{toIssue.length ? <Badge>{toIssue.length} to issue</Badge> : null}{overdue.length ? <Badge variant="danger">{overdue.length} overdue</Badge> : null}</>}
+      badge={toIssue.length ? <Badge>{toIssue.length} to issue</Badge> : undefined}
       action={<CardLink href="/invoices" label="Open invoices" />}
     >
       {toIssue.length + overdue.length === 0 ? (
@@ -426,12 +454,11 @@ export function InvoicesCard({ state, today, className }: { state: AppState; tod
         <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
           {overdue.map((invoice) => (
             <li key={invoice.id} className="flex items-center gap-ds-sm">
-              <IconDisc icon={ReceiptText} tone="danger" />
-              <div className="grid min-w-0 flex-1 fit:@xl:flex fit:@xl:items-center fit:@xl:justify-between fit:@xl:gap-ds-sm">
-                <p className="text-ds-base text-ds-text fit:text-ds-sm fit:@xl:truncate">{invoice.number} for {invoice.recipient}</p>
-                <p className="shrink-0 text-ds-sm text-ds-red-7">Overdue, sent {shortDay(invoice.date)}</p>
+              <span className="hidden @sm:block"><IconDisc icon={ReceiptText} tone="danger" /></span>
+              <div className="grid min-w-0 flex-1">
+                <p className="text-ds-base text-ds-text fit:text-ds-sm">{invoice.number} for {invoice.recipient}</p>
+                <p className="text-ds-sm text-ds-red-7"><span className="font-ds-strong tabular-nums text-ds-text">{money(invoice.amount)}</span> Overdue, sent {shortDay(invoice.date)}</p>
               </div>
-              <span className="shrink-0 text-ds-base font-ds-strong tabular-nums text-ds-text fit:text-ds-sm">{money(invoice.amount)}</span>
               <Button asChild variant="secondary" size="sm" className="shrink-0">
                 <Link href="/invoices" aria-label={`Open ${invoice.number}`}>Open</Link>
               </Button>
@@ -439,12 +466,11 @@ export function InvoicesCard({ state, today, className }: { state: AppState; tod
           ))}
           {toIssue.map((item) => (
             <li key={item.project.id} className="flex items-center gap-ds-sm">
-              <IconDisc icon={ReceiptText} />
-              <div className="grid min-w-0 flex-1 fit:@xl:flex fit:@xl:items-center fit:@xl:justify-between fit:@xl:gap-ds-sm">
-                <p className="text-ds-base text-ds-text fit:text-ds-sm fit:@xl:truncate">{item.project.name}{item.client ? ` for ${item.client}` : ""}</p>
-                <p className="shrink-0 text-ds-sm text-ds-text-secondary">Not invoiced yet, {formatLeaveDays(item.from, item.to)}</p>
+              <span className="hidden @sm:block"><IconDisc icon={ReceiptText} /></span>
+              <div className="grid min-w-0 flex-1">
+                <p className="text-ds-base text-ds-text fit:text-ds-sm">{item.project.name}{item.client ? ` for ${item.client}` : ""}</p>
+                <p className="text-ds-sm text-ds-text-secondary"><span className="font-ds-strong tabular-nums text-ds-text">{compactHours(item.seconds)}</span> Not invoiced, {formatLeaveDays(item.from, item.to)}</p>
               </div>
-              <span className="shrink-0 text-ds-base font-ds-strong tabular-nums text-ds-text fit:text-ds-sm">{compactHours(item.seconds)}</span>
               <Button asChild variant="secondary" size="sm" className="shrink-0">
                 <Link href={`/invoices?project=${item.project.id}&from=${item.from}&to=${item.to}`} aria-label={`Create an invoice for ${item.project.name}`}>Create</Link>
               </Button>

@@ -189,7 +189,7 @@ function WorkspaceNavigationLinks({
               />
             </button>
             {open ? (
-              <ul id={listId} className="ml-ds-md grid gap-ds-xxs pl-ds-xs">
+              <ul id={listId} className="ml-ds-md grid gap-ds-xxs border-l border-ds-border pl-ds-xs">
                 {items.map((item) => {
                   const active = isHrefActive(item.href, activeHref, search);
                   return (
@@ -544,7 +544,7 @@ function SidebarDropdown({ module, open, activeHref, search }: { module: NavModu
         <ChevronDown className={cn("size-ds-base shrink-0 text-ds-text-secondary transition-transform", open && "rotate-180")} aria-hidden="true" />
       </button>
       {open ? (
-        <ul id={listId} aria-label={module.label} className="ml-ds-md grid gap-ds-xxs pl-ds-xs">
+        <ul id={listId} aria-label={module.label} className="ml-ds-md grid gap-ds-xxs border-l border-ds-border pl-ds-xs">
           {items.map((leaf) => (
             <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} />
           ))}
