@@ -30,7 +30,30 @@ export interface Segment {
   tip?: ReactNode;
 }
 
-function SegmentPart({ segment, align }: { segment: Segment; align: "start" | "end" }) {
+type TipAlign = "start" | "center" | "end";
+
+function SegmentTooltip({ id, align, children }: { id: string; align: TipAlign; children: ReactNode }) {
+  return (
+    <span
+      role="tooltip"
+      id={id}
+      className={cn(
+        "pointer-events-none absolute bottom-full z-20 mb-ds-xs grid w-max max-w-[min(var(--spacing-ds-screen-xs),calc(100vw-var(--spacing-ds-xl)))] gap-ds-xxs whitespace-normal rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-left text-ds-sm text-ds-text-secondary shadow-ds-secondary",
+        align === "start" ? "left-0" : align === "end" ? "right-0" : "left-1/2 -translate-x-1/2",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function segmentAlign(index: number, count: number): TipAlign {
+  if (index === 0) return "start";
+  if (index === count - 1) return "end";
+  return "center";
+}
+
+function SegmentPart({ segment, align }: { segment: Segment; align: TipAlign }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const showTip = open && Boolean(segment.tip);
@@ -42,6 +65,46 @@ function SegmentPart({ segment, align }: { segment: Segment; align: "start" | "e
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
+      <span aria-hidden className="flex h-ds-xs w-full rounded-ds-full">
+        <span className={cn("size-full rounded-ds-full", TONE_FILL[segment.tone])} />
+      </span>
+      {showTip ? (
+        <SegmentTooltip id={id} align={align}>
+          {segment.tip}
+        </SegmentTooltip>
+      ) : null}
+    </span>
+  );
+}
+
+function SegmentLegendItem({ segment, align }: { segment: Segment; align: TipAlign }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const hasTip = Boolean(segment.tip);
+  const showTip = open && hasTip;
+
+  const content = (
+    <>
+      <span aria-hidden className={cn("size-ds-xs shrink-0 self-center rounded-ds-full", DOT_FILL[segment.tone])} />
+      <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{segment.figure}</span>
+      <span className="text-ds-sm text-ds-text-secondary">{segment.name}</span>
+    </>
+  );
+
+  if (!hasTip) {
+    return (
+      <li className="flex min-h-ds-control-sm items-baseline gap-ds-xxs whitespace-nowrap">
+        {content}
+      </li>
+    );
+  }
+
+  return (
+    <li
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
       <button
         type="button"
         aria-label={`${segment.figure} ${segment.name}`}
@@ -49,23 +112,16 @@ function SegmentPart({ segment, align }: { segment: Segment; align: "start" | "e
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
-        className="flex h-ds-xs w-full rounded-ds-full outline-none focus-visible:ring-2 focus-visible:ring-ds-primary focus-visible:ring-offset-2"
+        className="-mx-ds-xs flex min-h-ds-control-sm cursor-default items-baseline gap-ds-xxs whitespace-nowrap rounded-ds-base px-ds-xs outline-none transition-colors hover:bg-ds-fill-tertiary focus-visible:ring-2 focus-visible:ring-ds-primary"
       >
-        <span aria-hidden className={cn("size-full rounded-ds-full", TONE_FILL[segment.tone])} />
+        {content}
       </button>
       {showTip ? (
-        <span
-          role="tooltip"
-          id={id}
-          className={cn(
-            "pointer-events-none absolute bottom-full z-10 mb-ds-xs grid w-max max-w-[min(var(--spacing-ds-screen-xs),calc(100vw-var(--spacing-ds-xl)))] gap-ds-xxs whitespace-normal rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-left text-ds-sm text-ds-text-secondary shadow-ds-secondary",
-            align === "start" ? "left-0" : "right-0",
-          )}
-        >
+        <SegmentTooltip id={id} align={align}>
           {segment.tip}
-        </span>
+        </SegmentTooltip>
       ) : null}
-    </span>
+    </li>
   );
 }
 
@@ -79,18 +135,14 @@ export function SegmentBar({ segments, label }: { segments: Segment[]; label: st
           <span className="h-ds-xs flex-1 rounded-ds-full bg-ds-fill-secondary" />
         ) : (
           visible.map((segment, index) => (
-            <SegmentPart key={segment.key} segment={segment} align={index === 0 ? "start" : "end"} />
+            <SegmentPart key={segment.key} segment={segment} align={segmentAlign(index, visible.length)} />
           ))
         )}
       </div>
       {visible.length > 0 ? (
-        <ul aria-hidden className="flex flex-wrap items-center justify-between gap-x-ds-base gap-y-ds-xxs">
-          {visible.map((segment) => (
-            <li key={segment.key} className="flex items-baseline gap-ds-xxs whitespace-nowrap">
-              <span className={cn("size-ds-xs shrink-0 self-center rounded-ds-full", DOT_FILL[segment.tone])} />
-              <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{segment.figure}</span>
-              <span className="text-ds-sm text-ds-text-secondary">{segment.name}</span>
-            </li>
+        <ul className="flex flex-wrap items-center justify-between gap-x-ds-base gap-y-ds-xxs">
+          {visible.map((segment, index) => (
+            <SegmentLegendItem key={segment.key} segment={segment} align={segmentAlign(index, visible.length)} />
           ))}
         </ul>
       ) : null}
