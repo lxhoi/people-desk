@@ -27,7 +27,7 @@ import { useAppState, useIsHydrated } from "@/lib/queries";
 import { PEOPLE, personAvatar } from "@/lib/seed";
 import { Avatar } from "@/components/ui/avatar";
 import { LeaveBalanceCard } from "@/components/overview/leave-balance-card";
-import { SegmentBar, TipTitle } from "@/components/overview/segment-bar";
+import { SegmentBar } from "@/components/overview/segment-bar";
 import { addLocalDays, localDayKey, weekStartKey } from "@/lib/timesheet";
 import { cn, formatDurationHours } from "@/lib/utils";
 
@@ -255,10 +255,9 @@ function compactHours(seconds: number) {
   return minutes % 60 === 0 ? `${minutes / 60}h` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-function PeopleTip({ title, ids }: { title: string; ids: string[] }) {
+function PeopleTip({ ids }: { ids: string[] }) {
   return (
     <>
-      <TipTitle>{title}</TipTitle>
       <span>{ids.map(personName).join(", ")}</span>
     </>
   );
@@ -672,16 +671,16 @@ export default function OverviewPage() {
                   <>
                     <MissingDaysNote days={missingDays} />
                     <SegmentBar
-                      summary={`${compactHours(billableSeconds)} billable, ${compactHours(weekSeconds - billableSeconds)} non-billable`}
+                      label="Billable and non-billable hours"
                       segments={[
                         {
                           key: "billable",
                           value: billableSeconds,
                           tone: "strong",
-                          label: `Billable: ${formatDurationHours(billableSeconds)}`,
+                          figure: compactHours(billableSeconds),
+                          name: "Billable",
                           tip: (
                             <>
-                              <TipTitle>{formatDurationHours(billableSeconds)} billable</TipTitle>
                               {projectSplit.filter((item) => item.billable).map((item) => <span key={item.id}>{item.name}: {formatDurationHours(item.seconds)}</span>)}
                             </>
                           ),
@@ -690,10 +689,10 @@ export default function OverviewPage() {
                           key: "non-billable",
                           value: weekSeconds - billableSeconds,
                           tone: "soft",
-                          label: `Non-billable: ${formatDurationHours(weekSeconds - billableSeconds)}`,
+                          figure: compactHours(weekSeconds - billableSeconds),
+                          name: "Non-billable",
                           tip: (
                             <>
-                              <TipTitle>{formatDurationHours(weekSeconds - billableSeconds)} non-billable</TipTitle>
                               {projectSplit.filter((item) => !item.billable).map((item) => <span key={item.id}>{item.name}: {formatDurationHours(item.seconds)}</span>)}
                             </>
                           ),
@@ -765,18 +764,18 @@ export default function OverviewPage() {
                       </Link>
                     </HoverCard>
                     <SegmentBar
-                      summary={`${inOffice.length} in office, ${workingFromHome.length} WFH, ${outToday.length} off today`}
+                      label="Where the team is today"
                       segments={[
-                        { key: "office", value: inOffice.length, tone: "strong", label: `In office: ${inOffice.length}`, tip: <PeopleTip title={`${inOffice.length} in office`} ids={inOffice} /> },
-                        { key: "wfh", value: workingFromHome.length, tone: "soft", label: `Working from home: ${workingFromHome.length}`, tip: <PeopleTip title={`${workingFromHome.length} working from home`} ids={workingFromHome} /> },
+                        { key: "office", value: inOffice.length, tone: "strong", figure: String(inOffice.length), name: "In office", tip: <PeopleTip ids={inOffice} /> },
+                        { key: "wfh", value: workingFromHome.length, tone: "soft", figure: String(workingFromHome.length), name: "WFH", tip: <PeopleTip ids={workingFromHome} /> },
                         {
                           key: "off",
                           value: outToday.length,
                           tone: "muted",
-                          label: `Off today: ${outToday.length}`,
+                          figure: String(outToday.length),
+                          name: "Off",
                           tip: (
                             <>
-                              <TipTitle>{outToday.length} off today</TipTitle>
                               {outToday.map((request) => (
                                 <span key={request.id}>
                                   {personName(request.person)}, {request.type.toLowerCase()}{request.status === "Pending" ? " (pending)" : ""}

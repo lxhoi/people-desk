@@ -3,7 +3,7 @@
 import { Info } from "lucide-react";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
-import { SegmentBar, TipTitle, type Segment } from "@/components/overview/segment-bar";
+import { SegmentBar, type Segment } from "@/components/overview/segment-bar";
 import {
   ANNUAL_BALANCE_TYPES,
   ANNUAL_LEAVE_DAYS,
@@ -92,10 +92,10 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
       key: "annual",
       value: left,
       tone: "strong",
-      label: `Annual leave: ${daysLabel(left)} left`,
+      figure: String(left),
+      name: "Annual",
       tip: (
         <>
-          <TipTitle>Annual leave, {daysLabel(left)} left</TipTitle>
           <span>{daysLabel(used)} used, {daysLabel(pending)} waiting for {approver}</span>
           {pendingRequests.map((request) => (
             <span key={request.id}>Pending: {formatLeaveDays(request.from, request.to)}, {request.type.toLowerCase()}</span>
@@ -108,10 +108,10 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
       key: "sick",
       value: sickLeft,
       tone: "soft",
-      label: `Sick leave: ${daysLabel(sickLeft)} left`,
+      figure: String(sickLeft),
+      name: "Sick",
       tip: (
         <>
-          <TipTitle>Sick leave, {daysLabel(sickLeft)} left</TipTitle>
           <span>{SICK_LEAVE_DAYS} paid sick days each year</span>
         </>
       ),
@@ -120,10 +120,10 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
       key: "comp",
       value: compOffLeft,
       tone: "muted",
-      label: `Comp off: ${daysLabel(compOffLeft)} left`,
+      figure: String(compOffLeft),
+      name: "Comp off",
       tip: (
         <>
-          <TipTitle>Comp off, {daysLabel(compOffLeft)} left</TipTitle>
           <span>Earned from overtime this year</span>
         </>
       ),
@@ -159,7 +159,7 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
       </div>
 
       {isError ? null : (
-        <SegmentBar summary={`${left} annual, ${sickLeft} sick, ${compOffLeft} comp off`} segments={types} />
+        <SegmentBar label="Days left by leave type" segments={types} />
       )}
     </Card>
   );
