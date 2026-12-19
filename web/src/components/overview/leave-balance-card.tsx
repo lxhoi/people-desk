@@ -102,7 +102,7 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
             {daysLabel(used)} used, {daysLabel(pending)} waiting for
             <span className="inline-flex items-center gap-ds-xxs">
               <Avatar name={approver} src={personAvatar(LEAVE_APPROVER)} size="sm" decorative />
-              {approver}
+              <span className="font-ds-strong text-ds-text">{approver}</span>
             </span>
           </span>
           {pendingRequests.map((request) => (
