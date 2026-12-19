@@ -1,9 +1,7 @@
 import {
-  NEW_MEMBERS,
   TEAM_TIME_OFF,
   workDays,
   workdaysBetween,
-  type OnboardingStatus,
 } from "./overview";
 import { isProjectInScope } from "./permissions";
 import { addLocalDays } from "./timesheet";
@@ -79,13 +77,6 @@ export function teamWeekEntries(state: AppState, people: Set<string>, weekStart:
   return [...real, ...planned];
 }
 
-/* ---------- Timesheets ---------- */
-
-/** Timesheets handed in on time per week, oldest first; the last one is the last finished week (demo data). */
-export const TIMESHEETS_ON_TIME: number[] = [6, 7, 7, 6, 7, 8, 6, 7];
-/** Who was late in the last finished week (demo data). */
-export const TIMESHEETS_LATE: string[] = ["tu"];
-
 /* ---------- Hiring ---------- */
 
 /** When the signed-in user's interviews take place, until candidates pick a time in the app (demo data). */
@@ -97,15 +88,6 @@ const INTERVIEW_TIMES: Record<string, string> = {
 export function interviewTime(candidate: CandidateApplication): string | undefined {
   return INTERVIEW_TIMES[candidate.id] ?? (candidate.interviews[candidate.stage]?.selected || undefined);
 }
-
-/** People who signed an offer and have not started yet (demo data). */
-export const STARTING_SOON: { name: string; role: string; starts: string; onboarding: OnboardingStatus }[] = [
-  { name: "Nhi Phan", role: "Product Designer", starts: "2027-01-04", onboarding: "In progress" },
-  { name: "Long Hoàng", role: "Backend Engineer", starts: "2027-01-11", onboarding: "Not started" },
-];
-
-/** New teammates still in onboarding. */
-export const stillOnboarding = () => NEW_MEMBERS.filter((member) => member.onboarding !== "Completed");
 
 /* ---------- Invoices ---------- */
 

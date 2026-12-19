@@ -13,12 +13,10 @@ import {
   HiringCard,
   InterviewsCard,
   InvoicesCard,
-  StartingSoonCard,
   TeamHoursKpi,
   TeamProjectsCard,
   TeamTodayCard,
   TimeOffCalendarCard,
-  TimesheetsOnTimeKpi,
 } from "@/components/overview/team-cards";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -426,24 +424,21 @@ export default function OverviewPage() {
     const layouts: Partial<Record<Role, number[]>> = {
       employee: [2, 1, 1, 2, 2, 2, 2],
       manager: [2, 1, 1, 2, 1, 1, 1, 1, 1, 1],
-      admin: [2, 1, 1, 2, 1, 1, 1, 2, 1],
+      admin: [2, 1, 1, 2, 1, 1],
     };
     cards = (layouts[role] ?? []).map((span, index) => (
       <OverviewCard key={index} className={span === 2 ? wide : undefined}>{body}</OverviewCard>
     ));
   } else if (role === "admin") {
-    // Company work only, in the order Hoi set: needs action, company health, hiring, billable hours and invoices, time off, feed.
+    // Company work only, as Hoi set it: needs action, headcount, billable hours, hiring, invoices, feed.
     cards = (
       <>
         <ApprovalsCard state={state} today={today} className={wide} />
         {teamMembersKpi}
-        <TimesheetsOnTimeKpi teamSize={teamSize} today={today} />
-        <HiringCard state={state} className={wide} />
-        <StartingSoonCard today={today} />
         {teamHoursKpi}
+        <HiringCard state={state} className={wide} />
         <InvoicesCard state={state} today={today} />
-        <TimeOffCalendarCard state={state} people={people} today={today} title="Company time off, next 2 weeks" className="lg:col-span-3 fit:col-span-2" />
-        <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:col-span-1" />
+        <CompanyFeedCard role={role} today={today} className="lg:col-span-2 fit:col-span-1" />
       </>
     );
   } else if (role === "manager") {
@@ -499,7 +494,10 @@ export default function OverviewPage() {
         <section
           key={role}
           aria-label="Dashboard"
-          className="grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:min-h-0 fit:grid-cols-4 fit:grid-rows-3 fit:gap-ds-sm roomy:gap-ds-base fit:[&_[role=tooltip]]:max-w-ds-sidebar"
+          className={cn(
+            "grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:min-h-0 fit:grid-cols-4 fit:gap-ds-sm roomy:gap-ds-base fit:[&_[role=tooltip]]:max-w-ds-sidebar",
+            role === "admin" ? "fit:grid-rows-[minmax(0,2fr)_minmax(0,3fr)]" : "fit:grid-rows-3",
+          )}
         >
           {cards}
         </section>

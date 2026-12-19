@@ -13,20 +13,16 @@ import { Button } from "@/components/ui/button";
 import { HOLIDAYS, WORKING_FROM_HOME_TODAY, formatLeaveDays, formatWeekdayLabel, personName, sumSeconds } from "@/lib/overview";
 import { canSeeMoney, isInterviewer } from "@/lib/permissions";
 import {
-  STARTING_SOON,
   TEAM_WEEKLY_PROJECT_BUDGET_HOURS,
-  TIMESHEETS_LATE,
-  TIMESHEETS_ON_TIME,
   absencesOn,
   currentOrNextWorkday,
   interviewTime,
   invoicesToIssue,
   isWorkday,
   lastFinishedWorkday,
-  stillOnboarding,
   type TeamEntry,
 } from "@/lib/team-overview";
-import { addLocalDays, weekStartKey } from "@/lib/timesheet";
+import { addLocalDays } from "@/lib/timesheet";
 import type { AppState, CandidateApplication, Project, TimeEntry } from "@/lib/types";
 import { cn, formatDurationHours } from "@/lib/utils";
 
@@ -316,32 +312,6 @@ export function InterviewsCard({ state, className }: { state: AppState; classNam
 
 /* ---------- Admin / HR ---------- */
 
-export function TimesheetsOnTimeKpi({ teamSize, today }: { teamSize: number; today: string }) {
-  const rate = (count: number) => Math.round((count / teamSize) * 100);
-  const onTime = TIMESHEETS_ON_TIME[TIMESHEETS_ON_TIME.length - 1];
-  const change = rate(onTime) - rate(TIMESHEETS_ON_TIME[TIMESHEETS_ON_TIME.length - 2]);
-  const lastWeek = addLocalDays(weekStartKey(today), -7);
-  return (
-    <Kpi
-      title="Timesheets on time"
-      value={`${rate(onTime)}%`}
-      trend={{ direction: change > 0 ? "up" : change < 0 ? "down" : "flat", text: `${Math.abs(change)} pts` }}
-      caption={`for ${formatLeaveDays(lastWeek, addLocalDays(lastWeek, 4))}`}
-      series={TIMESHEETS_ON_TIME.map(rate)}
-      seriesLabel="Timesheets on time over the last 8 weeks"
-      pointLabels={TIMESHEETS_ON_TIME.map((count, index) => `Week of ${shortDay(addLocalDays(lastWeek, (index - TIMESHEETS_ON_TIME.length + 1) * 7))}: ${rate(count)}%`)}
-    >
-      <SegmentBar
-        label="Timesheets handed in"
-        segments={[
-          { key: "on-time", value: onTime, tone: "strong", figure: String(onTime), name: "On time" },
-          { key: "late", value: teamSize - onTime, tone: "muted", figure: String(teamSize - onTime), name: "Late", tip: <PeopleTip people={TIMESHEETS_LATE.map((id) => ({ id }))} /> },
-        ]}
-      />
-    </Kpi>
-  );
-}
-
 export function HiringCard({ state, className }: { state: AppState; className?: string }) {
   const jobs = state.hiring.jobs.filter((job) => job.status === "published");
   const drafts = state.hiring.jobs.filter((job) => job.status === "draft");
@@ -397,42 +367,6 @@ export function HiringCard({ state, className }: { state: AppState; className?: 
           </Button>
         </div>
       ))}
-    </OverviewCard>
-  );
-}
-
-export function StartingSoonCard({ today, className }: { today: string; className?: string }) {
-  const joining = STARTING_SOON.filter((person) => person.starts >= today);
-  const onboarding = stillOnboarding();
-  const tone = (status: string) => (status === "Completed" ? "success" : status === "In progress" ? "warning" : "muted") as "success" | "warning" | "muted";
-  return (
-    <OverviewCard title="New people" className={className}>
-      <SubHeading>Starting soon</SubHeading>
-      {joining.length === 0 ? (
-        <p className="text-ds-base text-ds-text-secondary">No one is about to start.</p>
-      ) : (
-        <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
-          {joining.map((person) => (
-            <li key={person.name} className="flex items-center gap-ds-sm">
-              <Avatar name={person.name} decorative />
-              <div className="grid min-w-0 flex-1">
-                <p className="truncate text-ds-base font-ds-strong text-ds-text">{person.name}</p>
-                <p className="text-ds-sm text-ds-text-secondary">{person.role}, starts {shortDay(person.starts)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {onboarding.length ? (
-        <>
-          <SubHeading>In onboarding</SubHeading>
-          <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
-            {onboarding.map((member) => (
-              <PersonRow key={member.person} id={member.person} detail={`Started ${shortDay(member.joined)}`} tag={<Badge className="shrink-0" variant={tone(member.onboarding)}>{member.onboarding}</Badge>} />
-            ))}
-          </ul>
-        </>
-      ) : null}
     </OverviewCard>
   );
 }
