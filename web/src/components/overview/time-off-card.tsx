@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 /*
  * Time off and holidays as a calendar heat map: one row per week. One grey when anyone else is off,
- * light purple when you are off, light green on holidays. Today is light purple with a purple outline. Every day of the week has the same size.
+ * light purple when you are off, light green on holidays. Today is a slightly deeper purple with an outline. Every day of the week has the same size.
  * A day shows the photos of who is off, slightly overlapped; hovering or focusing it lists them with their names.
  */
 
@@ -52,7 +52,7 @@ function DayCell({ day, column, first, today, off, low }: { day: string; column:
     holiday
       ? cn("bg-ds-success-bg text-ds-green-8 ring-1 ring-inset", day === today ? "ring-ds-primary" : "ring-ds-success-border")
       : mine || day === today
-        ? cn("bg-ds-primary-bg-hover text-ds-text", day === today && "ring-1 ring-inset ring-ds-primary")
+        ? cn("text-ds-text", day === today ? "bg-ds-primary-bg-hover ring-1 ring-inset ring-ds-primary" : "bg-ds-primary-bg")
         : people.length
           ? "bg-ds-fill-secondary text-ds-text"
           : "text-ds-text-secondary ring-1 ring-inset ring-ds-border-secondary",
