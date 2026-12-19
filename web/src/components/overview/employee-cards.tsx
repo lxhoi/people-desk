@@ -220,7 +220,9 @@ export function CompanyFeedCard({ today }: { today: string }) {
         <Input value={shoutout} onChange={(event) => setShoutout(event.target.value)} placeholder="Give a shout-out" aria-label="Shout out a teammate" className="min-w-0" />
         <Button type="submit" variant="secondary" disabled={!shoutout.trim()}>Post</Button>
       </form>
-      <ul className="grid grid-cols-1 gap-ds-base">
+      {/* On wide screens the other two cards set the row height; the posts scroll inside it. */}
+      <div className="lg:relative lg:min-h-ds-steps-desc lg:flex-1">
+      <ul aria-label="Posts" tabIndex={0} className="grid grid-cols-1 content-start gap-ds-base rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary lg:absolute lg:inset-0 lg:overflow-y-auto lg:pr-ds-xs">
         {posts.map((post) => {
           const who = post.kind === "celebration" ? post.person : post.author;
           let content: ReactNode;
@@ -274,6 +276,7 @@ export function CompanyFeedCard({ today }: { today: string }) {
           );
         })}
       </ul>
+      </div>
     </OverviewCard>
   );
 }
