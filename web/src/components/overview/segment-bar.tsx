@@ -63,7 +63,7 @@ function SegmentPart({ segment, align }: { segment: Segment; align: "start" | "e
       >
         <span aria-hidden className={cn("size-full rounded-ds-full", TONE_FILL[segment.tone])} />
       </button>
-      <span ref={labelRef} aria-hidden className={cn("grid w-max", !fits && "invisible")}>
+      <span ref={labelRef} aria-hidden className={cn("flex w-max items-baseline gap-ds-xxs whitespace-nowrap", !fits && "invisible")}>
         <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{segment.figure}</span>
         <span className="text-ds-sm text-ds-text-secondary">{segment.name}</span>
       </span>
