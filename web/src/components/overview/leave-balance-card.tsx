@@ -1,9 +1,7 @@
 "use client";
 
 import { Info } from "lucide-react";
-import Link from "next/link";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   ANNUAL_BALANCE_TYPES,
@@ -157,29 +155,24 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
 
   return (
     <Card className="@container/leave flex flex-col gap-ds-base p-ds-lg">
-      <div className="flex flex-wrap items-center justify-between gap-ds-xs">
-        <h2 className="flex items-center gap-ds-xxs whitespace-nowrap text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
-          Leave balance
-          <HoverTip
-            label="How leave balance is calculated"
-            align="start"
-            side="below"
-            className="inline-flex size-ds-md"
-            content={
-              <>
-                <TipLine strong>How it is calculated</TipLine>
-                <TipLine>You get {ANNUAL_LEAVE_DAYS} annual days each year. Approved and pending annual or personal leave is taken from them. Pending days come back if a request is rejected.</TipLine>
-                <TipLine>Up to {CARRY_OVER_MAX_DAYS} unused days carry over to {nextYear}. The rest expire on 31 Dec.</TipLine>
-              </>
-            }
-          >
-            <Info aria-hidden className="size-ds-sm text-ds-text-secondary" />
-          </HoverTip>
-        </h2>
-        <Button asChild variant="secondary" size="sm" className="shrink-0">
-          <Link href={`/leave?day=${today}`}>Request leave</Link>
-        </Button>
-      </div>
+      <h2 className="flex items-center gap-ds-xxs whitespace-nowrap text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">
+        Leave balance
+        <HoverTip
+          label="How leave balance is calculated"
+          align="start"
+          side="below"
+          className="inline-flex size-ds-md"
+          content={
+            <>
+              <TipLine strong>How it is calculated</TipLine>
+              <TipLine>You get {ANNUAL_LEAVE_DAYS} annual days each year. Approved and pending annual or personal leave is taken from them. Pending days come back if a request is rejected.</TipLine>
+              <TipLine>Up to {CARRY_OVER_MAX_DAYS} unused days carry over to {nextYear}. The rest expire on 31 Dec.</TipLine>
+            </>
+          }
+        >
+          <Info aria-hidden className="size-ds-sm text-ds-text-secondary" />
+        </HoverTip>
+      </h2>
 
       <div className="grid gap-ds-xxs">
         <p className="flex items-baseline gap-ds-xs font-ds-strong tabular-nums text-ds-text">
