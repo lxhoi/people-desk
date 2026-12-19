@@ -215,7 +215,7 @@ export function CompanyFeedCard({ today }: { today: string }) {
 
   return (
     <OverviewCard title="Company feed">
-      <form onSubmit={submit} className="flex items-center gap-ds-xs">
+      <form onSubmit={submit} className="-mx-ds-lg flex items-center gap-ds-xs border-b border-ds-border-secondary px-ds-lg pb-ds-base">
         <PersonAvatar id={CURRENT_USER_ID} />
         <Input value={shoutout} onChange={(event) => setShoutout(event.target.value)} placeholder="Give a shout-out" aria-label="Shout out a teammate" className="min-w-0" />
         <Button type="submit" variant="secondary" disabled={!shoutout.trim()}>Post</Button>
