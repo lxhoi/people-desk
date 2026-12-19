@@ -15,8 +15,8 @@ import type { AppState } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /*
- * Time off and holidays as a calendar heat map: one row per week. Grey when someone else is off, darker
- * with more people; light purple when you are off; green on holidays.
+ * Time off and holidays as a calendar heat map: one row per week. One grey when anyone else is off,
+ * light purple when you are off, light green on holidays. Today is light purple with a purple outline. Every day of the week has the same size.
  * A day shows the photos of who is off, slightly overlapped; hovering or focusing it lists them with their names.
  */
 
@@ -31,11 +31,8 @@ const shortDay = (day: string) => asDate(day).toLocaleDateString("en-GB", { day:
 const fullDay = (day: string) => asDate(day).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 const holidayOn = (day: string) => HOLIDAYS.find((holiday) => holiday.from <= day && holiday.to >= day);
 
-/** Greys, light to dark: 1, 2, then 3 or more people off. colorText stays above 9:1 on all of them. */
-const LEVELS = ["bg-ds-fill-secondary", "bg-ds-border", "bg-ds-text-placeholder"];
-
 /** A photo, or the "+2" after them: round, ringed, and slightly over the one before. */
-const PHOTO = "-ml-ds-xs size-ds-control-xs shrink-0 ring-1 ring-ds-bg-container first:ml-0 @sm:-ml-ds-xxs";
+const PHOTO = "-ml-ds-xs size-ds-control-xs shrink-0 ring-1 ring-ds-bg-container first:ml-0 @lg:-ml-ds-xxs";
 
 function DayCell({ day, column, first, today, off, low }: { day: string; column: number; first: boolean; today: string; off: ReturnType<typeof absencesOn>; low: boolean }) {
   const [open, setOpen] = useState(false);
@@ -53,24 +50,20 @@ function DayCell({ day, column, first, today, off, low }: { day: string; column:
   const cell = cn(
     "absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-ds-sm text-ds-xs @sm:flex-row @sm:justify-between @sm:px-ds-xxs",
     holiday
-      ? "bg-ds-success-border text-ds-text"
-      : mine
-        ? "bg-ds-primary-border text-ds-text"
+      ? cn("bg-ds-success-bg text-ds-green-8 ring-1 ring-inset", day === today ? "ring-ds-primary" : "ring-ds-success-border")
+      : mine || day === today
+        ? cn("bg-ds-primary-bg-hover text-ds-text", day === today && "ring-1 ring-inset ring-ds-primary")
         : people.length
-          ? cn(LEVELS[Math.min(people.length, LEVELS.length) - 1], "text-ds-text")
-          : workday
-            ? "text-ds-text-secondary ring-1 ring-inset ring-ds-border-secondary"
-            : "text-ds-text-secondary",
-    // Weekend columns only have room for the date; the tooltip has the rest.
-    !workday && "@sm:justify-center @sm:px-0",
+          ? "bg-ds-fill-secondary text-ds-text"
+          : "text-ds-text-secondary ring-1 ring-inset ring-ds-border-secondary",
   );
   const date = (
-    <span className={cn("whitespace-nowrap tabular-nums", day === today && "font-ds-strong underline underline-offset-2", low && "rounded-ds-sm bg-ds-warning-bg font-ds-strong text-ds-gold-9")}>
+    <span className={cn("whitespace-nowrap tabular-nums", day === today && "font-ds-strong", low && "rounded-ds-sm bg-ds-warning-bg font-ds-strong text-ds-gold-9")}>
       {number}
     </span>
   );
-  // The fourth circle only fits at the small size.
-  const photo = cn(PHOTO, people.length <= MAX_PHOTOS && "@lg:size-ds-md");
+  // Three photos or more only fit at the small size, and a fourth circle only with more overlap.
+  const photo = cn(PHOTO, people.length < MAX_PHOTOS && "@lg:size-ds-md", people.length > MAX_PHOTOS && "@lg:-ml-ds-xs");
   const box = "relative h-ds-xxl p-0 @sm:h-ds-control-lg fit:h-auto";
   if (!holiday && !people.length) {
     return <td className={box}><span className={cell} aria-current={day === today ? "date" : undefined}>{date}</span></td>;
@@ -88,14 +81,18 @@ function DayCell({ day, column, first, today, off, low }: { day: string; column:
         className={cn(cell, "cursor-default outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ds-primary")}
       >
         {date}
-        {holiday ? <PartyPopper aria-hidden className="size-ds-control-xs shrink-0 text-ds-green-8" /> : null}
-        {shown.length && workday ? (
+        {holiday ? <PartyPopper aria-hidden className="size-ds-control-xs shrink-0" /> : null}
+        {shown.length ? (
           <span className="flex shrink-0 items-center">
-            {shown.map((request) => (
-              <Avatar key={request.person} name={personName(request.person)} src={personAvatar(request.person)} size="sm" decorative className={photo} />
+            {shown.map((request, index) => (
+              <Avatar key={request.person} name={personName(request.person)} src={personAvatar(request.person)} size="sm" decorative className={cn(photo, people.length > MAX_PHOTOS && index === MAX_PHOTOS - 1 && "hidden @sm:block")} />
             ))}
             {people.length > shown.length ? (
-              <span className={cn(photo, "flex items-center justify-center rounded-ds-full bg-ds-bg-layout tabular-nums text-ds-text")}>+{people.length - shown.length}</span>
+              <span className={cn(photo, "flex items-center justify-center rounded-ds-full bg-ds-bg-layout tabular-nums text-ds-text")}>
+                {/* Phones have room for two photos and the count. */}
+                <span className="@sm:hidden">+{people.length - shown.length + 1}</span>
+                <span className="hidden @sm:inline">+{people.length - shown.length}</span>
+              </span>
             ) : null}
           </span>
         ) : null}
@@ -162,7 +159,7 @@ export function TimeOffCard({ state, today, title, weeks, className }: { state: 
         <table className="h-full w-full table-fixed border-separate border-spacing-ds-xxs" aria-label={`People off per day from ${shortDay(start)}`}>
           <thead>
             <tr className="h-px">
-              {WEEKDAYS.map((name, index) => <th key={name} scope="col" className={cn("p-0 text-left text-ds-xs font-normal text-ds-text-secondary", index > 4 && "w-ds-control-sm")}>{name}</th>)}
+              {WEEKDAYS.map((name) => <th key={name} scope="col" className="p-0 text-left text-ds-xs font-normal text-ds-text-secondary">{name}</th>)}
             </tr>
           </thead>
           <tbody>
