@@ -2,21 +2,19 @@
 
 import {
   CalendarCheck,
-  CalendarPlus,
   CalendarX,
   Check,
   ReceiptText,
   UserCheck,
   ClipboardList,
   Clock,
-  PartyPopper,
   PenLine,
   Target,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { CardLink, EmptyState, OverviewCard } from "@/components/overview/card-parts";
+import { EmptyState, OverviewCard } from "@/components/overview/card-parts";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,24 +23,20 @@ import {
   CELEBRATIONS,
   EMPLOYEE_TASKS,
   FEED_POSTS,
-  HOLIDAYS,
-  TEAM_TIME_OFF,
   TIMESHEETS_TO_APPROVE,
   formatLeaveDays,
   personName,
   workDays,
-  workdaysBetween,
   type FeedPost,
 } from "@/lib/overview";
-import { CURRENT_USER_ID, canApproveLeave, canPostAnnouncements, isProjectInScope, teamOf } from "@/lib/permissions";
+import { CURRENT_USER_ID, canPostAnnouncements, isProjectInScope, teamOf } from "@/lib/permissions";
 import { personAvatar } from "@/lib/seed";
 import { addLocalDays, weekStartKey } from "@/lib/timesheet";
-import type { AppState, LeaveRequest, Role } from "@/lib/types";
+import type { AppState, Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const weekdayDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-const daysLabel = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
 
 export function PersonAvatar({ id, size = "md" }: { id: string; size?: "sm" | "md" }) {
   return <Avatar name={personName(id)} src={personAvatar(id)} size={size} decorative />;
@@ -183,60 +177,6 @@ export function ThingsToDoCard({ state, today, className }: { state: AppState; t
   return <TodoCard title={role === "employee" ? "Things to do" : "Your own tasks"} todos={todos} today={today} emptyText="You're all caught up." className={className} />;
 }
 
-/* ---------- Upcoming time off & holidays ---------- */
-
-type TimeOffItem = { id: string; kind: "mine" | "team" | "holiday"; person?: string; title: string; detail: string; from: string; to: string; status?: LeaveRequest["status"] };
-
-export function UpcomingTimeOffCard({ state, today, className }: { state: AppState; today: string; className?: string }) {
-  const { leave, role } = state;
-  const team = teamOf(role, state.projects);
-  const upcoming = (request: { to: string; status?: string }) => request.to >= today && request.status !== "Rejected";
-  const items: TimeOffItem[] = [
-    ...leave
-      .filter((request) => request.person === CURRENT_USER_ID && upcoming(request))
-      .map((request) => ({ id: request.id, kind: "mine" as const, person: request.person, title: `Your ${request.type.toLowerCase()}`, detail: formatLeaveDays(request.from, request.to), from: request.from, to: request.to, status: request.status })),
-    ...[...leave.filter((request) => team.has(request.person)), ...TEAM_TIME_OFF.filter((request) => team.has(request.person)).map((request) => ({ ...request, status: "Approved" as const }))]
-      .filter(upcoming)
-      .map((request) => ({ id: request.id, kind: "team" as const, person: request.person, title: personName(request.person), detail: `${request.type}, ${formatLeaveDays(request.from, request.to)}`, from: request.from, to: request.to, status: request.status })),
-    ...HOLIDAYS.filter(upcoming).map((holiday) => ({ id: holiday.id, kind: "holiday" as const, title: holiday.name, detail: formatLeaveDays(holiday.from, holiday.to), from: holiday.from, to: holiday.to })),
-  ].sort((left, right) => left.from.localeCompare(right.from));
-
-  let requestDay = addLocalDays(today, 1);
-  while (workdaysBetween(requestDay, requestDay) === 0) requestDay = addLocalDays(requestDay, 1);
-
-  return (
-    <OverviewCard title="Time off & holidays" className={className} action={<CardLink href="/leave" label={canApproveLeave(role) ? "Team leave" : "Leave calendar"} />}>
-      {items.length === 0 ? (
-        <EmptyState small>{role === "admin" ? "No one has time off coming up." : "No upcoming time off or holidays."}</EmptyState>
-      ) : (
-        <ul className="grid grid-cols-1 gap-ds-sm fit:gap-ds-xs">
-          {items.slice(0, 5).map((item) => {
-            const now = item.from <= today && item.to >= today;
-            return (
-              <li key={item.id} className="flex items-center gap-ds-sm">
-                {item.person ? <PersonAvatar id={item.person} /> : <IconDisc icon={PartyPopper} tone="success" />}
-                <div className="grid min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-x-ds-xs text-ds-base font-ds-strong text-ds-text">
-                    {item.title}
-                    {item.status === "Pending" ? <Badge variant="warning">Pending</Badge> : null}
-                  </p>
-                  <p className="text-ds-sm text-ds-text-secondary">{now && item.from === item.to ? "Today" : item.detail}</p>
-                </div>
-                <span className="shrink-0 text-ds-sm tabular-nums text-ds-text-secondary">{daysLabel(Math.max(1, workdaysBetween(item.from, item.to)))}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <Button asChild variant="secondary" className="mt-auto self-start">
-        <Link href={`/leave?day=${requestDay}`}>
-          <CalendarPlus aria-hidden className="size-ds-control-xs" />
-          Request time off
-        </Link>
-      </Button>
-    </OverviewCard>
-  );
-}
 
 /* ---------- Company feed ---------- */
 

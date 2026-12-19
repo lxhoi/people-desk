@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, PartyPopper, ReceiptText, TriangleAlert } from "lucide-react";
+import { BriefcaseBusiness, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CardLink, EmptyState, OverviewCard } from "@/components/overview/card-parts";
@@ -10,7 +10,7 @@ import { SegmentBar } from "@/components/overview/segment-bar";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { HOLIDAYS, WORKING_FROM_HOME_TODAY, formatLeaveDays, formatWeekdayLabel, personName, sumSeconds } from "@/lib/overview";
+import { WORKING_FROM_HOME_TODAY, formatLeaveDays, formatWeekdayLabel, personName, sumSeconds } from "@/lib/overview";
 import { canSeeMoney, isInterviewer } from "@/lib/permissions";
 import {
   TEAM_WEEKLY_PROJECT_BUDGET_HOURS,
@@ -18,11 +18,9 @@ import {
   currentOrNextWorkday,
   interviewTime,
   invoicesToIssue,
-  isWorkday,
   lastFinishedWorkday,
   type TeamEntry,
 } from "@/lib/team-overview";
-import { addLocalDays } from "@/lib/timesheet";
 import type { AppState, CandidateApplication, Project, TimeEntry } from "@/lib/types";
 import { cn, formatDurationHours } from "@/lib/utils";
 
@@ -87,108 +85,10 @@ export function TeamTodayCard({ state, team, entries, today, className }: { stat
   );
 }
 
-/* ---------- Manager and Admin / HR: who is off in the next two weeks ---------- */
-
-/** Below this share of people available, a day is marked as short-staffed. */
-const LOW_COVER = 0.75;
-
-export function TimeOffCalendarCard({ state, people, today, title, className }: { state: AppState; people: string[]; today: string; title: string; className?: string }) {
-  const first = currentOrNextWorkday(today);
-  const days = Array.from({ length: 14 }, (_, index) => addLocalDays(first, index)).filter(isWorkday);
-  const last = days[days.length - 1];
-  const holidayOn = (day: string) => HOLIDAYS.find((holiday) => holiday.from <= day && holiday.to >= day);
-  const offByDay = new Map(days.map((day) => [day, absencesOn(day, state.leave).filter((request) => people.includes(request.person))]));
-  const rows = people.filter((id) => days.some((day) => offByDay.get(day)?.some((request) => request.person === id)));
-  const freeOn = (day: string) => people.length - new Set(offByDay.get(day)?.map((request) => request.person)).size;
-  const isLow = (day: string) => !holidayOn(day) && freeOn(day) / people.length <= LOW_COVER;
-  const lowDays = days.filter(isLow);
-  // Holidays in the calendar, then the next one after it.
-  const byDate = [...HOLIDAYS].sort((left, right) => left.from.localeCompare(right.from));
-  const holidays = [...byDate.filter((holiday) => holiday.to >= first && holiday.from <= last), ...byDate.filter((holiday) => holiday.from > last).slice(0, 1)];
-
-  return (
-    <OverviewCard title={title} className={className} action={<CardLink href="/leave" label="Open leave requests" />}>
-      <div className="relative shrink-0 overflow-x-auto rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary" tabIndex={0} role="region" aria-label={title}>
-        <table className="w-full min-w-ds-screen-sm table-fixed fit:min-w-ds-modal-dialog border-separate border-spacing-x-ds-xxs border-spacing-y-ds-xs fit:border-spacing-y-ds-xxs text-ds-sm">
-          <thead>
-            <tr>
-              <th scope="col" className="w-ds-steps-desc text-left align-bottom font-normal text-ds-text-secondary">Person</th>
-              {days.map((day) => (
-                <th key={day} scope="col" className={cn("text-center font-normal text-ds-text-secondary", day === today && "font-ds-strong text-ds-text")}>
-                  {formatWeekdayLabel(day).split(" ").map((part) => <span key={part} className="block">{part}</span>)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((id) => (
-              <tr key={id}>
-                <th scope="row" className="text-left font-normal">
-                  <span className="flex items-center gap-ds-xs">
-                    <PersonAvatar id={id} size="sm" />
-                    <span className="truncate text-ds-base text-ds-text">{personName(id)}</span>
-                  </span>
-                </th>
-                {days.map((day) => {
-                  const request = offByDay.get(day)?.find((item) => item.person === id);
-                  const holiday = holidayOn(day);
-                  return (
-                    <td key={day} className="p-0">
-                      <span
-                        title={holiday ? holiday.name : request ? `${request.type}${request.status === "Pending" ? " (pending)" : ""}` : undefined}
-                        className={cn(
-                          "flex h-ds-control items-center justify-center rounded-ds-base fit:h-ds-control-sm",
-                          holiday
-                            ? "bg-ds-success-bg"
-                            : request?.status === "Pending"
-                              ? "bg-ds-primary-bg text-ds-primary-text-active"
-                              : request
-                                ? "bg-ds-primary-bg-hover text-ds-text"
-                                : "bg-ds-fill-quaternary",
-                        )}
-                      >
-                        {holiday ? <span className="sr-only">{holiday.name}</span> : request ? (request.status === "Pending" ? "Asked" : "Off") : <span className="sr-only">Available</span>}
-                      </span>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-            <tr>
-              <th scope="row" className="text-left text-ds-base font-ds-strong text-ds-text">Available</th>
-              {days.map((day) => {
-                const holiday = holidayOn(day);
-                if (holiday) {
-                  return <td key={day} title={holiday.name} className="text-center text-ds-green-8"><PartyPopper aria-hidden className="mx-auto size-ds-base" /><span className="sr-only">{holiday.name}</span></td>;
-                }
-                const free = freeOn(day);
-                const low = isLow(day);
-                return (
-                  <td key={day} className="text-center tabular-nums">
-                    <span className={cn("inline-flex items-center gap-ds-xxs rounded-ds-base px-ds-xxs", low ? "bg-ds-warning-bg font-ds-strong text-ds-gold-9" : "text-ds-text-secondary")}>
-                      {low ? <TriangleAlert aria-hidden className="size-ds-sm fit:hidden" /> : null}
-                      {free}/{people.length}
-                      {low ? <span className="sr-only"> short-staffed</span> : null}
-                    </span>
-                  </td>
-                );
-              })}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p className="text-ds-sm text-ds-text-secondary">
-        {rows.length === 0 ? "Nobody has time off in these two weeks. " : rows.length < people.length ? "Everyone not listed is available. " : ""}
-        {lowDays.length ? `Short-staffed: ${lowDays.map(shortDay).join(", ")}. ` : ""}
-        {holidays.length ? `Holidays: ${holidays.map((holiday) => `${holiday.name} (${formatLeaveDays(holiday.from, holiday.to)})`).join(", ")}.` : ""}
-      </p>
-    </OverviewCard>
-  );
-}
 
 /* ---------- Hours and projects ---------- */
 
-export function TeamHoursKpi({ title, entries, previous, projects, days }: { title: string; entries: TeamEntry[]; previous: TeamEntry[]; projects: Project[]; days: string[] }) {
+export function TeamHoursKpi({ title, entries, previous, projects, days, className }: { className?: string; title: string; entries: TeamEntry[]; previous: TeamEntry[]; projects: Project[]; days: string[] }) {
   const sum = (items: TeamEntry[]) => sumSeconds(items as TimeEntry[]);
   const billableIds = new Set(projects.filter((project) => project.billable !== false).map((project) => project.id));
   const total = sum(entries);
@@ -206,6 +106,7 @@ export function TeamHoursKpi({ title, entries, previous, projects, days }: { tit
 
   return (
     <Kpi
+      className={className}
       title={title}
       value={compactHours(total)}
       trend={trend}

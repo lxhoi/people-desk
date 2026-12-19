@@ -74,7 +74,7 @@ function TipLine({ strong, children }: { strong?: boolean; children: ReactNode }
   return <span className={cn(strong ? "text-ds-base font-ds-strong text-ds-text" : "text-ds-sm font-normal text-ds-text-secondary")}>{children}</span>;
 }
 
-export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveRequest[]; today: string; isError?: boolean }) {
+export function LeaveBalanceCard({ leave, today, isError, className }: { className?: string; leave: LeaveRequest[]; today: string; isError?: boolean }) {
   const year = today.slice(0, 4);
   const nextYear = String(Number(year) + 1);
 
@@ -139,8 +139,8 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
   ];
 
   return (
-    <Card className="flex min-w-0 flex-col gap-ds-base p-ds-lg fit:min-h-0 fit:gap-ds-xxs fit:p-ds-sm roomy:gap-ds-xs roomy:p-ds-base">
-      <h2 className="flex items-center gap-ds-xxs whitespace-nowrap font-ds-strong uppercase tracking-wide text-ds-text-secondary">
+    <Card className={cn("flex min-w-0 flex-col gap-ds-base p-ds-lg fit:min-h-0 fit:gap-ds-xxs fit:p-ds-sm roomy:gap-ds-xs roomy:p-ds-base", className)}>
+      <h2 className="flex items-center gap-ds-xxs whitespace-nowrap text-ds-sm fit:text-ds-xs font-ds-strong uppercase tracking-wide text-ds-text-secondary">
         Leave balance
         <HoverTip
           label="How leave balance is calculated"

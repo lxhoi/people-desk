@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AppShell, HeaderUtilities } from "@/components/app-shell";
 import { CardLink, EmptyState, OverviewCard, PeopleSkeleton } from "@/components/overview/card-parts";
-import { ApprovalsCard, CompanyFeedCard, ThingsToDoCard, UpcomingTimeOffCard } from "@/components/overview/employee-cards";
+import { ApprovalsCard, CompanyFeedCard, ThingsToDoCard } from "@/components/overview/employee-cards";
 import { HoverCard, Kpi, MissingDaysNote, PeopleTip, PersonRow, ProjectBudgetRow, compactHours, smoothPath, type Trend } from "@/components/overview/kpi";
+import { TimeOffCard } from "@/components/overview/time-off-card";
 import { LeaveBalanceCard } from "@/components/overview/leave-balance-card";
 import { SegmentBar } from "@/components/overview/segment-bar";
 import {
@@ -16,12 +17,10 @@ import {
   TeamHoursKpi,
   TeamProjectsCard,
   TeamTodayCard,
-  TimeOffCalendarCard,
 } from "@/components/overview/team-cards";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { Role } from "@/lib/types";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 import {
   NEW_MEMBERS,
@@ -160,6 +159,52 @@ function HoursChart({
 
 /* ---------- Page ---------- */
 
+/**
+ * Where each card sits. `lg` fills three columns on windows that scroll; `fit` places the card on four columns when
+ * the dashboard fills the window. Rows with figures are as tall as their content, the others share the height left.
+ * Keys follow the order of importance, which is also the reading order.
+ */
+const LAYOUTS: Record<"employee" | "manager" | "admin", { rows: string; place: Record<string, string> }> = {
+  employee: {
+    rows: "fit:grid-rows-[auto_minmax(0,2fr)_minmax(0,5fr)_minmax(0,5fr)]",
+    place: {
+      tasks: "lg:col-span-2 fit:col-start-1 fit:row-span-2 fit:row-start-1",
+      hours: "fit:col-start-3 fit:row-start-1",
+      leave: "fit:col-start-4 fit:row-start-1",
+      chart: "lg:col-span-2 fit:col-start-1 fit:row-start-3",
+      timeOff: "lg:col-span-3 fit:col-span-2 fit:col-start-3 fit:row-span-2 fit:row-start-2",
+      projects: "lg:col-span-3 fit:col-span-2 fit:col-start-1 fit:row-start-4",
+      feed: "lg:col-span-3 fit:col-span-2 fit:col-start-3 fit:row-start-4",
+    },
+  },
+  manager: {
+    rows: "fit:grid-rows-[auto_minmax(0,1fr)_minmax(0,3fr)_minmax(0,3fr)_minmax(0,1fr)_auto]",
+    place: {
+      approvals: "lg:col-span-2 fit:col-start-1 fit:row-span-2 fit:row-start-1",
+      teamToday: "fit:col-start-3 fit:row-span-2 fit:row-start-5",
+      teamHours: "fit:col-start-3 fit:row-start-1",
+      timeOff: "lg:col-span-2 fit:col-start-1 fit:row-span-2 fit:row-start-3",
+      projects: "lg:col-span-2 fit:col-span-1 fit:col-start-3 fit:row-span-3 fit:row-start-2",
+      interviews: "fit:col-start-4 fit:row-span-2 fit:row-start-2",
+      tasks: "fit:col-span-2 fit:col-start-1 fit:row-span-2 fit:row-start-5",
+      hours: "fit:col-start-4 fit:row-start-1",
+      leave: "fit:col-start-4 fit:row-start-6",
+      feed: "lg:col-span-3 fit:col-span-1 fit:col-start-4 fit:row-span-2 fit:row-start-4",
+    },
+  },
+  admin: {
+    rows: "fit:grid-rows-[auto_minmax(0,1fr)_minmax(0,3fr)]",
+    place: {
+      approvals: "lg:col-span-2 fit:col-start-1 fit:row-span-2 fit:row-start-1",
+      members: "fit:col-start-3 fit:row-start-1",
+      teamHours: "fit:col-start-4 fit:row-start-1",
+      hiring: "lg:col-span-2 fit:col-start-1 fit:row-start-3",
+      invoices: "fit:col-start-3 fit:row-span-2 fit:row-start-2",
+      feed: "lg:col-span-2 fit:col-span-1 fit:col-start-4 fit:row-span-2 fit:row-start-2",
+    },
+  },
+};
+
 export default function OverviewPage() {
   const hydrated = useIsHydrated();
   const { data: state, isError, refetch } = useAppState();
@@ -233,8 +278,11 @@ export default function OverviewPage() {
     change === null || change === 0
       ? { direction: "flat", text: "0%" }
       : { direction: change > 0 ? "up" : "down", text: `${Math.abs(change)}%` };
+  const layout = LAYOUTS[role === "admin" || role === "manager" ? role : "employee"];
+  const { place } = layout;
   const hoursKpi = (
     <Kpi
+      className={place.hours}
       title="Hours logged this week"
       value={formatDurationHours(weekSeconds)}
       trend={change === null ? null : hoursTrend}
@@ -284,6 +332,7 @@ export default function OverviewPage() {
   );
   const teamMembersKpi = (
     <Kpi
+      className={place.members}
       title="Team members"
       value={String(teamSize)}
       series={teamSeries}
@@ -364,7 +413,7 @@ export default function OverviewPage() {
     </Kpi>
   );
   const hoursChart = (
-    <OverviewCard className="lg:col-span-2" scroll={false} title="Hours logged per day" action={<CardLink href="/time" label="Open timesheet" />}>
+    <OverviewCard className={place.chart} scroll={false} title="Hours logged per day" action={<CardLink href="/time" label="Open timesheet" />}>
       {weekSeconds === 0 && previousHoursByDay.every((seconds) => seconds === 0) ? (
         <EmptyState
           action={<Button asChild variant="secondary"><Link href="/time"><Plus aria-hidden className="size-ds-control-xs" />Log time manually</Link></Button>}
@@ -384,7 +433,7 @@ export default function OverviewPage() {
     </OverviewCard>
   );
   const topProjects = (
-    <OverviewCard className="lg:col-span-2" title="Your projects this week" action={<CardLink href="/reports?scope=personal" label="View report" />}>
+    <OverviewCard className={place.projects} title="Your projects this week" action={<CardLink href="/reports?scope=personal" label="View report" />}>
       {projectTotals.length === 0 ? (
         <EmptyState>Your projects appear here once you log time on them.</EmptyState>
       ) : (
@@ -399,7 +448,7 @@ export default function OverviewPage() {
       )}
     </OverviewCard>
   );
-  const leaveBalance = <LeaveBalanceCard leave={myLeave} today={today} />;
+  const leaveBalance = <LeaveBalanceCard className={place.leave} leave={myLeave} today={today} />;
 
   const people = role === "admin" ? Object.keys(PEOPLE) : [...teamOf(role, state.projects)];
   const everyone = new Set([...people, CURRENT_USER_ID]);
@@ -409,6 +458,7 @@ export default function OverviewPage() {
   const shownDays = days.filter((day) => day <= today);
   const teamHoursKpi = (
     <TeamHoursKpi
+      className={place.teamHours}
       title={role === "admin" ? "Company hours this week" : "Team hours this week"}
       entries={teamEntries}
       previous={teamPrevious}
@@ -417,55 +467,47 @@ export default function OverviewPage() {
     />
   );
 
-  const wide = "lg:col-span-2";
   let cards: ReactNode;
   if (loading || isError) {
     const body = isError && !loading ? <EmptyState small>This couldn&apos;t be loaded.</EmptyState> : <PeopleSkeleton />;
-    const layouts: Partial<Record<Role, number[]>> = {
-      employee: [2, 1, 1, 2, 2, 2, 2],
-      manager: [2, 1, 1, 2, 1, 1, 1, 1, 1, 1],
-      admin: [2, 1, 1, 2, 1, 1],
-    };
-    cards = (layouts[role] ?? []).map((span, index) => (
-      <OverviewCard key={index} className={span === 2 ? wide : undefined}>{body}</OverviewCard>
-    ));
+    cards = Object.entries(place).map(([key, className]) => <OverviewCard key={key} className={className}>{body}</OverviewCard>);
   } else if (role === "admin") {
     // Company work only, as Hoi set it: needs action, headcount, billable hours, hiring, invoices, feed.
     cards = (
       <>
-        <ApprovalsCard state={state} today={today} className={wide} />
+        <ApprovalsCard state={state} today={today} className={place.approvals} />
         {teamMembersKpi}
         {teamHoursKpi}
-        <HiringCard state={state} className={wide} />
-        <InvoicesCard state={state} today={today} />
-        <CompanyFeedCard role={role} today={today} className="lg:col-span-2 fit:col-span-1" />
+        <HiringCard state={state} className={place.hiring} />
+        <InvoicesCard state={state} today={today} className={place.invoices} />
+        <CompanyFeedCard role={role} today={today} className={place.feed} />
       </>
     );
   } else if (role === "manager") {
     cards = (
       <>
-        <ApprovalsCard state={state} today={today} className={wide} />
-        <TeamTodayCard state={state} team={people} entries={teamWeekEntries(state, everyone, weekStartKey(addLocalDays(today, -1)), today)} today={today} />
+        <ApprovalsCard state={state} today={today} className={place.approvals} />
+        <TeamTodayCard state={state} team={people} entries={teamWeekEntries(state, everyone, weekStartKey(addLocalDays(today, -1)), today)} today={today} className={place.teamToday} />
         {teamHoursKpi}
-        <TimeOffCalendarCard state={state} people={people} today={today} title="Team time off, next 2 weeks" className={wide} />
-        <TeamProjectsCard entries={teamEntries} projects={projects} className="lg:col-span-2 fit:col-span-1" />
-        <InterviewsCard state={state} />
-        <ThingsToDoCard state={state} today={today} />
+        <TimeOffCard state={state} today={today} title="Team time off & holidays" weeks={2} className={place.timeOff} />
+        <TeamProjectsCard entries={teamEntries} projects={projects} className={place.projects} />
+        <InterviewsCard state={state} className={place.interviews} />
+        <ThingsToDoCard state={state} today={today} className={place.tasks} />
         {hoursKpi}
         {leaveBalance}
-        <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:col-span-1" />
+        <CompanyFeedCard role={role} today={today} className={place.feed} />
       </>
     );
   } else {
     cards = (
       <>
-        <ThingsToDoCard state={state} today={today} className={wide} />
+        <ThingsToDoCard state={state} today={today} className={place.tasks} />
         {hoursKpi}
         {leaveBalance}
         {hoursChart}
-        <UpcomingTimeOffCard state={state} today={today} className="fit:col-span-2" />
+        <TimeOffCard state={state} today={today} title="Time off & holidays" weeks={3} className={place.timeOff} />
         {topProjects}
-        <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:col-span-2" />
+        <CompanyFeedCard role={role} today={today} className={place.feed} />
       </>
     );
   }
@@ -496,7 +538,7 @@ export default function OverviewPage() {
           aria-label="Dashboard"
           className={cn(
             "grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:min-h-0 fit:grid-cols-4 fit:gap-ds-sm roomy:gap-ds-base fit:[&_[role=tooltip]]:max-w-ds-sidebar",
-            role === "admin" ? "fit:grid-rows-[minmax(0,2fr)_minmax(0,3fr)]" : "fit:grid-rows-3",
+            layout.rows,
           )}
         >
           {cards}
