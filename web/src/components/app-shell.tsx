@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { HrNotifications } from "@/components/hiring/hr-notifications";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
@@ -240,15 +240,9 @@ function HeaderTitleWithSearch(props: { pageTitle?: string; activeHref: string }
   return <HeaderTitle {...props} search={new URLSearchParams(searchParams.toString())} />;
 }
 
-/**
- * Put on a page's title row: while the desktop sidebar is collapsed, the row's first item moves right to make room for
- * the logo and expand toggle that AppShell pins over the top-left of the page.
- */
-export const SHELL_INSET_CLASS = "lg:[&>:first-child]:ml-[var(--shell-inset,0px)]";
-
 /** The page's title row: a white bar across the top of the main column, title on the left, actions and HeaderUtilities on the right. */
 export const PAGE_HEADER_CLASS =
-  "lg:[&>:first-child]:ml-[var(--shell-inset,0px)] sticky top-0 z-30 -mx-ds-base flex flex-wrap items-center justify-between gap-ds-base border-b border-ds-border bg-ds-bg-container px-ds-base py-ds-sm sm:-mx-ds-lg sm:px-ds-lg xl:-mx-ds-xl xl:px-ds-xl";
+  "sticky top-0 z-30 -mx-ds-base flex flex-wrap items-center justify-between gap-ds-base border-b border-ds-border bg-ds-bg-container px-ds-base py-ds-sm sm:-mx-ds-lg sm:px-ds-lg xl:-mx-ds-xl xl:px-ds-xl";
 
 type ShellContextValue = { openNavigation: () => void; registerHeader: () => () => void };
 const ShellContext = createContext<ShellContextValue | null>(null);
@@ -509,35 +503,22 @@ function SidebarTab({ leaf, active }: { leaf: NavLeaf; active: boolean }) {
  * Desktop sidebar on a white background, lighter than the content area beside it: logo and collapse toggle on top, then
  * Overview and each module as a group title over its pages (icon and name, clickable). The current page
  * is highlighted.
- * Collapsed, the sidebar leaves the layout: AppShell shows only the logo and the expand toggle above the page.
+ * Collapsed, the sidebar leaves the layout: AppShell shows the logo, in the same place, and the expand toggle in a bar above the page.
  */
 /**
- * Logo and expand toggle pinned over the top-left of the page while the desktop sidebar is collapsed. It takes no
- * height; its width goes to --shell-inset so the page's title row starts after it.
+ * While the desktop sidebar is collapsed: a white bar across the top with the logo exactly where the open sidebar shows
+ * it, and the expand toggle next to it. The page below uses the full width.
  */
-function CollapsedSidebarBar({ onWidth }: { onWidth: (width: number) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const observer = new ResizeObserver(() => onWidth(element.offsetWidth));
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-      onWidth(0);
-    };
-  }, [onWidth]);
+function CollapsedSidebarBar() {
   return (
-    <div className="sticky top-0 z-40 -mb-ds-lg hidden h-0 shrink-0 lg:block">
-      <div ref={ref} className="absolute left-0 top-ds-sm flex items-center gap-ds-xs">
-        <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/peopledesk-logo.svg" alt="People Desk" height={32} className="h-ds-control w-auto" />
-        </Link>
-        <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}>
-          <PanelLeftOpen className="size-ds-base" aria-hidden="true" />
-        </Button>
-      </div>
+    <div className="hidden shrink-0 items-center gap-ds-xs border-b border-ds-border-secondary bg-ds-bg-container py-ds-sm pl-ds-base pr-ds-xs lg:flex">
+      <Link href="/" aria-label="People Desk home" className="rounded-ds-lg outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/peopledesk-logo.svg" alt="People Desk" height={32} className="h-ds-control w-auto" />
+      </Link>
+      <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}>
+        <PanelLeftOpen className="size-ds-base" aria-hidden="true" />
+      </Button>
     </div>
   );
 }
@@ -553,7 +534,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
     </Link>
   );
 
-  // Collapsed, the sidebar leaves the layout so the page uses the full width; AppShell shows the logo and expand toggle above the page.
+  // Collapsed, the sidebar leaves the layout so the page uses the full width; AppShell shows CollapsedSidebarBar instead.
   if (collapsed) return null;
 
 
@@ -622,7 +603,6 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
   const { data: state } = useAppState();
   const [navigationOpen, setNavigationOpen] = useState(false);
   const sidebarCollapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
-  const [collapsedBarWidth, setCollapsedBarWidth] = useState(0);
   const [mobileQuery, setMobileQuery] = useState("");
   const [pageHeaders, setPageHeaders] = useState(0);
   const [shell] = useState<ShellContextValue>(() => ({
@@ -647,7 +627,8 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
   return (
     <ShellContext.Provider value={shell}>
       <div className="min-h-screen bg-ds-bg-layout lg:h-dvh lg:min-h-0">
-      <div className="flex min-h-screen text-ds-text lg:h-full lg:min-h-0">
+      <div className={cn("flex min-h-screen text-ds-text lg:h-full lg:min-h-0", sidebarCollapsed && "lg:flex-col")}>
+        {sidebarCollapsed ? <CollapsedSidebarBar /> : null}
         <Suspense fallback={<DesktopSidebar role={state.role} activeHref={activeNavHref ?? pathname} search={new URLSearchParams()} />}>
           <DesktopSidebarWithSearch role={state.role} activeHref={activeNavHref ?? pathname} />
         </Suspense>
@@ -688,14 +669,11 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
         </Dialog>
 
         <main
-          // Room for the collapsed sidebar's logo and toggle, plus a gap, before the title row's first item.
-          style={collapsedBarWidth ? ({ "--shell-inset": `calc(${collapsedBarWidth}px + var(--spacing-ds-base))` } as CSSProperties) : undefined}
           className={cn(
             "flex w-full min-w-0 flex-1 flex-col gap-ds-lg bg-ds-bg-layout px-ds-base pb-ds-lg sm:px-ds-lg xl:px-ds-xl",
             "lg:min-h-0 lg:overflow-y-auto",
           )}
         >
-          {sidebarCollapsed ? <CollapsedSidebarBar onWidth={setCollapsedBarWidth} /> : null}
           {pageHeaders === 0 ? (
             <header className={PAGE_HEADER_CLASS}>
               <Suspense fallback={<HeaderTitle pageTitle={pageTitle} activeHref={activeNavHref ?? pathname} search={new URLSearchParams()} />}>
