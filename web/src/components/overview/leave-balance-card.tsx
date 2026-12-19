@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Clock, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,14 +9,11 @@ import {
   ANNUAL_BALANCE_TYPES,
   ANNUAL_LEAVE_DAYS,
   CARRY_OVER_MAX_DAYS,
-  COMP_OFF_EARNED_DAYS,
   LEAVE_APPROVER,
-  SICK_LEAVE_DAYS,
   formatLeaveDays,
   leaveDaysInYear,
   personName,
 } from "@/lib/overview";
-import { addLocalDays } from "@/lib/timesheet";
 import type { LeaveRequest } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -88,18 +85,6 @@ function TipLine({ strong, children }: { strong?: boolean; children: ReactNode }
   return <span className={cn(strong ? "text-ds-base font-ds-strong text-ds-text" : "text-ds-sm font-normal text-ds-text-secondary")}>{children}</span>;
 }
 
-/** The thin bar under a leave type: used, pending and left as three parts. */
-function MiniBar({ used, pending = 0, total, label }: { used: number; pending?: number; total: number; label: string }) {
-  const left = Math.max(0, total - used - pending);
-  return (
-    <div role="img" aria-label={label} className="flex h-ds-xxs w-full gap-ds-xxs overflow-hidden rounded-ds-full">
-      {used > 0 ? <span className={cn("rounded-ds-full", SEGMENT_FILL.used)} style={{ flexGrow: used }} /> : null}
-      {pending > 0 ? <span className={cn("rounded-ds-full", SEGMENT_FILL.pending)} style={{ flexGrow: pending, ...PENDING_STRIPES }} /> : null}
-      {left > 0 || total === 0 ? <span className={cn("rounded-ds-full", SEGMENT_FILL.left)} style={{ flexGrow: left || 1 }} /> : null}
-    </div>
-  );
-}
-
 function LegendItem({ kind, label, value }: { kind: SegmentKind; label: string; value: string }) {
   return (
     <li className="flex items-center justify-between gap-ds-xs @[14rem]/leave:grid @[14rem]/leave:justify-start @[14rem]/leave:gap-ds-xxs">
@@ -116,25 +101,9 @@ function LegendItem({ kind, label, value }: { kind: SegmentKind; label: string; 
   );
 }
 
-function OtherLeaveRow({ name, value, detail, bar }: { name: string; value: string; detail: string; bar: ReactNode }) {
-  return (
-    <li className="grid gap-ds-xxs">
-      <div className="flex items-baseline gap-ds-xs">
-        <span className="flex-1 text-ds-base text-ds-text">{name}</span>
-        <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{value}</span>
-        <span className="text-ds-sm text-ds-text-secondary">{detail}</span>
-      </div>
-      {bar}
-    </li>
-  );
-}
-
 export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveRequest[]; today: string; isError?: boolean }) {
-  const [expanded, setExpanded] = useState(false);
-  const panelId = useId();
   const year = today.slice(0, 4);
   const nextYear = String(Number(year) + 1);
-  const yearEnd = `${year}-12-31`;
 
   const fromAnnual = leave.filter((request) => ANNUAL_BALANCE_TYPES.includes(request.type));
   const usedRequests = fromAnnual.filter((request) => request.status === "Approved" && leaveDaysInYear(request, year) > 0);
@@ -143,18 +112,6 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
   const used = Math.min(ANNUAL_LEAVE_DAYS, daysOf(usedRequests));
   const pending = Math.min(ANNUAL_LEAVE_DAYS - used, daysOf(pendingRequests));
   const left = ANNUAL_LEAVE_DAYS - used - pending;
-
-  // Days to the end of the year, counting today.
-  let daysToYearEnd = 0;
-  for (let day = today; day <= yearEnd && daysToYearEnd <= 30; day = addLocalDays(day, 1)) daysToYearEnd += 1;
-  const expiring = Math.max(0, left - CARRY_OVER_MAX_DAYS);
-  const showExpiry = !isError && daysToYearEnd < 30 && expiring > 0;
-
-  const sickUsed = Math.min(
-    SICK_LEAVE_DAYS,
-    daysOf(leave.filter((request) => request.type === "Sick leave" && request.status === "Approved")),
-  );
-  const unpaidTaken = daysOf(leave.filter((request) => request.type === "Unpaid leave" && request.status === "Approved"));
   const approver = personName(LEAVE_APPROVER);
 
   const segments: { kind: SegmentKind; days: number; tip: ReactNode; label: string }[] = [
@@ -257,58 +214,6 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
             <LegendItem kind="pending" label="Pending" value={daysLabel(pending)} />
             <LegendItem kind="left" label="Left" value={daysLabel(left)} />
           </ul>
-        </div>
-      )}
-
-      {showExpiry ? (
-        <p className="flex items-start gap-ds-xs rounded-ds-base bg-ds-warning-bg px-ds-sm py-ds-xs text-ds-base text-ds-gold-9">
-          <Clock aria-hidden className="mt-ds-xxs size-ds-sm shrink-0 text-ds-warning" />
-          <span>{daysLabel(expiring)} expire on 31 Dec. Max {CARRY_OVER_MAX_DAYS} carry over to {nextYear}.</span>
-        </p>
-      ) : null}
-
-      {isError ? null : (
-        <div className="mt-auto grid gap-ds-sm border-t border-ds-border-secondary pt-ds-sm">
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-controls={panelId}
-            onClick={() => setExpanded((value) => !value)}
-            className="inline-flex items-center gap-ds-xxs justify-self-start rounded-ds-sm text-ds-base text-ds-text-secondary outline-none hover:text-ds-text focus-visible:ring-2 focus-visible:ring-ds-primary"
-          >
-            Other leave types
-            <ChevronDown aria-hidden className={cn("size-ds-sm transition-transform motion-reduce:transition-none", expanded && "rotate-180")} />
-          </button>
-          {expanded ? (
-            <div id={panelId} className="grid gap-ds-sm">
-              <ul className="grid gap-ds-sm">
-                <OtherLeaveRow
-                  name="Sick leave"
-                  detail="left"
-                  value={`${SICK_LEAVE_DAYS - sickUsed}/${SICK_LEAVE_DAYS}`}
-                  bar={<MiniBar used={sickUsed} total={SICK_LEAVE_DAYS} label={`Sick leave: ${SICK_LEAVE_DAYS - sickUsed} of ${SICK_LEAVE_DAYS} days left`} />}
-                />
-                <OtherLeaveRow
-                  name="Comp off"
-                  detail="earned"
-                  value={daysLabel(COMP_OFF_EARNED_DAYS)}
-                  bar={<MiniBar used={0} total={COMP_OFF_EARNED_DAYS} label={`Comp off: ${COMP_OFF_EARNED_DAYS} days earned, none used`} />}
-                />
-                <OtherLeaveRow
-                  name="Unpaid"
-                  detail="taken, no limit"
-                  value={daysLabel(unpaidTaken)}
-                  bar={<MiniBar used={0} total={0} label={`Unpaid leave: no limit, ${unpaidTaken} days taken`} />}
-                />
-              </ul>
-              <Link
-                href="/leave"
-                className="justify-self-start rounded-ds-sm text-ds-base text-ds-primary-text-active hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
-              >
-                View history
-              </Link>
-            </div>
-          ) : null}
         </div>
       )}
     </Card>

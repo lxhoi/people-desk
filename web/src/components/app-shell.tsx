@@ -95,11 +95,7 @@ const NAV_MODULES: NavModule[] = [
       { href: "/hiring?tab=assessments", label: "Assessments", icon: ClipboardCheck, area: "hiringSetup" },
     ],
   },
-  { key: "settings", label: "Settings", icon: Settings, href: "/settings", area: "settings" },
 ];
-
-/** Settings sits at the foot of the desktop sidebar, apart from the module list. */
-const SETTINGS_KEY = "settings";
 
 /** Matches a nav href (path plus optional query) against the current location. */
 function isHrefActive(href: string, pathname: string, search: URLSearchParams) {
@@ -222,6 +218,7 @@ function WorkspaceNavigationLinks({
 
 /** The current tab's name, used as the page title when a page renders no title row of its own. */
 function resolveTabTitle(activeHref: string, search: URLSearchParams) {
+  if (activeHref === "/settings") return "Settings";
   for (const navModule of NAV_MODULES) {
     if (!navModule.items) {
       if (navModule.href === activeHref) return navModule.label;
@@ -421,18 +418,48 @@ function MenuSearchResults({
   );
 }
 
-/** The people's company, pinned to the bottom of the sidebar. */
-function WorkspaceFooter({ compact = false }: { compact?: boolean }) {
+/** The people's company, pinned to the bottom of the sidebar with a Settings icon link on the right. */
+function WorkspaceFooter({
+  compact = false,
+  showSettings = false,
+  settingsActive = false,
+  onNavigate,
+}: {
+  compact?: boolean;
+  showSettings?: boolean;
+  settingsActive?: boolean;
+  onNavigate?: () => void;
+}) {
   return (
-    <div className={cn("flex items-center gap-ds-sm", compact && "justify-center")} title={compact ? `${DEMO_COMPANY.name} workspace` : undefined}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={DEMO_COMPANY.logo} alt={compact ? `${DEMO_COMPANY.name} workspace` : ""} width={32} height={32} className="size-ds-control shrink-0 rounded-ds-lg" />
-      {compact ? null : (
-        <span className="min-w-0">
-          <span className="block truncate text-ds-base font-ds-strong text-ds-text">{DEMO_COMPANY.name}</span>
-          <span className="block text-ds-sm text-ds-text-secondary">Workspace</span>
-        </span>
-      )}
+    <div className={cn("flex w-full items-center gap-ds-sm", compact ? "justify-center" : "justify-between")} title={compact ? `${DEMO_COMPANY.name} workspace` : undefined}>
+      <div className="flex min-w-0 items-center gap-ds-sm">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={DEMO_COMPANY.logo} alt={compact ? `${DEMO_COMPANY.name} workspace` : ""} width={32} height={32} className="size-ds-control shrink-0 rounded-ds-lg" />
+        {compact ? null : (
+          <span className="min-w-0">
+            <span className="block truncate text-ds-base font-ds-strong text-ds-text">{DEMO_COMPANY.name}</span>
+            <span className="block text-ds-sm text-ds-text-secondary">Workspace</span>
+          </span>
+        )}
+      </div>
+      {showSettings && !compact ? (
+        <Button
+          asChild
+          size="icon"
+          variant="ghost"
+          className={cn("shrink-0", settingsActive && "bg-ds-fill-secondary text-ds-text")}
+        >
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            title="Settings"
+            aria-current={settingsActive ? "page" : undefined}
+            onNavigate={onNavigate}
+          >
+            <Settings className="size-ds-base" strokeWidth={2} aria-hidden="true" />
+          </Link>
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -513,7 +540,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
 
       <div className="flex min-h-0 flex-1 flex-col gap-ds-lg overflow-y-auto px-ds-sm pb-ds-sm pt-ds-xs">
         <nav aria-label="Main navigation" className="grid gap-ds-lg">
-          {modules.filter((module) => module.key !== SETTINGS_KEY).map((module) =>
+          {modules.map((module) =>
             module.items ? (
               <div key={module.key} className="grid gap-ds-xxs">
                 <p id={`sidebar-group-${module.key}`} className="px-ds-sm pb-ds-xxs text-ds-sm text-ds-text-secondary">
@@ -536,19 +563,11 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
         </nav>
       </div>
 
-      {modules.some((module) => module.key === SETTINGS_KEY) ? (
-        <ul aria-label="Settings" className="grid shrink-0 gap-ds-xxs border-t border-ds-border-secondary px-ds-sm pt-ds-sm">
-          {modules
-            .filter((module) => module.key === SETTINGS_KEY)
-            .flatMap(moduleLeaves)
-            .map((leaf) => (
-              <SidebarTab key={leaf.href} leaf={leaf} active={isHrefActive(leaf.href, activeHref, search)} />
-            ))}
-        </ul>
-      ) : null}
-
-      <div className="flex shrink-0 items-center px-ds-base py-ds-sm">
-        <WorkspaceFooter />
+      <div className="flex shrink-0 items-center border-t border-ds-border-secondary py-ds-sm pl-ds-base pr-ds-xs">
+        <WorkspaceFooter
+          showSettings={canAccess(role, "settings")}
+          settingsActive={isHrefActive("/settings", activeHref, search)}
+        />
       </div>
     </aside>
   );
@@ -626,7 +645,14 @@ export function AppShell({ children, activeNavHref, pageTitle }: { children: Rea
               </Suspense>
             </div>
             <div className="border-t border-ds-border-secondary pt-ds-sm">
-              <WorkspaceFooter />
+              <WorkspaceFooter
+                showSettings={canAccess(state.role, "settings")}
+                settingsActive={(activeNavHref ?? pathname) === "/settings"}
+                onNavigate={() => {
+                  setMobileQuery("");
+                  setNavigationOpen(false);
+                }}
+              />
             </div>
           </DialogContent>
         </Dialog>
