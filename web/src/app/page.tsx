@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
-import { AppShell, HeaderUtilities, QuickSearch } from "@/components/app-shell";
+import { AppShell, HeaderUtilities, QuickSearch, SHELL_INSET_CLASS } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -591,7 +591,7 @@ export default function OverviewPage() {
   return (
     <AppShell pageTitle="Overview">
       <div className="grid gap-ds-lg">
-        <header className="flex flex-wrap items-center justify-between gap-ds-base pt-ds-lg">
+        <header className={cn("flex flex-wrap items-center justify-between gap-ds-base pt-ds-lg", SHELL_INSET_CLASS)}>
           <div className="min-w-0">
             <h1 className="text-ds-h3 font-ds-strong text-ds-text">{greeting}, {DEMO_USER.name}</h1>
             <p className="text-ds-base text-ds-text-secondary">Here is how your week is going at {DEMO_COMPANY.name}.</p>
