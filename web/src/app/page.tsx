@@ -12,6 +12,7 @@ import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 import {
   CELEBRATIONS,
   NEW_MEMBERS,
+  WEEKLY_PROJECT_BUDGET_HOURS,
   WEEKLY_TARGET_HOURS,
   WORKING_FROM_HOME_TODAY,
   formatReadableDay,
@@ -62,22 +63,39 @@ function CardLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function ProgressLine({ value, label, info }: { value: number; label: string; info?: string }) {
-  const percent = Math.max(0, Math.min(1, value)) * 100;
+/** One project: hours and share of the week, a bar against its weekly budget, and a budget label. */
+function ProjectBudgetRow({ name, seconds, budget, total, scale }: { name: string; seconds: number; budget: number; total: number; scale: number }) {
+  const within = budget > 0 ? Math.min(seconds, budget) : seconds;
+  const over = budget > 0 ? Math.max(0, seconds - budget) : 0;
+  const used = budget > 0 ? Math.round((seconds / budget) * 100) : null;
+  const share = total > 0 ? Math.round((seconds / total) * 100) : 0;
+  const pct = (value: number) => `${(value / scale) * 100}%`;
   return (
-    <div className="flex flex-1 items-center gap-ds-xs">
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(percent)}
-        className="h-ds-xs flex-1 overflow-hidden rounded-ds-full bg-ds-fill-secondary"
-      >
-        <div className="h-full rounded-ds-full bg-ds-primary" style={{ width: `${percent}%` }} />
+    <li className="grid gap-ds-xs">
+      <div className="flex items-baseline gap-ds-xs">
+        <span className="min-w-0 flex-1 truncate text-ds-base text-ds-text">{name}</span>
+        <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{formatDurationHours(seconds)}</span>
+        <span className="min-w-ds-xl text-right text-ds-base tabular-nums text-ds-text-secondary">{share}%</span>
       </div>
-      {info ? <span className="min-w-ds-xxl text-right text-ds-base tabular-nums text-ds-text">{info}</span> : null}
-    </div>
+      <div
+        role="img"
+        aria-label={`${name}: ${formatDurationHours(seconds)}, ${share}% of the week${budget ? `, ${used}% of a ${formatDurationHours(budget)} budget` : ""}`}
+        className="relative h-ds-xs rounded-ds-full bg-ds-fill-secondary"
+      >
+        <span className="absolute inset-y-0 left-0 rounded-ds-full bg-ds-primary" style={{ width: pct(within) }} />
+        {over > 0 ? (
+          <span className="absolute inset-y-0 rounded-ds-full bg-ds-warning" style={{ left: pct(budget), width: pct(over) }} />
+        ) : null}
+        {budget > 0 ? (
+          <span aria-hidden className="absolute -inset-y-ds-xxs w-0 border-l-2 border-ds-text" style={{ left: pct(budget) }} />
+        ) : null}
+      </div>
+      {used !== null ? (
+        <p className={cn("text-ds-sm", used >= 80 ? "text-ds-gold-9" : "text-ds-text-secondary")}>
+          {over > 0 ? `Over budget by ${compactHours(over)}` : `${used}% used`} of {compactHours(budget)}/week
+        </p>
+      ) : null}
+    </li>
   );
 }
 
@@ -575,8 +593,10 @@ export default function OverviewPage() {
     .map((p) => ({ id: p.id, name: p.name, seconds: sumSeconds(weekEntries.filter((entry) => entry.project === p.id)) }))
     .filter((p) => p.seconds > 0)
     .sort((left, right) => right.seconds - left.seconds)
-    .slice(0, 3);
-  const topSeconds = projectTotals[0]?.seconds ?? 0;
+    .slice(0, 5)
+    .map((p) => ({ ...p, budget: (WEEKLY_PROJECT_BUDGET_HOURS[p.id] ?? 0) * 3600 }));
+  // Bars share one scale so they compare; it also fits each budget mark.
+  const projectScale = Math.max(1, ...projectTotals.map((p) => Math.max(p.seconds, p.budget))) * 1.05;
   const offThisWeek = state.leave
     .filter((request) => request.status !== "Rejected" && request.from <= weekEnd && request.to >= weekStart)
     .sort((left, right) => left.from.localeCompare(right.from))
@@ -825,16 +845,13 @@ export default function OverviewPage() {
             ) : projectTotals.length === 0 ? (
               <EmptyState>Your projects appear here once you log time on them.</EmptyState>
             ) : (
-              <ol className="grid gap-ds-sm">
+              <ol className="grid gap-ds-base">
                 {projectTotals.map((p) => (
-                  <li key={p.id} className="grid gap-ds-xxs">
-                    <div className="flex items-center gap-ds-xs">
-                      <span className="flex-1 truncate text-ds-base text-ds-text">{p.name}</span>
-                      <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{formatDurationHours(p.seconds)}</span>
-                    </div>
-                    <ProgressLine value={topSeconds ? p.seconds / topSeconds : 0} label={`${p.name}: ${formatDurationHours(p.seconds)}`} />
-                  </li>
+                  <ProjectBudgetRow key={p.id} name={p.name} seconds={p.seconds} budget={p.budget} total={weekSeconds} scale={projectScale} />
                 ))}
+                {projectTotals.length === 1 ? (
+                  <li className="text-ds-base text-ds-text-tertiary">No other projects logged</li>
+                ) : null}
               </ol>
             )}
           </OverviewCard>

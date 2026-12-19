@@ -88,3 +88,13 @@ export const WEEKLY_TARGET_HOURS = 40;
 
 /** Who works from home today (demo data); everyone else not on leave is in the office. */
 export const WORKING_FROM_HOME_TODAY = ["phuong", "nam"];
+
+/** Hours each person may log per project per week before it counts as over budget (demo data). */
+export const WEEKLY_PROJECT_BUDGET_HOURS: Record<string, number> = {
+  atlas: 12,
+  people: 16,
+  studio: 10,
+  phoenix: 12,
+  onboarding: 6,
+  finance: 6,
+};
