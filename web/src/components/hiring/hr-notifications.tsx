@@ -63,7 +63,7 @@ export function HrNotifications() {
             </button>
           </div>
           {notifications.length ? (
-            <ul className="max-h-ds-notification [&>:nth-child(even)]:bg-ds-fill-quaternary overflow-y-auto">
+            <ul className="max-h-ds-notification divide-y divide-ds-border-secondary overflow-y-auto">
               {notifications.slice(0, 20).map((item) => (
                 <li key={item.id}>
                   <Link

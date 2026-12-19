@@ -209,6 +209,6 @@ body {
   }
 
   .ds-tab:is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"]) {
-    @apply bg-ds-primary-bg font-ds-strong text-ds-text hover:bg-ds-primary-bg-hover;
+    @apply bg-ds-fill-secondary font-ds-strong text-ds-text hover:bg-ds-fill-secondary;
   }
 }

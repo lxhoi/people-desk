@@ -241,7 +241,7 @@ function HeaderTitleWithSearch(props: { pageTitle?: string; activeHref: string }
 
 /** The page's title row: a white bar across the top of the main column, title on the left, actions and HeaderUtilities on the right. */
 export const PAGE_HEADER_CLASS =
-  "sticky top-0 z-30 -mx-ds-base flex flex-wrap items-center justify-between gap-ds-base bg-ds-bg-container px-ds-base py-ds-sm sm:-mx-ds-lg sm:px-ds-lg lg:pl-[var(--shell-inset,var(--spacing-ds-lg))] xl:-mx-ds-xl xl:px-ds-xl xl:pl-[var(--shell-inset,var(--spacing-ds-xl))]";
+  "sticky top-0 z-30 -mx-ds-base flex flex-wrap items-center justify-between gap-ds-base border-b border-ds-border-secondary bg-ds-bg-container px-ds-base py-ds-sm sm:-mx-ds-lg sm:px-ds-lg lg:pl-[var(--shell-inset,var(--spacing-ds-lg))] xl:-mx-ds-xl xl:px-ds-xl xl:pl-[var(--shell-inset,var(--spacing-ds-xl))]";
 
 type ShellContextValue = { openNavigation: () => void; registerHeader: () => () => void };
 const ShellContext = createContext<ShellContextValue | null>(null);
@@ -405,7 +405,7 @@ function MenuSearch({ value, onChange }: { value: string; onChange: (value: stri
         onKeyDown={(event) => {
           if (event.key === "Escape") onChange("");
         }}
-        className="h-ds-control w-full rounded-ds-lg bg-ds-fill-secondary pl-ds-xl pr-ds-sm text-ds-base text-ds-text outline-none placeholder:text-ds-text-placeholder focus-visible:ring-2 focus-visible:ring-ds-primary"
+        className="h-ds-control w-full rounded-ds-lg border border-ds-border bg-ds-bg-container pl-ds-xl pr-ds-sm text-ds-base text-ds-text outline-none placeholder:text-ds-text-placeholder focus-visible:ring-2 focus-visible:ring-ds-primary"
       />
     </form>
   );
@@ -504,7 +504,7 @@ function toggleSidebarModule(key: string) {
 function SidebarTab({ leaf, active }: { leaf: NavLeaf; active: boolean }) {
   const Icon = leaf.icon;
   return (
-    <li className={cn("flex items-center gap-ds-xxs rounded-ds-xl pr-ds-xs transition-colors", active ? "bg-ds-fill-secondary" : "hover:bg-ds-bg-text-hover")}>
+    <li className={cn("flex items-center gap-ds-xxs rounded-ds-xl pr-ds-xs transition-colors", active ? "bg-ds-fill-tertiary" : "hover:bg-ds-bg-text-hover")}>
       <Link
         href={leaf.href}
         aria-current={active ? "page" : undefined}
@@ -536,7 +536,7 @@ function SidebarDropdown({ module, open, activeHref, search }: { module: NavModu
         onClick={() => toggleSidebarModule(module.key)}
         className={cn(
           "flex min-h-ds-control-lg w-full items-center gap-ds-xs rounded-ds-xl px-ds-sm text-left text-ds-base text-ds-text outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ds-primary",
-          highlighted ? "bg-ds-fill-secondary font-ds-strong" : "font-medium hover:bg-ds-bg-text-hover",
+          highlighted ? "bg-ds-fill-tertiary font-ds-strong" : "font-medium hover:bg-ds-bg-text-hover",
         )}
       >
         <Icon className="size-ds-base shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -596,7 +596,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
   if (collapsed) return null;
 
   return (
-    <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh w-ds-sidebar shrink-0 flex-col bg-ds-bg-container lg:flex">
+    <aside aria-label="Sidebar" className="sticky top-0 hidden h-dvh w-ds-sidebar shrink-0 flex-col border-r border-ds-border-secondary bg-ds-fill-quaternary lg:flex">
       <div className="flex shrink-0 items-center justify-between gap-ds-xs py-ds-sm pl-ds-base pr-ds-xs">
         <ProductLogo />
         <SidebarTools showSettings={canAccess(role, "settings")} settingsActive={isHrefActive("/settings", activeHref, search)} />
@@ -621,7 +621,7 @@ function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: 
         </nav>
       </div>
 
-      <div className="shrink-0 bg-ds-fill-tertiary p-ds-xs">
+      <div className="shrink-0 border-t border-ds-border-secondary p-ds-xs">
         <AccountMenu />
       </div>
     </aside>
@@ -668,7 +668,7 @@ export function AppShell({ children, activeNavHref, pageTitle, fitWindow = false
 
   return (
     <ShellContext.Provider value={shell}>
-      <div className="min-h-screen bg-ds-bg-layout lg:h-dvh lg:min-h-0">
+      <div className="min-h-screen bg-ds-bg-container lg:h-dvh lg:min-h-0">
       <div className="relative flex min-h-screen text-ds-text lg:h-full lg:min-h-0">
         {sidebarCollapsed ? <CollapsedSidebarOverlay onWidth={setOverlayWidth} /> : null}
         <Suspense fallback={<DesktopSidebar role={state.role} activeHref={activeNavHref ?? pathname} search={new URLSearchParams()} />}>
@@ -698,7 +698,7 @@ export function AppShell({ children, activeNavHref, pageTitle, fitWindow = false
           className={cn(
             "flex w-full min-w-0 flex-1 flex-col gap-ds-lg px-ds-base pb-ds-lg",
             !fitWindow && "sm:px-ds-lg xl:px-ds-xl",
-            "bg-ds-fill-quaternary",
+            "bg-ds-bg-container",
             "lg:min-h-0 lg:overflow-y-auto",
             fitWindow && "fit:gap-0 fit:overflow-hidden fit:pb-0",
           )}

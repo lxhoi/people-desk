@@ -1192,7 +1192,7 @@ function TimeTrackingContent() {
           </Card>
         ) : (
           <>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs rounded-ds-xl bg-surface p-ds-xs sm:gap-ds-sm sm:px-ds-sm md:grid md:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-ds-xs border-b border-ds-border-secondary bg-surface p-ds-xs sm:gap-ds-sm sm:px-ds-sm md:grid md:grid-cols-[auto_minmax(0,1fr)_auto]">
               <div
                 className="inline-flex w-fit items-center rounded-ds-lg bg-surface-muted p-ds-xxs"
                 role="group"
@@ -1213,7 +1213,7 @@ function TimeTrackingContent() {
               </div>
 
               <div className="order-last flex w-full flex-wrap items-center gap-x-ds-xs gap-y-ds-xxs md:order-none md:w-auto md:justify-center">
-                <div role="group" aria-label="Navigate time period" className="flex items-center rounded-ds-lg bg-ds-fill-secondary">
+                <div role="group" aria-label="Navigate time period" className="flex items-center rounded-ds-lg border border-ds-border bg-ds-bg-container">
                   <Button
                     type="button"
                     size="icon"

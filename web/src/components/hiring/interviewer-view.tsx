@@ -138,7 +138,7 @@ function InterviewList({ candidates, showJob }: { candidates: CandidateApplicati
 
   return (
     <>
-      <ul role="list" className="[&>:nth-child(even)]:bg-ds-fill-quaternary">
+      <ul role="list" className="divide-y divide-ds-border-secondary">
         {candidates.map((item) => {
           const interview = item.interviews[item.stage];
           const evaluated = interview?.status === "Completed" && Boolean(item.reviews[item.stage]);
@@ -223,7 +223,7 @@ export function InterviewerHiring() {
         {jobs.length ? jobs.map((job) => {
           const count = myInterviews.filter((candidate) => candidate.job === job.id).length;
           return (
-            <article key={job.id} className="flex flex-wrap items-center justify-between gap-ds-sm rounded-ds-xl bg-ds-bg-container px-ds-md py-ds-base">
+            <article key={job.id} className="flex flex-wrap items-center justify-between gap-ds-sm rounded-ds-lg border border-ds-border-secondary bg-ds-bg-container px-ds-md py-ds-base">
               <div className="min-w-0">
                 <Link href={`/hiring/jobs/${job.id}`} className="text-ds-lg font-ds-strong text-ds-text hover:text-ds-primary-text-active hover:underline">
                   {job.title}
@@ -248,7 +248,7 @@ export function InterviewerJobDetail({ job }: { job: Job }) {
   return (
     <div className="grid gap-ds-md">
       <Link href="/hiring" className="text-ds-base font-ds-strong text-ds-primary-text-active hover:underline">← Back to Job list</Link>
-      <header className="rounded-ds-xl bg-ds-bg-container px-ds-lg py-ds-md">
+      <header className="rounded-ds-lg border border-ds-border-secondary bg-ds-bg-container px-ds-lg py-ds-md">
         <h1 className="font-ds-strong text-ds-text">{job.title}</h1>
         <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">{[job.department, job.location].join(" · ")}</p>
       </header>

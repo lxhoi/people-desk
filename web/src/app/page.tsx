@@ -61,13 +61,13 @@ function FilterChip<T extends string>({
   const current = options.find((option) => option.value === value)?.label ?? value;
   const changed = value !== defaultValue;
   return (
-    <div className="inline-flex h-ds-control items-center rounded-ds-full bg-ds-fill-tertiary text-ds-text">
+    <div className="inline-flex h-ds-control items-center rounded-ds-base border border-ds-border bg-ds-bg-container text-ds-text">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             className={cn(
-              "inline-flex h-full items-center gap-ds-xxs rounded-ds-full pl-ds-sm text-ds-base outline-none fit:text-ds-sm transition-colors hover:bg-ds-fill-secondary focus-visible:ring-2 focus-visible:ring-ds-primary",
+              "inline-flex h-full items-center gap-ds-xxs rounded-ds-base pl-ds-sm text-ds-base outline-none fit:text-ds-sm transition-colors hover:bg-ds-fill-secondary focus-visible:ring-2 focus-visible:ring-ds-primary",
               changed ? "pr-ds-xxs" : "pr-ds-xs",
             )}
           >
@@ -561,7 +561,7 @@ export default function OverviewPage() {
     <AppShell pageTitle="Overview" fitWindow>
       <div className="grid grid-cols-1 gap-ds-lg fit:h-full fit:grid-rows-[auto_minmax(0,1fr)] fit:gap-ds-sm fit:pb-ds-sm roomy:gap-ds-base roomy:pb-ds-base">
         <div className="grid min-w-0 grid-cols-1 gap-ds-sm">
-          <header className="-mx-ds-base flex flex-wrap items-center justify-between gap-ds-base bg-ds-bg-container px-ds-base py-ds-sm lg:pl-[var(--shell-inset,var(--spacing-ds-base))] fit:flex-nowrap">
+          <header className="-mx-ds-base flex flex-wrap items-center justify-between gap-ds-base border-b border-ds-border-secondary bg-ds-bg-container px-ds-base py-ds-sm lg:pl-[var(--shell-inset,var(--spacing-ds-base))] fit:flex-nowrap">
             <div className="min-w-0 flex-1">
               <h1 className="font-ds-strong text-ds-text fit:truncate">{greeting}, {DEMO_USER.name}</h1>
               <p className="text-ds-base text-ds-text-secondary fit:truncate fit:text-ds-sm">Your week at {DEMO_COMPANY.name}, {formatWeekRange(weekStart, weekEnd)}</p>

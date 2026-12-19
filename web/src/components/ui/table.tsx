@@ -10,15 +10,15 @@ export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTab
 }
 
 export function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("bg-ds-bg-layout text-ds-sm font-normal text-ds-text-secondary", className)} {...props} />;
+  return <thead className={cn("border-b border-ds-border-secondary bg-ds-bg-container text-ds-sm font-normal text-ds-text-secondary", className)} {...props} />;
 }
 
 export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={cn("[&>:nth-child(even)]:bg-ds-fill-quaternary", className)} {...props} />;
+  return <tbody className={cn("divide-y divide-ds-border-secondary", className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn("hover:bg-ds-bg-layout", className)} {...props} />;
+  return <tr className={cn("hover:bg-ds-fill-quaternary", className)} {...props} />;
 }
 
 export function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {

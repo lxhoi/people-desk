@@ -139,7 +139,7 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
   ];
 
   return (
-    <Card className="flex min-w-0 flex-col border-0 gap-ds-base p-ds-lg fit:min-h-0 fit:gap-ds-xxs fit:p-ds-sm roomy:gap-ds-xs roomy:p-ds-base">
+    <Card className="flex min-w-0 flex-col gap-ds-base p-ds-lg fit:min-h-0 fit:gap-ds-xxs fit:p-ds-sm roomy:gap-ds-xs roomy:p-ds-base">
       <h2 className="flex items-center gap-ds-xxs whitespace-nowrap font-ds-strong uppercase tracking-wide text-ds-text-secondary">
         Leave balance
         <HoverTip

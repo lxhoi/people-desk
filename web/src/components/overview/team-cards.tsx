@@ -340,7 +340,7 @@ export function HiringCard({ state, className }: { state: AppState; className?: 
               {jobs.map((job) => {
                 const candidates = active(job.id);
                 return (
-                  <tr key={job.id} className="even:bg-ds-fill-quaternary">
+                  <tr key={job.id} className="border-t border-ds-border-secondary">
                     <th scope="row" className="py-ds-sm fit:py-ds-xxs pr-ds-base text-left font-normal fit:whitespace-nowrap">
                       <Link href={`/hiring/jobs/${job.id}?tab=candidates`} className="text-ds-text hover:underline focus-visible:rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary">{job.title}</Link>
                     </th>

@@ -294,7 +294,7 @@ function HiringContent({ activeTab }: { activeTab: HiringTab }) {
                       const workflow = state.hiring.workflows.find((item) => item.id === job.workflow);
                       const applications = state.hiring.applications.filter((item) => item.job === job.id);
                       return (
-                        <article key={job.id} className="overflow-hidden rounded-ds-xl bg-ds-bg-container">
+                        <article key={job.id} className="overflow-hidden rounded-ds-lg border border-ds-border-secondary bg-ds-bg-container">
                           <div className="flex flex-wrap items-center justify-between gap-ds-base px-ds-base py-ds-base sm:px-ds-md">
                             <div className="min-w-0 flex-1">
                               <Link href={`/hiring/jobs/${job.id}`} className="text-ds-lg font-ds-strong text-ds-text hover:text-ds-primary-text-active hover:underline">{job.title}</Link>

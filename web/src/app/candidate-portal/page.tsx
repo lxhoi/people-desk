@@ -116,7 +116,7 @@ function CandidatePortalContent() {
         <Card>
           <CardContent className="p-0">
             {myApplications.length ? (
-              <ul className="[&>:nth-child(even)]:bg-ds-fill-quaternary">
+              <ul className="divide-y divide-ds-border-secondary">
                 {myApplications.map((item) => {
                   const appliedJob = state.hiring.jobs.find((j) => j.id === item.job);
                   return (

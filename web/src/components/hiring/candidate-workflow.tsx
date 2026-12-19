@@ -122,7 +122,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
     <section
       id={embeddedJobId ? "candidate-workflow" : undefined}
       aria-label="Candidate workflow"
-      className={cn("grid min-w-0 scroll-mt-ds-xxl", embeddedJobId ? "rounded-ds-xl bg-ds-bg-container" : "gap-ds-base")}
+      className={cn("grid min-w-0 scroll-mt-ds-xxl", embeddedJobId ? "rounded-ds-lg border border-ds-border-secondary bg-ds-bg-container" : "gap-ds-base")}
     >
       {!embeddedJobId ? (
         <header className={PAGE_HEADER_CLASS}>
@@ -182,7 +182,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
 
       <div className={cn(
         "grid min-h-ds-screen-sm overflow-hidden lg:grid-cols-[var(--spacing-ds-sidebar-lg)_minmax(0,1fr)]",
-        embeddedJobId ? "rounded-b-ds-xl" : "rounded-ds-xl bg-ds-bg-container",
+        embeddedJobId ? "rounded-b-ds-xl" : "rounded-ds-lg border border-ds-border-secondary bg-ds-bg-container",
       )}>
         <aside className="min-w-0 bg-ds-fill-quaternary">
           <div className="flex items-center justify-between bg-ds-fill-quaternary px-ds-base py-ds-sm">
@@ -226,7 +226,7 @@ export function CandidateWorkflow({ jobId: embeddedJobId }: { jobId?: string }) 
               {selected.interviews[selected.stage] ? <section className="pb-ds-xxs"><p className="font-ds-strong">Interview · {selected.interviews[selected.stage].status}</p><p className="text-ds-sm text-ds-text-secondary">Interviewer: {selected.interviews[selected.stage].interviewer ?? "Hiring team"}</p>{selected.interviews[selected.stage].notes ? <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">Note: {selected.interviews[selected.stage].notes}</p> : null}<div className="mt-ds-xs flex flex-wrap gap-ds-xs"><Button size="sm" variant="secondary" onClick={() => handleInterviewStatus("Completed")}>Mark Completed</Button><Button size="sm" variant="danger" onClick={() => handleInterviewStatus("Cancelled")}>Cancel Interview</Button><Button size="sm" onClick={() => setAcceptOpen(true)}>Evaluate stage</Button></div></section> : null}
             </> : null}
             {candidateSection === "activity" ? <section><h3 className="mb-ds-sm font-ds-strong text-ds-text">Timeline</h3>{selected.events.length ? <ol className="grid">{selected.events.map((ev, i) => <li key={i} className="flex gap-ds-sm py-ds-sm"><span className="mt-ds-xs h-ds-xs w-ds-xs shrink-0 rounded-ds-full bg-ds-primary-hover"/><div><p className="font-normal">{ev.message}</p><p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">{formatDateTime(ev.date)}</p></div></li>)}</ol> : <p className="text-ds-sm text-ds-text-secondary">No activity yet.</p>}</section> : null}
-            {candidateSection === "inbox" ? <section><h3 className="mb-ds-sm font-ds-strong text-ds-text">Demo Inbox</h3>{selected.messages.length ? <ul className="grid [&>:nth-child(even)]:bg-ds-fill-quaternary">{selected.messages.map((m, i) => <li key={i} className="py-ds-sm"><p className="font-ds-strong">{m.subject}</p><p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">{m.body}</p></li>)}</ul> : <p className="text-ds-sm text-ds-text-secondary">No messages queued yet.</p>}</section> : null}
+            {candidateSection === "inbox" ? <section><h3 className="mb-ds-sm font-ds-strong text-ds-text">Demo Inbox</h3>{selected.messages.length ? <ul className="grid divide-y divide-ds-border-secondary">{selected.messages.map((m, i) => <li key={i} className="py-ds-sm"><p className="font-ds-strong">{m.subject}</p><p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">{m.body}</p></li>)}</ul> : <p className="text-ds-sm text-ds-text-secondary">No messages queued yet.</p>}</section> : null}
           </div>
         </section> : <div className="grid min-h-ds-sidebar place-items-center lg:col-span-1"><div className="p-ds-xl text-center"><p className="font-ds-strong text-ds-text">No applicants in this stage</p><p className="mt-ds-xxs text-ds-base text-ds-text-secondary">Choose another stage or clear the candidate filters.</p></div></div>}
       </div>

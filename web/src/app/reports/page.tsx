@@ -1063,7 +1063,7 @@ function ReportsContent() {
                 aria-label="Report period"
                 value={period}
                 onChange={(event) => setPeriodRange(event.target.value as ReportPeriod)}
-                className="h-9 rounded-ds-lg bg-ds-fill-secondary px-ds-sm text-ds-base font-medium text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+                className="h-9 rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm text-ds-base font-medium text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
               >
                 {Object.entries(PERIOD_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -1072,7 +1072,7 @@ function ReportsContent() {
                 ))}
               </select>
 
-              <div className="inline-flex h-9 items-center overflow-hidden rounded-ds-lg bg-ds-fill-secondary">
+              <div className="inline-flex h-9 items-center overflow-hidden rounded-ds-lg border border-ds-border bg-ds-bg-container">
                 <button
                   type="button"
                   aria-label="Previous period"
@@ -1399,7 +1399,7 @@ function ReportsContent() {
                       <th hidden={!showMoney} className="py-ds-sm pl-ds-base text-right font-medium">Billable amount</th>
                     </tr>
                   </thead>
-                  <tbody className="[&>:nth-child(even)]:bg-ds-fill-quaternary">
+                  <tbody className="divide-y divide-ds-border-secondary">
                     {projectDetailRows.length === 0 ? (
                       <tr>
                         <td colSpan={5} className="py-ds-xxl text-center">
@@ -1799,7 +1799,7 @@ function ReportsContent() {
                       {reportTab === "Projects" || reportTab === "Tasks" ? <TableActionsHead /> : null}
                     </tr>
                   </thead>
-                  <tbody className="[&>:nth-child(even)]:bg-ds-fill-quaternary">
+                  <tbody className="divide-y divide-ds-border-secondary">
                     {breakdown.length === 0 ? (
                       <tr>
                         <td colSpan={5 + (reportTab === "Tasks" ? 1 : 0) + (reportTab === "Projects" || reportTab === "Tasks" ? 1 : 0)} className="py-ds-xxl text-center">

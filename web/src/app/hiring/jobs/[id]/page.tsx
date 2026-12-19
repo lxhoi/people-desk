@@ -156,7 +156,7 @@ export default function JobDetailPage() {
           </Link>
         </div>
 
-        <section aria-labelledby="job-overview-title" className="rounded-ds-xl bg-ds-bg-container px-ds-md sm:px-ds-lg">
+        <section aria-labelledby="job-overview-title" className="rounded-ds-lg border border-ds-border-secondary bg-ds-bg-container px-ds-md sm:px-ds-lg">
           <header className="flex flex-wrap items-center justify-between gap-ds-base py-ds-md">
             <div>
               <h1 id="job-overview-title" className="font-ds-strong text-ds-text">{job.title}</h1>
@@ -233,7 +233,7 @@ export default function JobDetailPage() {
         {activeDetailTab === "candidates" ? <CandidateWorkflow key={job.id} jobId={job.id} /> : null}
 
         {activeDetailTab === "top-fits" ? (
-          <section aria-labelledby="top-fits-title" className="rounded-ds-xl bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
+          <section aria-labelledby="top-fits-title" className="rounded-ds-lg border border-ds-border-secondary bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
             <header>
               <h2 id="top-fits-title" className="font-ds-strong text-ds-text">Top-fits</h2>
               <p className="mt-ds-xxs text-ds-base text-ds-text-secondary">
@@ -241,7 +241,7 @@ export default function JobDetailPage() {
               </p>
             </header>
             {rankedCandidates.length ? (
-              <ol role="list" className="mt-ds-base [&>:nth-child(even)]:bg-ds-fill-quaternary">
+              <ol role="list" className="mt-ds-base divide-y divide-ds-border-secondary">
                 {rankedCandidates.map(({ candidate: item, fit }, index) => (
                   <li key={item.id} className="flex flex-wrap items-center gap-ds-sm py-ds-base sm:flex-nowrap sm:gap-ds-base">
                     <span className="w-ds-lg shrink-0 text-center text-ds-base font-ds-strong tabular-nums text-ds-text-secondary">{index + 1}</span>
@@ -280,7 +280,7 @@ export default function JobDetailPage() {
         ) : null}
 
         {activeDetailTab === "overview" ? (
-          <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-ds-xxl rounded-ds-xl bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
+          <section id="candidates-overview" aria-labelledby="candidates-overview-title" className="scroll-mt-ds-xxl rounded-ds-lg border border-ds-border-secondary bg-ds-bg-container px-ds-md py-ds-md sm:px-ds-lg">
             <header className="flex flex-wrap items-center justify-between gap-ds-sm">
               <div>
                 <h2 id="candidates-overview-title" className="font-ds-strong text-ds-text">Candidates</h2>
@@ -304,7 +304,7 @@ export default function JobDetailPage() {
               </div>
             </div>
             {candidates.length ? (
-              <ul id="candidate-preview-list" role="list" className="mt-ds-xxs [&>:nth-child(even)]:bg-ds-fill-quaternary">
+              <ul id="candidate-preview-list" role="list" className="mt-ds-xxs divide-y divide-ds-border-secondary">
                 {visibleCandidates.map((item) => (
                   <li key={item.id} className="flex items-start gap-ds-sm py-ds-base sm:items-center sm:gap-ds-base sm:py-ds-md">
                     <span aria-hidden="true" className="grid size-ds-control-lg shrink-0 place-items-center rounded-ds-full bg-ds-primary-bg text-ds-base font-ds-strong text-ds-primary-text-active">

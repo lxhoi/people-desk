@@ -267,7 +267,7 @@ export function Kpi({
   pointLabels?: string[];
 }) {
   return (
-    <Card className="flex min-w-0 flex-col border-0 gap-ds-xs p-ds-lg fit:min-h-0 fit:gap-ds-xxs fit:p-ds-sm roomy:gap-ds-xs roomy:p-ds-base">
+    <Card className="flex min-w-0 flex-col gap-ds-xs p-ds-lg fit:min-h-0 fit:gap-ds-xxs fit:p-ds-sm roomy:gap-ds-xs roomy:p-ds-base">
       <p className="text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary fit:shrink-0 fit:truncate fit:text-ds-xs">{title}</p>
       <div className="flex flex-wrap items-center gap-x-ds-base gap-y-ds-xs fit:flex-nowrap fit:gap-x-ds-xs">
         <div className="flex items-center gap-ds-xs">

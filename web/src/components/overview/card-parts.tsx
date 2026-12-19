@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 
 export function OverviewCard({ title, badge, action, children, className, scroll = true }: { title?: string; badge?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; /** False when the content scrolls by itself or shows tooltips outside the card. */ scroll?: boolean }) {
   return (
-    <Card className={cn("flex min-w-0 flex-col border-0 fit:min-h-0", className)}>
+    <Card className={cn("flex min-w-0 flex-col fit:min-h-0", className)}>
       {title ? (
-        <div className={cn("flex min-h-ds-xxl shrink-0 items-center justify-between gap-ds-base fit:gap-ds-xs rounded-t-ds-xl bg-ds-fill-quaternary pl-ds-lg fit:min-h-ds-control-lg fit:pl-ds-sm roomy:pl-ds-base", action ? "pr-ds-xs" : "pr-ds-lg fit:pr-ds-sm")}>
+        <div className={cn("flex min-h-ds-xxl shrink-0 items-center justify-between gap-ds-base fit:gap-ds-xs rounded-t-ds-lg border-b border-ds-border-secondary bg-ds-bg-container pl-ds-lg fit:min-h-ds-control-lg fit:pl-ds-sm roomy:pl-ds-base", action ? "pr-ds-xs" : "pr-ds-lg fit:pr-ds-sm")}>
           <h2 className="flex items-center gap-ds-xs fit:whitespace-nowrap fit:*:px-ds-xxs fit:*:py-0 fit:*:text-ds-xs font-ds-strong text-ds-text">{title}{badge}</h2>
           {action}
         </div>
@@ -29,7 +29,7 @@ export function CardLink({ href, label }: { href: string; label: string }) {
         asChild
         variant="ghost"
         size="sm"
-        className="size-ds-xl bg-ds-fill-tertiary p-0 text-ds-text hover:bg-ds-fill-secondary hover:text-ds-text"
+        className="size-ds-xl bg-transparent p-0 text-ds-text hover:bg-ds-fill-secondary hover:text-ds-text"
       >
         <Link href={href} aria-label={label}>
           <ArrowUpRight aria-hidden className="size-ds-control-xs" />

@@ -41,7 +41,7 @@ const SCROLL_AREA = "outline-none focus-visible:ring-2 focus-visible:ring-inset 
 const ROW_LAYOUT = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-ds-sm gap-y-ds-xxs px-ds-sm py-ds-sm sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-ds-base";
 const ROW_TIME = "col-start-1 row-start-2 flex min-w-0 flex-wrap items-baseline gap-x-ds-xs gap-y-ds-xxs tabular-nums sm:col-start-2 sm:row-start-1 sm:justify-end sm:gap-x-ds-base";
 const ROW_ACTIONS = "col-start-2 row-span-2 row-start-1 flex items-center gap-ds-xs sm:col-start-3 sm:row-span-1";
-const SECONDARY_ACTION = "bg-ds-fill-secondary text-foreground hover:bg-surface-muted";
+const SECONDARY_ACTION = "bg-ds-bg-container text-foreground hover:bg-surface-muted";
 /** Start timer: tinted primary so it stands out from the row's other actions. */
 const START_TIMER_STYLE = "border-ds-primary-border bg-ds-primary-bg font-ds-strong text-ds-primary-text-active hover:bg-ds-primary-bg-hover";
 const STOP_TIMER_STYLE = "border-ds-error bg-ds-error text-white hover:bg-ds-error-hover";
@@ -562,7 +562,7 @@ export function TimesheetView({
 
             <div className={SCROLL_AREA} role="region" aria-label="Daily time entries" tabIndex={0}>
               {dayEntries.length || missingRows.length ? (
-                <div className="[&>:nth-child(even)]:bg-ds-fill-quaternary">
+                <div className="divide-y divide-ds-border-secondary">
                   {dayEntries.map(entryRow)}
                   {missingRows.map((row) => {
                     const task = taskMap.get(row.task);
@@ -675,7 +675,7 @@ export function TimesheetView({
                     );
                     const total = taskEntries.reduce((sum, entry) => sum + entry.seconds, 0);
                     return (
-                      <tr key={`${project}:${task}`} className="even:bg-ds-fill-quaternary lg:h-px">
+                      <tr key={`${project}:${task}`} className="border-t border-ds-border-secondary lg:h-px">
                         <th scope="row" className="sticky left-0 z-10 w-36 min-w-36 bg-surface px-ds-sm py-ds-sm text-left sm:w-52 sm:min-w-52">
                           <TaskLabel task={taskInfo} project={projectMap.get(project)} taskId={task} projectId={project} />
                         </th>
@@ -782,7 +782,7 @@ export function TimesheetView({
                 onChange={(event) =>
                   setCalendarView(event.target.value as "day" | "five-day" | "week")
                 }
-                className="h-ds-control-lg w-32 bg-ds-fill-secondary text-foreground sm:h-9 sm:w-36"
+                className="h-ds-control-lg w-32 bg-ds-bg-container text-foreground sm:h-9 sm:w-36"
               >
                 <option value="day">Day view</option>
                 <option value="five-day">5-day view</option>

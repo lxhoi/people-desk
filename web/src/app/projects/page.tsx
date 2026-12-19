@@ -66,7 +66,7 @@ function MultiSelectFilter({ label, options, value, onChange, className = "" }: 
   const summary = value.length === 0 ? `All ${label.toLowerCase()}` : value.length === 1 ? value[0] : `${value.length} selected`;
   return (
     <details className={`group relative ${className}`}>
-      <summary aria-label={`Filter by ${label.toLowerCase()}`} className="flex h-9 cursor-pointer list-none items-center justify-between gap-ds-xs rounded-ds-lg bg-ds-fill-secondary px-ds-sm text-ds-sm text-ds-text hover:bg-ds-fill-alter">
+      <summary aria-label={`Filter by ${label.toLowerCase()}`} className="flex h-9 cursor-pointer list-none items-center justify-between gap-ds-xs rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm text-ds-sm text-ds-text hover:bg-ds-fill-alter">
         <span className="truncate">{summary}</span><span aria-hidden="true">⌄</span>
       </summary>
       <div className="absolute left-0 top-10 z-30 grid max-h-64 min-w-full gap-ds-xxs overflow-y-auto rounded-ds-lg bg-white p-ds-xs shadow-ds-secondary">
@@ -933,7 +933,7 @@ function ProjectsContent() {
                 {/* TAB 2: ACCESS */}
                 {projectDetailTab === "ACCESS" ? (
                   <div className="grid gap-ds-base">
-                    <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
+                    <div className="border-t border-ds-border-secondary py-ds-base">
                       <p className="text-ds-base font-semibold text-ds-text">Visibility</p>
                       <p className="mt-ds-xxs text-ds-sm text-ds-text-secondary">
                         Control who can view this project and log hours against it.
@@ -1041,23 +1041,23 @@ function ProjectsContent() {
                 {projectDetailTab === "STATUS" ? (
                   <div className="grid gap-ds-base">
                     <div className="grid gap-ds-sm sm:grid-cols-4">
-                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
+                      <div className="border-t border-ds-border-secondary py-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Tracked</p>
                         <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">
                           {formatDecimalHours(trackedSeconds)}
                         </p>
                       </div>
-                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
+                      <div className="border-t border-ds-border-secondary py-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Estimated</p>
                         <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">{totalEstimates}h</p>
                       </div>
-                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
+                      <div className="border-t border-ds-border-secondary py-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Progress</p>
                         <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">
                           {totalEstimates > 0 ? `${progressPct}%` : "—"}
                         </p>
                       </div>
-                      <div hidden={!showMoney} className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
+                      <div hidden={!showMoney} className="border-t border-ds-border-secondary py-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Invoiced</p>
                         <p className="mt-ds-xxs text-ds-h3 font-bold text-ds-text">
                           {invoicedAmount
@@ -1124,17 +1124,17 @@ function ProjectsContent() {
                 {projectDetailTab === "FORECAST" ? (
                   <div className="grid gap-ds-base">
                     <div className="grid gap-ds-sm sm:grid-cols-3">
-                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
+                      <div className="border-t border-ds-border-secondary py-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Total estimate</p>
                         <p className="mt-ds-xxs text-ds-xl font-bold text-ds-text">{totalEstimates}h 00m</p>
                       </div>
-                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
+                      <div className="border-t border-ds-border-secondary py-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Remaining budget</p>
                         <p className="mt-ds-xxs text-ds-xl font-bold text-ds-text">
                           {remainingHours.toFixed(1)}h
                         </p>
                       </div>
-                      <div className="rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
+                      <div className="border-t border-ds-border-secondary py-ds-base">
                         <p className="text-ds-sm font-medium text-ds-text-secondary">Alert threshold ({alertThreshold}%)</p>
                         <p className={`mt-ds-xxs text-ds-xl font-bold ${progressPct >= alertThreshold ? "text-ds-error-text" : "text-ds-success-text-active"}`}>
                           {progressPct >= 100
@@ -1191,7 +1191,7 @@ function ProjectsContent() {
 
                 {/* TAB 5: NOTE */}
                 {projectDetailTab === "NOTE" ? (
-                  <div className="grid gap-ds-sm rounded-ds-xl bg-ds-fill-tertiary p-ds-base">
+                  <div className="grid gap-ds-sm border-t border-ds-border-secondary py-ds-base">
                     <div>
                       <p className="text-ds-base font-semibold text-ds-text">Project note</p>
                       <p className="text-ds-sm text-ds-text-secondary">
@@ -1240,7 +1240,7 @@ function ProjectsContent() {
                       });
                       notify("Project settings saved.");
                     }}
-                    className="grid gap-ds-base rounded-ds-xl bg-ds-fill-tertiary p-ds-base"
+                    className="grid gap-ds-base border-t border-ds-border-secondary py-ds-base"
                   >
                     <div className="grid gap-ds-sm sm:grid-cols-2">
                       <Field label="Project name">
