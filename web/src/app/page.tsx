@@ -284,11 +284,21 @@ function compactHours(seconds: number) {
   return minutes % 60 === 0 ? `${minutes / 60}h` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-function PeopleTip({ ids }: { ids: string[] }) {
+/** People in a tooltip: one row each, avatar then name, with an optional detail below. */
+function PeopleTip({ people }: { people: { id: string; detail?: string }[] }) {
+  if (people.length === 0) return <span>No one</span>;
   return (
-    <>
-      <span>{ids.map(personName).join(", ")}</span>
-    </>
+    <span className="grid gap-ds-xs py-ds-xxs">
+      {people.map(({ id, detail }, index) => (
+        <span key={`${id}-${index}`} className="flex items-center gap-ds-xs">
+          <Avatar name={personName(id)} src={personAvatar(id)} size="sm" decorative />
+          <span className="grid min-w-0">
+            <span className="truncate text-ds-base text-ds-text">{personName(id)}</span>
+            {detail ? <span className="truncate text-ds-sm text-ds-text-secondary">{detail}</span> : null}
+          </span>
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -797,8 +807,8 @@ export default function OverviewPage() {
                     <SegmentBar
                       label="Where the team is today"
                       segments={[
-                        { key: "office", value: inOffice.length, tone: "strong", figure: String(inOffice.length), name: "In office", tip: <PeopleTip ids={inOffice} /> },
-                        { key: "wfh", value: workingFromHome.length, tone: "soft", figure: String(workingFromHome.length), name: "WFH", tip: <PeopleTip ids={workingFromHome} /> },
+                        { key: "office", value: inOffice.length, tone: "strong", figure: String(inOffice.length), name: "In office", tip: <PeopleTip people={inOffice.map((id) => ({ id }))} /> },
+                        { key: "wfh", value: workingFromHome.length, tone: "soft", figure: String(workingFromHome.length), name: "WFH", tip: <PeopleTip people={workingFromHome.map((id) => ({ id }))} /> },
                         {
                           key: "off",
                           value: outToday.length,
@@ -806,13 +816,12 @@ export default function OverviewPage() {
                           figure: String(outToday.length),
                           name: "Off",
                           tip: (
-                            <>
-                              {outToday.map((request) => (
-                                <span key={request.id}>
-                                  {personName(request.person)}, {request.type.toLowerCase()}{request.status === "Pending" ? " (pending)" : ""}
-                                </span>
-                              ))}
-                            </>
+                            <PeopleTip
+                              people={outToday.map((request) => ({
+                                id: request.person,
+                                detail: `${request.type}${request.status === "Pending" ? " (pending)" : ""}`,
+                              }))}
+                            />
                           ),
                         },
                       ]}
