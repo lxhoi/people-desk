@@ -15,7 +15,8 @@ export function loadLocalState(): AppState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as AppState;
+      // The demo company was called Lumivo before; data saved back then takes the new name.
+      const parsed = JSON.parse(raw.replaceAll("Lumivo", "Parton")) as AppState;
       if (parsed && parsed.hiring && Array.isArray(parsed.projects)) {
         parsed.timesheetRows ??= [];
         // Projects saved before the billable flag existed take the seed's value.

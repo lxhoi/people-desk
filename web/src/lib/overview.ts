@@ -18,8 +18,8 @@ export const NEW_MEMBERS: { person: string; role: string; joined: string; onboar
 /** Month-day of each celebration; the year comes from the week being shown. */
 export const CELEBRATIONS: { person: string; label: string; monthDay: string }[] = [
   { person: "nam", label: "Birthday", monthDay: "12-16" },
-  { person: "ha", label: "3 years at Lumivo", monthDay: "12-19" },
-  { person: "phuong", label: "1 year at Lumivo", monthDay: "12-22" },
+  { person: "ha", label: "3 years at Parton", monthDay: "12-19" },
+  { person: "phuong", label: "1 year at Parton", monthDay: "12-22" },
   { person: "an", label: "Birthday", monthDay: "01-08" },
 ];
 
