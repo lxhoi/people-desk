@@ -48,7 +48,7 @@ function ProjectBudgetRow({ name, seconds, budget, total, scale }: { name: strin
   return (
     <li className="grid gap-ds-xs">
       <div className="flex items-baseline gap-ds-xs">
-        <span className="min-w-0 flex-1 truncate text-ds-base text-ds-text">{name}</span>
+        <span className="min-w-0 flex-1 truncate text-ds-base font-ds-strong text-ds-text">{name}</span>
         <span className="text-ds-base font-ds-strong tabular-nums text-ds-text">{formatDurationHours(seconds)}</span>
         <span className="min-w-ds-xl text-right text-ds-base tabular-nums text-ds-text-secondary">{share}%</span>
       </div>
@@ -59,14 +59,14 @@ function ProjectBudgetRow({ name, seconds, budget, total, scale }: { name: strin
       >
         <span className="absolute inset-y-0 left-0 rounded-ds-full bg-ds-primary" style={{ width: pct(within) }} />
         {over > 0 ? (
-          <span className="absolute inset-y-0 rounded-ds-full bg-ds-warning" style={{ left: pct(budget), width: pct(over) }} />
+          <span className="absolute inset-y-0 rounded-ds-full bg-ds-primary-border" style={{ left: pct(budget), width: pct(over) }} />
         ) : null}
         {budget > 0 ? (
           <span aria-hidden className="absolute -inset-y-ds-xxs w-0 border-l-2 border-ds-text" style={{ left: pct(budget) }} />
         ) : null}
       </div>
       {used !== null ? (
-        <p className={cn("text-ds-sm", used >= 80 ? "text-ds-gold-9" : "text-ds-text-secondary")}>
+        <p className={cn("text-ds-sm", over > 0 ? "text-ds-primary-text-active" : "text-ds-text-secondary")}>
           {over > 0 ? `Over budget by ${compactHours(over)}` : `${used}% used`} of {compactHours(budget)}/week
         </p>
       ) : null}
