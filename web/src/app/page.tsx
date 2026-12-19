@@ -150,24 +150,89 @@ function smoothPath(points: { x: number; y: number }[]) {
   return d;
 }
 
-/** Small trend chart beside a KPI value: a purple line fading into a transparent purple fill. */
-function Sparkline({ values, label }: { values: number[]; label: string }) {
+/** Small trend chart beside a KPI value: a purple line fading into a transparent purple fill.
+ *  With `pointLabels`, hovering or focusing a point shows its value. */
+function Sparkline({ values, label, pointLabels }: { values: number[]; label: string; pointLabels?: string[] }) {
   const gradientId = useId();
+  const [hovered, setHovered] = useState<number | null>(null);
   const points = scaleSeries(values).map((point) => ({ x: point.x, y: 8 + point.y * 0.84 }));
   const line = smoothPath(points);
   const area = `${line} L ${points[points.length - 1].x} 100 L ${points[0].x} 100 Z`;
+  const active = hovered === null ? null : points[hovered];
   return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label} className="h-ds-xxl w-full overflow-visible">
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--color-ds-primary)" stopOpacity={0.24} />
-          <stop offset="100%" stopColor="var(--color-ds-primary)" stopOpacity={0} />
-        </linearGradient>
-      </defs>
-      <path d={area} fill={`url(#${gradientId})`} />
-      <path d={line} fill="none" stroke="var(--color-ds-primary)" strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-    </svg>
+    <div className="relative h-ds-xxl w-full">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label} className="absolute inset-0 size-full overflow-visible">
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-ds-primary)" stopOpacity={0.24} />
+            <stop offset="100%" stopColor="var(--color-ds-primary)" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <path d={area} fill={`url(#${gradientId})`} />
+        <path d={line} fill="none" stroke="var(--color-ds-primary)" strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {active ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute size-ds-xs -translate-x-1/2 -translate-y-1/2 rounded-ds-full border-2 border-ds-primary bg-ds-bg-container"
+          style={{ left: `${active.x}%`, top: `${active.y}%` }}
+        />
+      ) : null}
+      {pointLabels ? (
+        <div className="absolute inset-0 flex">
+          {points.map((point, index) => (
+            <button
+              key={index}
+              type="button"
+              aria-label={pointLabels[index]}
+              onMouseEnter={() => setHovered(index)}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered(index)}
+              onBlur={() => setHovered(null)}
+              className="relative flex-1 rounded-ds-sm outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+            >
+              {hovered === index ? (
+                <span
+                  role="tooltip"
+                  className={cn(
+                    "pointer-events-none absolute bottom-full z-10 mb-ds-xs whitespace-nowrap rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-sm font-ds-strong text-ds-text shadow-ds-secondary",
+                    index === 0 ? "left-0" : index === points.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
+                  )}
+                >
+                  {pointLabels[index]}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
+}
+
+/** Expand-in-place section at the bottom of a KPI card. */
+function KpiDisclosure({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <div className="mt-auto grid gap-ds-sm border-t border-ds-border-secondary pt-ds-sm">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex items-center gap-ds-xxs justify-self-start rounded-ds-sm text-ds-base text-ds-text-secondary outline-none hover:text-ds-text focus-visible:ring-2 focus-visible:ring-ds-primary"
+      >
+        {label}
+        <ChevronDown aria-hidden className={cn("size-ds-sm transition-transform motion-reduce:transition-none", open && "rotate-180")} />
+      </button>
+      {open ? <div id={panelId} className="grid gap-ds-base">{children}</div> : null}
+    </div>
+  );
+}
+
+function PanelHeading({ children }: { children: ReactNode }) {
+  return <h3 className="text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">{children}</h3>;
 }
 
 /** "26h 00m of 40h" with a thin bar; hours past the target show in amber. */
@@ -226,6 +291,7 @@ function Kpi({
   caption,
   series,
   seriesLabel,
+  pointLabels,
   children,
 }: {
   children?: ReactNode;
@@ -233,9 +299,10 @@ function Kpi({
   hint: string;
   value: string;
   trend?: Trend | null;
-  caption: string;
+  caption?: string;
   series?: number[];
   seriesLabel: string;
+  pointLabels?: string[];
 }) {
   return (
     <Card className="flex flex-col gap-ds-xs p-ds-lg">
@@ -249,14 +316,16 @@ function Kpi({
         <p className="whitespace-nowrap text-ds-h1 font-ds-strong text-ds-text tabular-nums">{value}</p>
         {series && series.length > 1 ? (
           <div className="ml-auto min-w-ds-xxl max-w-ds-screen-xs flex-1">
-            <Sparkline values={series} label={seriesLabel} />
+            <Sparkline values={series} label={seriesLabel} pointLabels={pointLabels} />
           </div>
         ) : null}
       </div>
-      <p className="flex flex-wrap items-center gap-ds-xs">
-        {trend ? <TrendText trend={trend} /> : null}
-        <span className="text-ds-base text-ds-text-secondary">{caption}</span>
-      </p>
+      {trend || caption ? (
+        <p className="flex flex-wrap items-center gap-ds-xs">
+          {trend ? <TrendText trend={trend} /> : null}
+          {caption ? <span className="text-ds-base text-ds-text-secondary">{caption}</span> : null}
+        </p>
+      ) : null}
       {children}
     </Card>
   );
@@ -483,8 +552,17 @@ export default function OverviewPage() {
 
   // Sparklines: the 8 weeks up to the selected one, and the year's months up to now.
   const recentWeeks = Array.from({ length: 8 }, (_, index) => addLocalDays(weekStart, (index - 7) * 7));
-  const hoursSeries = recentWeeks.map((start) => sumSeconds(scopedEntries.filter((entry) => inRange(entry.day, start, addLocalDays(start, 6)))));
+  // Hours: one point per workday of the selected week, up to today.
+  const loggedDays = days.filter((_, index) => hoursByDay[index] !== null);
+  const hoursSeries = loggedDays.map((day) => secondsOn(day));
+  const hoursPointLabels = loggedDays.map((day) => `${formatWeekdayLabel(day)}: ${formatDurationHours(secondsOn(day))}`);
   const teamSeries = recentWeeks.map((start) => teamSize - NEW_MEMBERS.filter((member) => member.joined > addLocalDays(start, 6)).length);
+  const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const teamPointLabels = recentWeeks.map((start, index) => `Week of ${shortDay(start)}: ${teamSeries[index]} people`);
+  const outToday = state.leave.filter((request) => request.status !== "Rejected" && request.from <= today && request.to >= today);
+  const celebrationsThisWeek = CELEBRATIONS.map((item) => ({ ...item, day: `${weekStart.slice(0, 4)}-${item.monthDay}` }))
+    .filter((item) => inRange(item.day, weekStart, addLocalDays(weekStart, 6)))
+    .sort((left, right) => left.day.localeCompare(right.day));
   const projectTotals = projects
     .map((p) => ({ id: p.id, name: p.name, seconds: sumSeconds(weekEntries.filter((entry) => entry.project === p.id)) }))
     .filter((p) => p.seconds > 0)
@@ -571,7 +649,8 @@ export default function OverviewPage() {
                 trend={isError || change === null ? null : hoursTrend}
                 caption={isError ? "Data unavailable" : change === null ? "Start tracking to see trends" : "vs last week"}
                 series={isError ? undefined : hoursSeries}
-                seriesLabel="Hours logged over the last 8 weeks"
+                seriesLabel="Hours logged each day of the week"
+                pointLabels={hoursPointLabels}
               >
                 {isError ? null : (
                   <>
@@ -585,11 +664,76 @@ export default function OverviewPage() {
                 title="Team members"
                 hint="People in your workspace"
                 value={isError ? "–" : String(teamSize)}
-                trend={isError ? null : { direction: joinedRecently.length ? "up" : "flat", text: String(joinedRecently.length) }}
-                caption={isError ? "Data unavailable" : "joined in the last 30 days"}
+                caption={isError ? "Data unavailable" : undefined}
                 series={isError ? undefined : teamSeries}
                 seriesLabel="Team size over the last 8 weeks"
-              />
+                pointLabels={teamPointLabels}
+              >
+                {isError ? null : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-ds-xs">
+                      {joinedRecently.length ? (
+                        <span className="flex -space-x-ds-xs" aria-hidden>
+                          {joinedRecently.slice(0, 3).map((member) => (
+                            <Avatar
+                              key={member.person}
+                              name={personName(member.person)}
+                              src={personAvatar(member.person)}
+                              size="sm"
+                              decorative
+                              className="ring-2 ring-ds-bg-container"
+                            />
+                          ))}
+                        </span>
+                      ) : null}
+                      <span className="text-ds-base text-ds-text-secondary">
+                        <span className={cn("font-ds-strong tabular-nums", joinedRecently.length ? "text-ds-green-8" : "text-ds-text")}>
+                          +{joinedRecently.length}
+                        </span>{" "}
+                        new in 30 days
+                      </span>
+                    </div>
+                    <Link
+                      href="/leave"
+                      title={outToday.map((request) => `${personName(request.person)}, ${request.type.toLowerCase()}${request.status === "Pending" ? " (pending)" : ""}`).join("\n") || undefined}
+                      className="self-start rounded-ds-sm text-ds-base text-ds-text-secondary hover:text-ds-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+                    >
+                      <span className="font-ds-strong tabular-nums text-ds-text">{outToday.length}</span> out today
+                    </Link>
+                    <KpiDisclosure label="This week and new joiners">
+                      <section className="grid gap-ds-xs">
+                        <PanelHeading>Birthdays and work anniversaries</PanelHeading>
+                        {celebrationsThisWeek.length === 0 ? (
+                          <p className="text-ds-base text-ds-text-secondary">Nothing to celebrate this week.</p>
+                        ) : (
+                          <ul className="grid gap-ds-sm">
+                            {celebrationsThisWeek.map((item) => (
+                              <PersonRow key={item.person + item.label} id={item.person} detail={`${item.label}, ${formatWeekdayLabel(item.day)}`} />
+                            ))}
+                          </ul>
+                        )}
+                      </section>
+                      <section className="grid gap-ds-xs">
+                        <PanelHeading>New joiners</PanelHeading>
+                        <ul className="grid gap-ds-sm">
+                          {NEW_MEMBERS.filter((member) => member.joined <= today).map((member) => (
+                            <PersonRow
+                              key={member.person}
+                              id={member.person}
+                              detail={`Started ${shortDay(member.joined)}`}
+                              tag={
+                                <Badge variant={member.onboarding === "Completed" ? "success" : member.onboarding === "In progress" ? "warning" : "muted"}>
+                                  {member.onboarding}
+                                </Badge>
+                              }
+                            />
+                          ))}
+                        </ul>
+                      </section>
+                    </KpiDisclosure>
+                  </>
+                )}
+              </Kpi>
             </>
           )}
         </section>

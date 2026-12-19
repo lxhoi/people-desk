@@ -6,11 +6,13 @@ import type { LeaveRequest, TimeEntry } from "./types";
 export const ANNUAL_LEAVE_DAYS = 12;
 
 /** Fictional team events for the Overview cards (OV-03 new members, OV-04 celebrations). */
-export const NEW_MEMBERS: { person: string; role: string; joined: string }[] = [
-  { person: "tu", role: "Product designer", joined: "2026-12-15" },
-  { person: "quang", role: "Frontend engineer", joined: "2026-12-08" },
-  { person: "mai", role: "HR executive", joined: "2026-12-01" },
-  { person: "nam", role: "Backend engineer", joined: "2026-09-14" },
+export type OnboardingStatus = "Not started" | "In progress" | "Completed";
+
+export const NEW_MEMBERS: { person: string; role: string; joined: string; onboarding: OnboardingStatus }[] = [
+  { person: "tu", role: "Product designer", joined: "2026-12-15", onboarding: "In progress" },
+  { person: "quang", role: "Frontend engineer", joined: "2026-12-08", onboarding: "In progress" },
+  { person: "mai", role: "HR executive", joined: "2026-12-01", onboarding: "Completed" },
+  { person: "nam", role: "Backend engineer", joined: "2026-09-14", onboarding: "Completed" },
 ];
 
 /** Month-day of each celebration; the year comes from the week being shown. */
