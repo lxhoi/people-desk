@@ -19,6 +19,7 @@ import {
   RotateCcw,
   Search,
   Settings,
+  Sparkles,
   UserRound,
   UserRoundSearch,
   Users,
@@ -27,6 +28,7 @@ import {
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { AssistantPanel, AssistantSheet } from "@/components/assistant-panel";
 import { HrNotifications } from "@/components/hiring/hr-notifications";
 import { useToast } from "@/components/providers";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/input";
+import { setAssistantOpen, useAssistantLayout } from "@/lib/assistant";
 import { useAppState, useIsHydrated, useResetAppState } from "@/lib/queries";
 import type { Role } from "@/lib/types";
 import { canAccess, isWorkspaceRole, roleLabel, type AppArea } from "@/lib/permissions";
@@ -299,7 +302,7 @@ function AccountMenu() {
   );
 }
 
-/** The navigation button on small screens. Search, notifications and the account live in the sidebar only, also while it is collapsed. */
+/** The AI assistant button, and the navigation button on small screens. Search, notifications and the account live in the sidebar only, also while it is collapsed. */
 export function HeaderUtilities({ standalone = false }: { standalone?: boolean }) {
   const shell = useContext(ShellContext);
 
@@ -308,10 +311,15 @@ export function HeaderUtilities({ standalone = false }: { standalone?: boolean }
     return shell.registerHeader();
   }, [shell, standalone]);
 
+  const { docked } = useAssistantLayout();
+
   return (
-    <div className="ml-auto flex shrink-0 items-center gap-ds-xs lg:hidden">
+    <div className={cn("ml-auto flex shrink-0 items-center gap-ds-xs", docked && "hidden")}>
+      <Button type="button" size="icon" variant="ghost" aria-label="Open AI assistant" title="AI assistant" data-assistant-trigger onClick={() => setAssistantOpen(true)}>
+        <Sparkles className="size-ds-base" aria-hidden="true" />
+      </Button>
       {shell ? (
-        <Button type="button" size="icon" variant="ghost" aria-label="Open navigation" onClick={shell.openNavigation}>
+        <Button type="button" size="icon" variant="ghost" aria-label="Open navigation" className="lg:hidden" onClick={shell.openNavigation}>
           <Menu className="size-ds-base" aria-hidden="true" />
         </Button>
       ) : null}
@@ -485,6 +493,13 @@ function setSidebarCollapsed(collapsed: boolean) {
   sidebarListeners.forEach((listener) => listener());
 }
 
+/** Collapsed by the person, or tucked away while the AI assistant needs its room. */
+function useSidebarHidden() {
+  const collapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
+  const { tight } = useAssistantLayout();
+  return collapsed || tight;
+}
+
 /* Dropdowns people closed in the desktop sidebar (comma-separated module keys), kept across pages and visits. */
 const SIDEBAR_CLOSED_MODULES_KEY = "peopledesk-sidebar-closed-modules";
 const readClosedModules = () => window.localStorage.getItem(SIDEBAR_CLOSED_MODULES_KEY) ?? "";
@@ -552,11 +567,17 @@ function SidebarDropdown({ module, open, activeHref, search }: { module: NavModu
 /** Reserve room for the logo and expand button in the page header when collapsed. */
 const COLLAPSED_BAR_CLASS = "hidden items-center gap-ds-xs py-ds-sm pl-ds-base pr-ds-xs lg:flex";
 
+function expandSidebar() {
+  setSidebarCollapsed(false);
+  // Without room for both, the sidebar takes the assistant's place.
+  if (window.matchMedia("(max-width: 1599.98px)").matches) setAssistantOpen(false);
+}
+
 function CollapsedSidebarContent() {
   return (
     <>
       <ProductLogo />
-      <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={() => setSidebarCollapsed(false)}>
+      <Button type="button" size="icon" variant="ghost" aria-label="Expand sidebar" title="Expand sidebar" onClick={expandSidebar}>
         <PanelLeftOpen className="size-ds-base" aria-hidden="true" />
       </Button>
     </>
@@ -583,7 +604,7 @@ function CollapsedSidebarOverlay({ onWidth }: { onWidth: (width: number) => void
 }
 
 function DesktopSidebar({ role, activeHref, search }: { role: Role; activeHref: string; search: URLSearchParams }) {
-  const collapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
+  const collapsed = useSidebarHidden();
   const closedModules = useSyncExternalStore(subscribeSidebar, readClosedModules, () => "").split(",");
   const modules = navEntries(role);
 
@@ -638,7 +659,8 @@ export function AppShell({ children, activeNavHref, pageTitle, fitWindow = false
   const isTimesheet = pathname === "/time";
   const { data: state } = useAppState();
   const [navigationOpen, setNavigationOpen] = useState(false);
-  const sidebarCollapsed = useSyncExternalStore(subscribeSidebar, readSidebarCollapsed, () => false);
+  const sidebarCollapsed = useSidebarHidden();
+  const assistant = useAssistantLayout();
   const [overlayWidth, setOverlayWidth] = useState(0);
   const closeNavigation = () => setNavigationOpen(false);
   const [pageHeaders, setPageHeaders] = useState(0);
@@ -708,6 +730,8 @@ export function AppShell({ children, activeNavHref, pageTitle, fitWindow = false
           ) : null}
           <div className={cn("min-w-0", isTimesheet && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col", fitWindow && "fit:min-h-0 fit:flex-1")}>{children}</div>
         </main>
+        {assistant.docked ? <AssistantPanel /> : null}
+        <AssistantSheet open={assistant.sheet} />
       </div>
       </div>
     </ShellContext.Provider>

@@ -1,15 +1,7 @@
 "use client";
 
 import {
-  CalendarCheck,
-  CalendarX,
   Check,
-  ReceiptText,
-  UserCheck,
-  ClipboardList,
-  Clock,
-  PenLine,
-  Target,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,22 +13,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   CELEBRATIONS,
-  EMPLOYEE_TASKS,
   FEED_POSTS,
-  TIMESHEETS_TO_APPROVE,
-  formatLeaveDays,
   personName,
-  workDays,
   type FeedPost,
 } from "@/lib/overview";
-import { CURRENT_USER_ID, canPostAnnouncements, isProjectInScope, teamOf } from "@/lib/permissions";
+import { CURRENT_USER_ID, canPostAnnouncements } from "@/lib/permissions";
 import { personAvatar } from "@/lib/seed";
-import { addLocalDays, weekStartKey } from "@/lib/timesheet";
+import { addLocalDays } from "@/lib/timesheet";
+import { approvalTodos, ownTodos, type Todo } from "@/lib/todos";
 import type { AppState, Role } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const weekdayDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 export function PersonAvatar({ id, size = "md" }: { id: string; size?: "sm" | "md" }) {
   return <Avatar name={personName(id)} src={personAvatar(id)} size={size} decorative />;
@@ -57,8 +45,6 @@ export function IconDisc({ icon: Icon, tone = "neutral" }: { icon: LucideIcon; t
 }
 
 /* ---------- Things to do ---------- */
-
-type Todo = { id: string; icon: LucideIcon; person?: string; title: string; due: string; action: string; href?: string; flag?: string };
 
 const MAX_TODOS = 5;
 
@@ -118,22 +104,8 @@ function TodoCard({ title, todos, today, emptyText, className }: { title: string
 
 /** Leave requests and timesheets waiting for a Manager (their team) or Admin / HR (everyone). */
 export function ApprovalsCard({ state, today, className }: { state: AppState; today: string; className?: string }) {
-  const { leave, role } = state;
-  const team = teamOf(role, state.projects);
-  const todos: Todo[] = [
-    ...leave
-      .filter((request) => request.status === "Pending" && team.has(request.person))
-      .map((request) => ({ id: `approve-${request.id}`, icon: UserCheck, person: request.person, title: `Approve ${personName(request.person)}'s leave for ${formatLeaveDays(request.from, request.to)}`, due: request.from, action: "Review", href: "/leave" })),
-    ...TIMESHEETS_TO_APPROVE.filter((sheet) => team.has(sheet.person) && (role === "admin" || !sheet.noApprover)).map((sheet) => ({
-      id: `timesheet-${sheet.person}-${sheet.weekStart}`,
-      icon: CalendarCheck,
-      person: sheet.person,
-      title: `Approve ${personName(sheet.person)}'s timesheet for ${formatLeaveDays(sheet.weekStart, addLocalDays(sheet.weekStart, 4))}`,
-      due: addLocalDays(sheet.weekStart, 7),
-      action: "Approve",
-      flag: sheet.noApprover ? "No approver assigned" : undefined,
-    })),
-  ];
+  const { role } = state;
+  const todos = approvalTodos(state);
   return (
     <TodoCard
       title={role === "admin" ? "Needs action" : "Waiting for your approval"}
@@ -147,33 +119,8 @@ export function ApprovalsCard({ state, today, className }: { state: AppState; to
 
 /** The signed-in person's own tasks. */
 export function ThingsToDoCard({ state, today, className }: { state: AppState; today: string; className?: string }) {
-  const { entries, leave, role } = state;
-  const days = workDays(weekStartKey(today));
-  const friday = days[days.length - 1];
-  const logged = new Set(entries.filter((entry) => entry.person === CURRENT_USER_ID).map((entry) => entry.day));
-
-  const todos: Todo[] = [
-    ...days
-      .filter((day) => day < today && !logged.has(day))
-      .map((day) => ({ id: `log-${day}`, icon: Clock, title: `Log time for ${weekdayDay(day)}`, due: day, action: "Log time", href: `/time?day=${day}` })),
-    { id: "submit-week", icon: CalendarCheck, title: `Submit your timesheet for ${formatLeaveDays(days[0], friday)}`, due: friday, action: "Submit", href: "/time" },
-    ...leave
-      .filter((request) => request.person === CURRENT_USER_ID && request.status === "Rejected" && request.to >= addLocalDays(today, -30))
-      .map((request) => ({ id: `rejected-${request.id}`, icon: CalendarX, title: `Your leave for ${formatLeaveDays(request.from, request.to)} was declined`, due: request.from, action: "Review", href: "/leave" })),
-    // Admin / HR follows overdue invoices in the Invoices card.
-    ...(role === "manager"
-      ? state.invoices
-          .filter((invoice) => invoice.status === "Overdue" && state.projects.some((project) => project.id === invoice.project && isProjectInScope(role, project)))
-          .map((invoice) => ({ id: `invoice-${invoice.id}`, icon: ReceiptText, title: `Follow up on ${invoice.number} for ${invoice.recipient}`, due: invoice.date, action: "Open", href: "/invoices" }))
-      : []),
-    ...EMPLOYEE_TASKS.map((task) => ({
-      id: task.id,
-      icon: task.kind === "sign" ? PenLine : task.kind === "survey" ? ClipboardList : Target,
-      title: task.title,
-      due: task.due,
-      action: task.action,
-    })),
-  ];
+  const { role } = state;
+  const todos = ownTodos(state, today);
   return <TodoCard title={role === "employee" ? "Things to do" : "Your own tasks"} todos={todos} today={today} emptyText="You're all caught up." className={className} />;
 }
 
