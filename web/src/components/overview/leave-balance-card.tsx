@@ -67,7 +67,7 @@ function HoverTip({ label, content, children, className, style, align = "center"
           role="tooltip"
           id={id}
           className={cn(
-            "pointer-events-none absolute z-10 grid w-max max-w-ds-screen-xs gap-ds-xxs rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-left normal-case tracking-normal shadow-ds-secondary",
+            "pointer-events-none absolute z-10 grid w-max max-w-[min(var(--spacing-ds-screen-xs),calc(100vw-var(--spacing-ds-xl)))] gap-ds-xxs whitespace-normal rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-left normal-case tracking-normal shadow-ds-secondary",
             align === "center" ? "left-1/2 -translate-x-1/2" : "left-0",
             side === "above" ? "bottom-full mb-ds-xs" : "top-full mt-ds-xs",
           )}
