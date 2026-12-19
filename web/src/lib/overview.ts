@@ -62,3 +62,21 @@ export function formatWeekdayLabel(day: string) {
   const date = new Date(`${day}T12:00:00`);
   return `${date.toLocaleDateString("en-GB", { weekday: "short" })} ${date.getDate()}`;
 }
+
+/** Demo leave policy for the Overview leave balance card. */
+export const CARRY_OVER_MAX_DAYS = 5;
+export const SICK_LEAVE_DAYS = 5;
+/** Comp off days earned from overtime this year (demo data). */
+export const COMP_OFF_EARNED_DAYS = 2;
+/** Who approves the current user's leave (demo data). */
+export const LEAVE_APPROVER = "an";
+/** Leave types that are taken from the annual balance. */
+export const ANNUAL_BALANCE_TYPES = ["Annual leave", "Personal leave"];
+
+/** "10 – 11 Dec", or "19 Dec" for a single day. */
+export function formatLeaveDays(from: string, to: string) {
+  const short = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  if (from === to) return short(from);
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8))} – ${short(to)}`;
+  return `${short(from)} – ${short(to)}`;
+}

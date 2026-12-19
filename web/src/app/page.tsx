@@ -10,14 +10,12 @@ import { Card } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 import {
-  ANNUAL_LEAVE_DAYS,
   CELEBRATIONS,
   NEW_MEMBERS,
   formatReadableDay,
   formatWeekRange,
   formatWeekdayLabel,
   inRange,
-  leaveDaysInYear,
   personName,
   sumSeconds,
   workDays,
@@ -26,6 +24,7 @@ import { CURRENT_USER_ID, isProjectInScope } from "@/lib/permissions";
 import { useAppState, useIsHydrated } from "@/lib/queries";
 import { PEOPLE, personAvatar } from "@/lib/seed";
 import { Avatar } from "@/components/ui/avatar";
+import { LeaveBalanceCard } from "@/components/overview/leave-balance-card";
 import { addLocalDays, localDayKey, weekStartKey } from "@/lib/timesheet";
 import { cn, formatDurationHours } from "@/lib/utils";
 
@@ -405,12 +404,7 @@ export default function OverviewPage() {
   const previousSeconds = sumSeconds(previousEntries);
   const change = previousSeconds > 0 ? Math.round(((weekSeconds - previousSeconds) / previousSeconds) * 100) : null;
 
-  const year = today.slice(0, 4);
   const myLeave = state.leave.filter((request) => request.person === CURRENT_USER_ID);
-  const usedLeave = myLeave
-    .filter((request) => request.status === "Approved" && request.type === "Annual leave")
-    .reduce((sum, request) => sum + leaveDaysInYear(request, year), 0);
-  const pendingLeave = myLeave.filter((request) => request.status === "Pending").length;
   const teamSize = Object.keys(PEOPLE).length;
   const joinedRecently = NEW_MEMBERS.filter((member) => member.joined >= addLocalDays(today, -30) && member.joined <= today);
 
@@ -423,18 +417,6 @@ export default function OverviewPage() {
   const recentWeeks = Array.from({ length: 8 }, (_, index) => addLocalDays(weekStart, (index - 7) * 7));
   const hoursSeries = recentWeeks.map((start) => sumSeconds(scopedEntries.filter((entry) => inRange(entry.day, start, addLocalDays(start, 6)))));
   const teamSeries = recentWeeks.map((start) => teamSize - NEW_MEMBERS.filter((member) => member.joined > addLocalDays(start, 6)).length);
-  const monthEnds = Array.from({ length: Number(today.slice(5, 7)) }, (_, index) =>
-    index + 1 === Number(today.slice(5, 7)) ? today : addLocalDays(`${year}-${String(index + 2).padStart(2, "0")}-01`, -1),
-  );
-  const leaveSeries = monthEnds.map((end) =>
-    Math.max(
-      0,
-      ANNUAL_LEAVE_DAYS -
-        myLeave
-          .filter((request) => request.status === "Approved" && request.type === "Annual leave" && request.from <= end)
-          .reduce((sum, request) => sum + leaveDaysInYear({ ...request, to: request.to > end ? end : request.to }, year), 0),
-    ),
-  );
   const projectTotals = projects
     .map((p) => ({ id: p.id, name: p.name, seconds: sumSeconds(weekEntries.filter((entry) => entry.project === p.id)) }))
     .filter((p) => p.seconds > 0)
@@ -500,7 +482,7 @@ export default function OverviewPage() {
           </div>
         ) : null}
 
-        <section aria-label="Key figures" className="grid gap-ds-base lg:grid-cols-3">
+        <section aria-label="Key figures" className="grid gap-ds-base lg:grid-cols-3 lg:has-[[aria-expanded=true]]:items-start">
           {loading ? (
             [0, 1, 2].map((key) => (
               <Card key={key} className="grid gap-ds-sm p-ds-lg">
@@ -521,15 +503,7 @@ export default function OverviewPage() {
                 series={isError ? undefined : hoursSeries}
                 seriesLabel="Hours logged over the last 8 weeks"
               />
-              <Kpi
-                title="Leave balance"
-                hint={`${ANNUAL_LEAVE_DAYS} days of annual leave per year`}
-                value={isError ? "–" : `${Math.max(0, ANNUAL_LEAVE_DAYS - usedLeave)} days`}
-                trend={isError ? null : { direction: "flat", text: `${pendingLeave} pending`, tone: "neutral" }}
-                caption={isError ? "Data unavailable" : `annual leave left in ${year}`}
-                series={isError ? undefined : leaveSeries}
-                seriesLabel={`Leave balance by month in ${year}`}
-              />
+              <LeaveBalanceCard leave={myLeave} today={today} isError={isError} />
               <Kpi
                 title="Team members"
                 hint="People in your workspace"
