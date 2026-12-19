@@ -11,6 +11,8 @@ For the peopleDesk project, read `WORKFLOW.md` at the repo root first and follow
 
 ## Standing requirements (Hoi)
 
+- Overview shows the current week across all projects accessible to the role. Omit period and project controls. Task and approval headers show the open count only. Keep overdue dates on individual rows.
+
 - Use the peopleDesk icon alone at the top of navigation alongside search, notifications, settings and collapse. Keep the user account at the bottom without a workspace block.
 
 - App headings use the shared H1–H5 scale of 20, 16, 14, 12 and 10 px. Keep metric values independent.

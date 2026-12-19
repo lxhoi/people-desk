@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AppShell, HeaderUtilities } from "@/components/app-shell";
@@ -19,7 +19,6 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { Role } from "@/lib/types";
 import { DEMO_COMPANY, DEMO_USER } from "@/lib/demo-identity";
 import {
@@ -41,69 +40,6 @@ import { PEOPLE, personAvatar } from "@/lib/seed";
 import { teamWeekEntries } from "@/lib/team-overview";
 import { addLocalDays, localDayKey, weekStartKey } from "@/lib/timesheet";
 import { cn, formatDurationHours } from "@/lib/utils";
-
-type Period = "this" | "last";
-
-/** A gray filter button ("Period: This week"), opening a menu of options; × clears it back to the default. */
-function FilterChip<T extends string>({
-  label,
-  value,
-  defaultValue,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  defaultValue: T;
-  options: { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  const current = options.find((option) => option.value === value)?.label ?? value;
-  const changed = value !== defaultValue;
-  return (
-    <div className="inline-flex h-ds-control items-center rounded-ds-base border border-ds-border bg-ds-bg-container text-ds-text">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className={cn(
-              "inline-flex h-full items-center gap-ds-xxs rounded-ds-base pl-ds-sm text-ds-base outline-none fit:text-ds-sm transition-colors hover:bg-ds-fill-secondary focus-visible:ring-2 focus-visible:ring-ds-primary",
-              changed ? "pr-ds-xxs" : "pr-ds-xs",
-            )}
-          >
-            <span>{label}:</span>
-            <span className="font-ds-strong">{current}</span>
-            <ChevronDown aria-hidden className="size-ds-sm" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" aria-label={label}>
-          {options.map((option) => (
-            <DropdownMenuItem
-              key={option.value}
-              role="menuitemradio"
-              aria-checked={option.value === value}
-              onSelect={() => onChange(option.value)}
-              className="gap-ds-xs"
-            >
-              <Check aria-hidden className={cn("size-ds-sm text-ds-primary-text-active", option.value !== value && "invisible")} />
-              {option.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {changed ? (
-        <button
-          type="button"
-          aria-label={`Clear ${label.toLowerCase()} filter`}
-          onClick={() => onChange(defaultValue)}
-          className="mr-ds-xxs grid size-ds-control-sm place-items-center rounded-ds-full outline-none transition-colors hover:bg-ds-fill-secondary focus-visible:ring-2 focus-visible:ring-ds-primary"
-        >
-          <X aria-hidden className="size-ds-sm" />
-        </button>
-      ) : null}
-    </div>
-  );
-}
 
 /** Hours logged on each weekday: this week as a filled line, the week before as a dashed line. */
 function HoursChart({
@@ -225,12 +161,9 @@ function HoursChart({
 export default function OverviewPage() {
   const hydrated = useIsHydrated();
   const { data: state, isError, refetch } = useAppState();
-  const [period, setPeriod] = useState<Period>("this");
-  const [project, setProject] = useState("all");
-
   const role = state.role;
   const today = localDayKey();
-  const weekStart = period === "this" ? weekStartKey(today) : addLocalDays(weekStartKey(today), -7);
+  const weekStart = weekStartKey(today);
   const weekEnd = addLocalDays(weekStart, 6);
   const days = workDays(weekStart);
   const projects = state.projects.filter((p) => !p.deleted && isProjectInScope(role, p));
@@ -239,14 +172,12 @@ export default function OverviewPage() {
   const scopedEntries = state.entries.filter(
     (entry) =>
       projectIds.has(entry.project) &&
-      (project === "all" || entry.project === project) &&
       entry.person === CURRENT_USER_ID,
   );
   const weekEntries = scopedEntries.filter((entry) => inRange(entry.day, weekStart, weekEnd));
   // Compare with the same number of elapsed days in the week before.
-  const elapsedEnd = period === "this" ? today : weekEnd;
   const previousEntries = scopedEntries.filter((entry) =>
-    inRange(entry.day, addLocalDays(weekStart, -7), addLocalDays(elapsedEnd, -7)),
+    inRange(entry.day, addLocalDays(weekStart, -7), addLocalDays(today, -7)),
   );
   const weekSeconds = sumSeconds(weekEntries);
   const billableProjects = new Set(projects.filter((p) => p.billable !== false).map((p) => p.id));
@@ -265,7 +196,7 @@ export default function OverviewPage() {
 
   const secondsOn = (day: string) => sumSeconds(scopedEntries.filter((entry) => entry.day === day));
   // This week stops at today: days still ahead have nothing to plot yet.
-  const hoursByDay = days.map((day) => (period === "this" && day > today ? null : secondsOn(day)));
+  const hoursByDay = days.map((day) => (day > today ? null : secondsOn(day)));
   const previousHoursByDay = days.map((day) => secondsOn(addLocalDays(day, -7)));
   // Workdays already over (today is still in progress) with nothing logged.
   const missingDays = days.filter((day) => day < today && secondsOn(day) === 0);
@@ -292,11 +223,6 @@ export default function OverviewPage() {
   // Bars share one scale so they compare; it also fits each budget mark.
   const projectScale = Math.max(1, ...projectTotals.map((p) => Math.max(p.seconds, p.budget))) * 1.05;
 
-  const resetFilters = () => {
-    setPeriod("this");
-    setProject("all");
-  };
-  const filtersChanged = period !== "this" || project !== "all";
   const loading = !hydrated;
   const hour = hydrated ? new Date().getHours() : 12;
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -305,26 +231,9 @@ export default function OverviewPage() {
     change === null || change === 0
       ? { direction: "flat", text: "0%" }
       : { direction: change > 0 ? "up" : "down", text: `${Math.abs(change)}%` };
-  const periodOptions: { value: Period; label: string }[] = [
-    { value: "this", label: "This week" },
-    { value: "last", label: "Last week" },
-  ];
-  const projectOptions = [{ value: "all", label: "All projects" }, ...projects.map((p) => ({ value: p.id, label: p.name }))];
-
-  const filters = (
-    <div className="flex flex-wrap items-center gap-ds-xs fit:shrink-0 fit:flex-nowrap" role="group" aria-label="Filters">
-      <FilterChip label="Period" value={period} defaultValue="this" options={periodOptions} onChange={setPeriod} />
-      <FilterChip label="Project" value={project} defaultValue="all" options={projectOptions} onChange={setProject} />
-      {filtersChanged ? (
-        <Button variant="ghost" size="icon" aria-label="Reset filters" title="Reset filters" onClick={resetFilters}>
-          <RotateCcw aria-hidden className="size-ds-control-xs" />
-        </Button>
-      ) : null}
-    </div>
-  );
   const hoursKpi = (
     <Kpi
-      title={period === "this" ? "Hours logged this week" : "Hours logged last week"}
+      title="Hours logged this week"
       value={formatDurationHours(weekSeconds)}
       trend={change === null ? null : hoursTrend}
       note={missingDays.length ? <MissingDaysNote days={missingDays} /> : null}
@@ -465,7 +374,7 @@ export default function OverviewPage() {
           days={days}
           current={hoursByDay}
           previous={previousHoursByDay}
-          currentLabel={period === "this" ? "This week" : "Last week"}
+          currentLabel="This week"
           previousLabel="Week before"
           today={today}
         />
@@ -473,7 +382,7 @@ export default function OverviewPage() {
     </OverviewCard>
   );
   const topProjects = (
-    <OverviewCard className="lg:col-span-2" title={period === "this" ? "Your projects this week" : "Your projects last week"} action={<CardLink href="/reports?scope=personal" label="View report" />}>
+    <OverviewCard className="lg:col-span-2" title="Your projects this week" action={<CardLink href="/reports?scope=personal" label="View report" />}>
       {projectTotals.length === 0 ? (
         <EmptyState>Your projects appear here once you log time on them.</EmptyState>
       ) : (
@@ -492,13 +401,13 @@ export default function OverviewPage() {
 
   const people = role === "admin" ? Object.keys(PEOPLE) : [...teamOf(role, state.projects)];
   const everyone = new Set([...people, CURRENT_USER_ID]);
-  const inFilter = (entry: { project: string }) => projectIds.has(entry.project) && (project === "all" || entry.project === project);
-  const teamEntries = teamWeekEntries(state, everyone, weekStart, today).filter(inFilter);
-  const teamPrevious = teamWeekEntries(state, everyone, addLocalDays(weekStart, -7), today).filter((entry) => inFilter(entry) && entry.day <= addLocalDays(elapsedEnd, -7));
-  const shownDays = days.filter((day) => day <= elapsedEnd);
+  const inProjectScope = (entry: { project: string }) => projectIds.has(entry.project);
+  const teamEntries = teamWeekEntries(state, everyone, weekStart, today).filter(inProjectScope);
+  const teamPrevious = teamWeekEntries(state, everyone, addLocalDays(weekStart, -7), today).filter((entry) => inProjectScope(entry) && entry.day <= addLocalDays(today, -7));
+  const shownDays = days.filter((day) => day <= today);
   const teamHoursKpi = role === "manager" && (
     <TeamHoursKpi
-      title={`Team hours ${period === "this" ? "this week" : "last week"}`}
+      title="Team hours this week"
       entries={teamEntries}
       previous={teamPrevious}
       projects={projects}
@@ -565,9 +474,6 @@ export default function OverviewPage() {
             <div className="min-w-0 flex-1">
               <h1 className="font-ds-strong text-ds-text fit:truncate">{greeting}, {DEMO_USER.name}</h1>
               <p className="text-ds-base text-ds-text-secondary fit:truncate fit:text-ds-sm">Your week at {DEMO_COMPANY.name}, {formatWeekRange(weekStart, weekEnd)}</p>
-            </div>
-            <div className="order-last flex w-full flex-wrap items-center gap-ds-sm lg:order-none lg:w-auto fit:shrink-0 fit:flex-nowrap">
-              {filters}
             </div>
             <HeaderUtilities />
           </header>
