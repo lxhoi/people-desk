@@ -210,29 +210,36 @@ function Sparkline({ values, label, pointLabels }: { values: number[]; label: st
   );
 }
 
-/** Expand-in-place section at the bottom of a KPI card. */
-function KpiDisclosure({ label, children }: { label: string; children: ReactNode }) {
+/** Shows `content` in a small card under the trigger while it is hovered or focused. */
+function HoverCard({ label, content, children }: { label: string; content: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const panelId = useId();
+  const id = useId();
   return (
-    <div className="mt-auto grid gap-ds-sm border-t border-ds-border-secondary pt-ds-sm">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
-        className="inline-flex items-center gap-ds-xxs justify-self-start rounded-ds-sm text-ds-base text-ds-text-secondary outline-none hover:text-ds-text focus-visible:ring-2 focus-visible:ring-ds-primary"
+    <div className="relative">
+      <div
+        className="inline-flex"
+        aria-describedby={open ? id : undefined}
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
       >
-        {label}
-        <ChevronDown aria-hidden className={cn("size-ds-sm transition-transform motion-reduce:transition-none", open && "rotate-180")} />
-      </button>
-      {open ? <div id={panelId} className="grid gap-ds-base">{children}</div> : null}
+        {children}
+      </div>
+      {open ? (
+        <div
+          id={id}
+          role="tooltip"
+          aria-label={label}
+          className="pointer-events-none absolute right-0 top-full z-20 mt-ds-xs grid w-ds-screen-xs min-w-full grid-cols-1 gap-ds-sm rounded-ds-lg border border-ds-border bg-ds-bg-container p-ds-sm shadow-ds-secondary"
+        >
+          <p className="text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">{label}</p>
+          {content}
+        </div>
+      ) : null}
     </div>
   );
-}
-
-function PanelHeading({ children }: { children: ReactNode }) {
-  return <h3 className="text-ds-sm font-ds-strong uppercase tracking-wide text-ds-text-secondary">{children}</h3>;
 }
 
 /** "26h 00m of 40h" with a thin bar; hours past the target show in amber. */
@@ -560,9 +567,6 @@ export default function OverviewPage() {
   const shortDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const teamPointLabels = recentWeeks.map((start, index) => `Week of ${shortDay(start)}: ${teamSeries[index]} people`);
   const outToday = state.leave.filter((request) => request.status !== "Rejected" && request.from <= today && request.to >= today);
-  const celebrationsThisWeek = CELEBRATIONS.map((item) => ({ ...item, day: `${weekStart.slice(0, 4)}-${item.monthDay}` }))
-    .filter((item) => inRange(item.day, weekStart, addLocalDays(weekStart, 6)))
-    .sort((left, right) => left.day.localeCompare(right.day));
   const projectTotals = projects
     .map((p) => ({ id: p.id, name: p.name, seconds: sumSeconds(weekEntries.filter((entry) => entry.project === p.id)) }))
     .filter((p) => p.seconds > 0)
@@ -671,66 +675,81 @@ export default function OverviewPage() {
               >
                 {isError ? null : (
                   <>
-                    <div className="flex flex-wrap items-center gap-ds-xs">
-                      {joinedRecently.length ? (
-                        <span className="flex -space-x-ds-xs" aria-hidden>
-                          {joinedRecently.slice(0, 3).map((member) => (
-                            <Avatar
-                              key={member.person}
-                              name={personName(member.person)}
-                              src={personAvatar(member.person)}
-                              size="sm"
-                              decorative
-                              className="ring-2 ring-ds-bg-container"
-                            />
-                          ))}
-                        </span>
-                      ) : null}
-                      <span className="text-ds-base text-ds-text-secondary">
-                        <span className={cn("font-ds-strong tabular-nums", joinedRecently.length ? "text-ds-green-8" : "text-ds-text")}>
-                          +{joinedRecently.length}
-                        </span>{" "}
-                        new in 30 days
-                      </span>
-                    </div>
-                    <Link
-                      href="/leave"
-                      title={outToday.map((request) => `${personName(request.person)}, ${request.type.toLowerCase()}${request.status === "Pending" ? " (pending)" : ""}`).join("\n") || undefined}
-                      className="self-start rounded-ds-sm text-ds-base text-ds-text-secondary hover:text-ds-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
-                    >
-                      <span className="font-ds-strong tabular-nums text-ds-text">{outToday.length}</span> out today
-                    </Link>
-                    <KpiDisclosure label="This week and new joiners">
-                      <section className="grid gap-ds-xs">
-                        <PanelHeading>Birthdays and work anniversaries</PanelHeading>
-                        {celebrationsThisWeek.length === 0 ? (
-                          <p className="text-ds-base text-ds-text-secondary">Nothing to celebrate this week.</p>
+                    <HoverCard
+                      label="New joiners"
+                      content={
+                        joinedRecently.length === 0 ? (
+                          <p className="text-ds-base text-ds-text-secondary">No one has joined in the last 30 days.</p>
                         ) : (
-                          <ul className="grid gap-ds-sm">
-                            {celebrationsThisWeek.map((item) => (
-                              <PersonRow key={item.person + item.label} id={item.person} detail={`${item.label}, ${formatWeekdayLabel(item.day)}`} />
+                          <ul className="grid grid-cols-1 gap-ds-sm">
+                            {joinedRecently.map((member) => (
+                              <PersonRow
+                                key={member.person}
+                                id={member.person}
+                                detail={`Started ${shortDay(member.joined)}`}
+                                tag={
+                                  <Badge className="shrink-0" variant={member.onboarding === "Completed" ? "success" : member.onboarding === "In progress" ? "warning" : "muted"}>
+                                    {member.onboarding}
+                                  </Badge>
+                                }
+                              />
                             ))}
                           </ul>
-                        )}
-                      </section>
-                      <section className="grid gap-ds-xs">
-                        <PanelHeading>New joiners</PanelHeading>
-                        <ul className="grid gap-ds-sm">
-                          {NEW_MEMBERS.filter((member) => member.joined <= today).map((member) => (
-                            <PersonRow
-                              key={member.person}
-                              id={member.person}
-                              detail={`Started ${shortDay(member.joined)}`}
-                              tag={
-                                <Badge variant={member.onboarding === "Completed" ? "success" : member.onboarding === "In progress" ? "warning" : "muted"}>
-                                  {member.onboarding}
-                                </Badge>
-                              }
-                            />
-                          ))}
-                        </ul>
-                      </section>
-                    </KpiDisclosure>
+                        )
+                      }
+                    >
+                      <Link
+                        href="/projects"
+                        className="flex flex-wrap items-center gap-ds-xs rounded-ds-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+                      >
+                        {joinedRecently.length ? (
+                          <span className="flex -space-x-ds-xs" aria-hidden>
+                            {joinedRecently.slice(0, 3).map((member) => (
+                              <Avatar
+                                key={member.person}
+                                name={personName(member.person)}
+                                src={personAvatar(member.person)}
+                                size="sm"
+                                decorative
+                                className="ring-2 ring-ds-bg-container"
+                              />
+                            ))}
+                          </span>
+                        ) : null}
+                        <span className="text-ds-base text-ds-text-secondary">
+                          <span className={cn("font-ds-strong tabular-nums", joinedRecently.length ? "text-ds-green-8" : "text-ds-text")}>
+                            +{joinedRecently.length}
+                          </span>{" "}
+                          new in 30 days
+                        </span>
+                      </Link>
+                    </HoverCard>
+                    <HoverCard
+                      label="Out today"
+                      content={
+                        outToday.length === 0 ? (
+                          <p className="text-ds-base text-ds-text-secondary">Everyone is in today.</p>
+                        ) : (
+                          <ul className="grid grid-cols-1 gap-ds-sm">
+                            {outToday.map((request) => (
+                              <PersonRow
+                                key={request.id}
+                                id={request.person}
+                                detail={request.type}
+                                tag={<Badge className="shrink-0" variant={request.status === "Approved" ? "success" : "warning"}>{request.status}</Badge>}
+                              />
+                            ))}
+                          </ul>
+                        )
+                      }
+                    >
+                      <Link
+                        href="/leave"
+                        className="rounded-ds-sm text-ds-base text-ds-text-secondary hover:text-ds-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-primary"
+                      >
+                        <span className="font-ds-strong tabular-nums text-ds-text">{outToday.length}</span> out today
+                      </Link>
+                    </HoverCard>
                   </>
                 )}
               </Kpi>
