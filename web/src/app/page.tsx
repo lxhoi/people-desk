@@ -589,7 +589,7 @@ export default function OverviewPage() {
   const projectOptions = [{ value: "all", label: "All projects" }, ...projects.map((p) => ({ value: p.id, label: p.name }))];
 
   return (
-    <AppShell pageTitle="Overview">
+    <AppShell pageTitle="Overview" plainHeader>
       <div className="grid gap-ds-lg">
         <header className="flex flex-wrap items-center justify-between gap-ds-base pt-ds-lg">
           <div className="min-w-0">
