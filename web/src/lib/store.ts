@@ -18,6 +18,14 @@ export function loadLocalState(): AppState {
       const parsed = JSON.parse(raw) as AppState;
       if (parsed && parsed.hiring && Array.isArray(parsed.projects)) {
         parsed.timesheetRows ??= [];
+        // Projects saved before the billable flag existed take the seed's value.
+        const seedProjects = createInitialState().projects;
+        for (const project of parsed.projects) {
+          if (project.billable === undefined) {
+            const seeded = seedProjects.find((item) => item.id === project.id);
+            if (seeded?.billable !== undefined) project.billable = seeded.billable;
+          }
+        }
         const defaultTemplates = createInitialState().hiring.templates;
         for (const key of Object.keys(defaultTemplates) as EmailTemplateKey[]) {
           parsed.hiring.templates[key] ??= defaultTemplates[key];

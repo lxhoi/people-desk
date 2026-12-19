@@ -242,34 +242,42 @@ function HoverCard({ label, content, children }: { label: string; content: React
   );
 }
 
-/** "26h 00m of 40h" with a thin bar; hours past the target show in amber. */
-function TargetProgress({ seconds, targetHours }: { seconds: number; targetHours: number }) {
-  const target = targetHours * 3600;
-  const scale = Math.max(target, seconds);
-  const within = Math.min(seconds, target);
-  const over = Math.max(0, seconds - target);
+/** "38h" for whole hours, "38h 30m" otherwise. */
+function compactHours(seconds: number) {
+  const minutes = Math.round(seconds / 60);
+  return minutes % 60 === 0 ? `${minutes / 60}h` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
+/** Billable and non-billable hours as one two-part bar, styled like the Leave balance bar. */
+function BillableSplit({ billable, nonBillable }: { billable: number; nonBillable: number }) {
+  const parts = [
+    { key: "billable", seconds: billable, label: "billable", fill: "bg-ds-primary" },
+    { key: "non-billable", seconds: nonBillable, label: "non-billable", fill: "bg-ds-primary-border" },
+  ];
+  const total = billable + nonBillable;
   return (
-    <div className="grid gap-ds-xxs pt-ds-xs">
-      <p className="flex items-baseline justify-between gap-ds-xs text-ds-base">
-        <span className="text-ds-text-secondary">
-          <span className="font-ds-strong tabular-nums text-ds-text">{formatDurationHours(seconds)}</span> of {targetHours}h
-        </span>
-        {over > 0 ? (
-          <span className="font-ds-strong tabular-nums text-ds-gold-9">+{formatDurationHours(over)} over</span>
-        ) : (
-          <span className="tabular-nums text-ds-text-secondary">{Math.round((seconds / target) * 100)}%</span>
-        )}
+    <div className="grid gap-ds-base pt-ds-xs">
+      <p className="text-ds-base text-ds-text-secondary">
+        {compactHours(billable)} billable, {compactHours(nonBillable)} non-billable
       </p>
       <div
-        role="progressbar"
-        aria-label={`${formatDurationHours(seconds)} of ${targetHours}h target${over > 0 ? `, ${formatDurationHours(over)} over` : ""}`}
-        aria-valuemin={0}
-        aria-valuemax={target}
-        aria-valuenow={seconds}
-        className="flex h-ds-xxs gap-ds-xxs overflow-hidden rounded-ds-full bg-ds-fill-secondary"
+        role="img"
+        aria-label={`${formatDurationHours(billable)} billable, ${formatDurationHours(nonBillable)} non-billable`}
+        className="flex h-ds-xs gap-ds-xxs"
       >
-        {within > 0 ? <span className="rounded-ds-full bg-ds-primary" style={{ width: `${(within / scale) * 100}%` }} /> : null}
-        {over > 0 ? <span className="flex-1 rounded-ds-full bg-ds-warning" /> : null}
+        {total === 0 ? (
+          <span className="h-full flex-1 rounded-ds-full bg-ds-fill-secondary" />
+        ) : (
+          parts
+            .filter((part) => part.seconds > 0)
+            .map((part) => (
+              <span
+                key={part.key}
+                className={cn("h-full min-w-ds-xs rounded-ds-full", part.fill)}
+                style={{ flexGrow: part.seconds, flexBasis: 0 }}
+              />
+            ))
+        )}
       </div>
     </div>
   );
@@ -299,8 +307,11 @@ function Kpi({
   series,
   seriesLabel,
   pointLabels,
+  badge,
   children,
 }: {
+  /** Small label beside the main number. */
+  badge?: ReactNode;
   children?: ReactNode;
   title: string;
   hint: string;
@@ -320,7 +331,10 @@ function Kpi({
         </span>
       </p>
       <div className="flex flex-wrap items-center gap-x-ds-base gap-y-ds-xs">
-        <p className="whitespace-nowrap text-ds-h1 font-ds-strong text-ds-text tabular-nums">{value}</p>
+        <div className="flex items-center gap-ds-xs">
+          <p className="whitespace-nowrap text-ds-h1 font-ds-strong text-ds-text tabular-nums">{value}</p>
+          {badge}
+        </div>
         {series && series.length > 1 ? (
           <div className="ml-auto min-w-ds-xxl max-w-ds-screen-xs flex-1">
             <Sparkline values={series} label={seriesLabel} pointLabels={pointLabels} />
@@ -543,6 +557,9 @@ export default function OverviewPage() {
     inRange(entry.day, addLocalDays(weekStart, -7), addLocalDays(elapsedEnd, -7)),
   );
   const weekSeconds = sumSeconds(weekEntries);
+  const billableProjects = new Set(projects.filter((p) => p.billable !== false).map((p) => p.id));
+  const billableSeconds = sumSeconds(weekEntries.filter((entry) => billableProjects.has(entry.project)));
+  const overSeconds = Math.max(0, weekSeconds - WEEKLY_TARGET_HOURS * 3600);
   const previousSeconds = sumSeconds(previousEntries);
   const change = previousSeconds > 0 ? Math.round(((weekSeconds - previousSeconds) / previousSeconds) * 100) : null;
 
@@ -655,10 +672,17 @@ export default function OverviewPage() {
                 series={isError ? undefined : hoursSeries}
                 seriesLabel="Hours logged each day of the week"
                 pointLabels={hoursPointLabels}
+                badge={
+                  !isError && overSeconds > 0 ? (
+                    <Badge variant="warning" className="shrink-0 font-ds-strong tabular-nums" title={`Over the ${WEEKLY_TARGET_HOURS}h weekly target`}>
+                      +{formatDurationHours(overSeconds)} over
+                    </Badge>
+                  ) : null
+                }
               >
                 {isError ? null : (
                   <>
-                    <TargetProgress seconds={weekSeconds} targetHours={WEEKLY_TARGET_HOURS} />
+                    <BillableSplit billable={billableSeconds} nonBillable={weekSeconds - billableSeconds} />
                     <MissingDaysNote days={missingDays} />
                   </>
                 )}

@@ -502,11 +502,11 @@ export function createInitialState(): AppState {
     pendingEntry: null,
     projects: [
       { id: "atlas", name: "Atlas", description: "Operations platform and workspace improvements.", department: "Product & Engineering", lead: "Mai Tú", health: "On track", phase: "Delivery", members: ["linh", "an", "tu", "phuong", "nam"] },
-      { id: "people", name: "peopleDesk", description: "Employee experience and internal tools.", department: "People & Product", lead: "Võ Hà", health: "On track", phase: "Beta", members: ["linh", "ha", "phuong", "mai"] },
+      { id: "people", name: "peopleDesk", description: "Employee experience and internal tools.", department: "People & Product", lead: "Võ Hà", health: "On track", phase: "Beta", members: ["linh", "ha", "phuong", "mai"], billable: false },
       { id: "studio", name: "Studio Refresh", description: "Internal design system maintenance.", department: "Design", lead: "Mai Tú", health: "At risk", phase: "Review", members: ["tu", "mai"] },
       { id: "phoenix", name: "Phoenix Mobile", description: "A responsive mobile experience for the employee workspace.", department: "Engineering", lead: "An Nguyễn", health: "On track", phase: "Build", members: ["an", "nam", "quang", "linh"] },
-      { id: "onboarding", name: "Onboarding Revamp", description: "A clearer first 30 days for every new teammate.", department: "People Operations", lead: "Hà Linh", health: "Needs review", phase: "Discovery", members: ["linh", "ha", "phuong", "mai"] },
-      { id: "finance", name: "Finance Operations", description: "Invoice approvals, monthly close and project cost visibility.", department: "Finance", lead: "Minh Quang", health: "On track", phase: "Rollout", members: ["quang", "an", "linh"] },
+      { id: "onboarding", name: "Onboarding Revamp", description: "A clearer first 30 days for every new teammate.", department: "People Operations", lead: "Hà Linh", health: "Needs review", phase: "Discovery", members: ["linh", "ha", "phuong", "mai"], billable: false },
+      { id: "finance", name: "Finance Operations", description: "Invoice approvals, monthly close and project cost visibility.", department: "Finance", lead: "Minh Quang", health: "On track", phase: "Rollout", members: ["quang", "an", "linh"], billable: false },
     ],
     tasks: [
       { id: "roster", project: "atlas", name: "Update project roster", type: "task", status: "open", parent: "", owner: "linh", priority: "High", due: "2026-11-30", estimate: 4, label: "Operations" },
