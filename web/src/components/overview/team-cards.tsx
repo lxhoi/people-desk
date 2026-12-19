@@ -15,8 +15,6 @@ import { canSeeMoney, isInterviewer } from "@/lib/permissions";
 import {
   STARTING_SOON,
   TEAM_WEEKLY_PROJECT_BUDGET_HOURS,
-  TIMESHEETS_LATE,
-  TIMESHEETS_ON_TIME,
   absencesOn,
   currentOrNextWorkday,
   interviewTime,
@@ -26,7 +24,7 @@ import {
   stillOnboarding,
   type TeamEntry,
 } from "@/lib/team-overview";
-import { addLocalDays, weekStartKey } from "@/lib/timesheet";
+import { addLocalDays } from "@/lib/timesheet";
 import type { AppState, CandidateApplication, Project, TimeEntry } from "@/lib/types";
 import { cn, formatDurationHours } from "@/lib/utils";
 
@@ -315,32 +313,6 @@ export function InterviewsCard({ state, className }: { state: AppState; classNam
 }
 
 /* ---------- Admin / HR ---------- */
-
-export function TimesheetsOnTimeKpi({ teamSize, today }: { teamSize: number; today: string }) {
-  const rate = (count: number) => Math.round((count / teamSize) * 100);
-  const onTime = TIMESHEETS_ON_TIME[TIMESHEETS_ON_TIME.length - 1];
-  const change = rate(onTime) - rate(TIMESHEETS_ON_TIME[TIMESHEETS_ON_TIME.length - 2]);
-  const lastWeek = addLocalDays(weekStartKey(today), -7);
-  return (
-    <Kpi
-      title="Timesheets on time"
-      value={`${rate(onTime)}%`}
-      trend={{ direction: change > 0 ? "up" : change < 0 ? "down" : "flat", text: `${Math.abs(change)} pts` }}
-      caption={`for ${formatLeaveDays(lastWeek, addLocalDays(lastWeek, 4))}`}
-      series={TIMESHEETS_ON_TIME.map(rate)}
-      seriesLabel="Timesheets on time over the last 8 weeks"
-      pointLabels={TIMESHEETS_ON_TIME.map((count, index) => `Week of ${shortDay(addLocalDays(lastWeek, (index - TIMESHEETS_ON_TIME.length + 1) * 7))}: ${rate(count)}%`)}
-    >
-      <SegmentBar
-        label="Timesheets handed in"
-        segments={[
-          { key: "on-time", value: onTime, tone: "strong", figure: String(onTime), name: "On time" },
-          { key: "late", value: teamSize - onTime, tone: "muted", figure: String(teamSize - onTime), name: "Late", tip: <PeopleTip people={TIMESHEETS_LATE.map((id) => ({ id }))} /> },
-        ]}
-      />
-    </Kpi>
-  );
-}
 
 export function HiringCard({ state, className }: { state: AppState; className?: string }) {
   const jobs = state.hiring.jobs.filter((job) => job.status === "published");

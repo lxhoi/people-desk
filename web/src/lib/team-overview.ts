@@ -79,13 +79,6 @@ export function teamWeekEntries(state: AppState, people: Set<string>, weekStart:
   return [...real, ...planned];
 }
 
-/* ---------- Timesheets ---------- */
-
-/** Timesheets handed in on time per week, oldest first; the last one is the last finished week (demo data). */
-export const TIMESHEETS_ON_TIME: number[] = [6, 7, 7, 6, 7, 8, 6, 7];
-/** Who was late in the last finished week (demo data). */
-export const TIMESHEETS_LATE: string[] = ["tu"];
-
 /* ---------- Hiring ---------- */
 
 /** When the signed-in user's interviews take place, until candidates pick a time in the app (demo data). */

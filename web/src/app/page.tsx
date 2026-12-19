@@ -10,15 +10,11 @@ import { HoverCard, Kpi, MissingDaysNote, PeopleTip, PersonRow, ProjectBudgetRow
 import { LeaveBalanceCard } from "@/components/overview/leave-balance-card";
 import { SegmentBar } from "@/components/overview/segment-bar";
 import {
-  HiringCard,
   InterviewsCard,
-  InvoicesCard,
-  StartingSoonCard,
   TeamHoursKpi,
   TeamProjectsCard,
   TeamTodayCard,
   TimeOffCalendarCard,
-  TimesheetsOnTimeKpi,
 } from "@/components/overview/team-cards";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -500,9 +496,9 @@ export default function OverviewPage() {
   const teamEntries = teamWeekEntries(state, everyone, weekStart, today).filter(inFilter);
   const teamPrevious = teamWeekEntries(state, everyone, addLocalDays(weekStart, -7), today).filter((entry) => inFilter(entry) && entry.day <= addLocalDays(elapsedEnd, -7));
   const shownDays = days.filter((day) => day <= elapsedEnd);
-  const teamHoursKpi = (
+  const teamHoursKpi = role === "manager" && (
     <TeamHoursKpi
-      title={`${role === "admin" ? "Company" : "Team"} hours ${period === "this" ? "this week" : "last week"}`}
+      title={`Team hours ${period === "this" ? "this week" : "last week"}`}
       entries={teamEntries}
       previous={teamPrevious}
       projects={projects}
@@ -510,11 +506,6 @@ export default function OverviewPage() {
     />
   );
 
-  /*
-   * Layout grid: four equal columns, and every card sits in it as a peer (no separate side panel). Wide cards take two columns.
-   * Cards run in order of importance for each role, with the personal ones and the feed last.
-   * The lg spans fill a three-column grid, for windows too small to fit everything without scrolling.
-   */
   const wide = "lg:col-span-2";
   let cards: ReactNode;
   if (loading || isError) {
@@ -522,7 +513,7 @@ export default function OverviewPage() {
     const layouts: Partial<Record<Role, number[]>> = {
       employee: [2, 1, 1, 2, 2, 2, 2],
       manager: [2, 1, 1, 2, 1, 1, 1, 1, 1, 1],
-      admin: [2, 1, 1, 2, 1, 1, 2, 2, 1, 1, 1, 1],
+      admin: [2, 1, 1, 1, 1],
     };
     cards = (layouts[role] ?? []).map((span, index) => (
       <OverviewCard key={index} className={span === 2 ? wide : undefined}>{body}</OverviewCard>
@@ -532,16 +523,9 @@ export default function OverviewPage() {
       <>
         <ApprovalsCard state={state} today={today} className={wide} />
         {teamMembersKpi}
-        <TimesheetsOnTimeKpi teamSize={teamSize} today={today} />
-        <HiringCard state={state} className={wide} />
-        <StartingSoonCard today={today} className="lg:col-span-2 fit:col-span-1" />
-        {teamHoursKpi}
-        <InvoicesCard state={state} today={today} className="lg:col-span-3 fit:col-span-2" />
-        <TimeOffCalendarCard state={state} people={people} today={today} title="Company time off, next 2 weeks" className="lg:col-span-3 fit:col-span-2" />
-        <ThingsToDoCard state={state} today={today} />
         {hoursKpi}
         {leaveBalance}
-        <CompanyFeedCard role={role} today={today} className="lg:col-span-3 fit:col-span-1" />
+        <CompanyFeedCard role={role} today={today} />
       </>
     );
   } else if (role === "manager") {
@@ -602,9 +586,8 @@ export default function OverviewPage() {
           key={role}
           aria-label="Dashboard"
           className={cn(
-            "grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:min-h-0 fit:grid-cols-4 fit:gap-ds-sm roomy:gap-ds-base fit:[&_[role=tooltip]]:max-w-ds-sidebar",
-            // Admin's last row holds the feed and its composer, so it gets a little more height.
-            role === "admin" ? "fit:grid-rows-[repeat(3,minmax(0,1fr))_minmax(0,1.1fr)]" : "fit:grid-rows-3",
+            "grid min-w-0 grid-cols-1 gap-ds-base lg:grid-cols-3 fit:min-h-0 fit:gap-ds-sm roomy:gap-ds-base fit:[&_[role=tooltip]]:max-w-ds-sidebar",
+            role === "admin" ? "fit:grid-rows-2" : "fit:grid-cols-4 fit:grid-rows-3",
           )}
         >
           {cards}

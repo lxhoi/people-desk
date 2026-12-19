@@ -74,11 +74,11 @@ function DueLabel({ due, today }: { due: string; today: string }) {
   return <span className="text-ds-sm text-ds-text-secondary">Due {shortDay(due)}</span>;
 }
 
-function TodoCard({ title, todos, today, emptyText, className }: { title: string; todos: Todo[]; today: string; emptyText: string; className?: string }) {
+function TodoCard({ title, todos, today, emptyText, className, showOverdueCount = true }: { showOverdueCount?: boolean; title: string; todos: Todo[]; today: string; emptyText: string; className?: string }) {
   const [done, setDone] = useState<string[]>([]);
   const [showAll, setShowAll] = useState(false);
   const open = todos.filter((todo) => !done.includes(todo.id)).sort((left, right) => left.due.localeCompare(right.due));
-  const overdue = open.filter((todo) => todo.due < today).length;
+  const overdue = showOverdueCount ? open.filter((todo) => todo.due < today).length : 0;
   const hidden = open.length - MAX_TODOS;
 
   return (
@@ -143,9 +143,10 @@ export function ApprovalsCard({ state, today, className }: { state: AppState; to
   ];
   return (
     <TodoCard
-      title={role === "admin" ? "Needs action across the company" : "Waiting for your approval"}
+      title={role === "admin" ? "Needs action" : "Waiting for your approval"}
       todos={todos}
       today={today}
+      showOverdueCount={role !== "admin"}
       emptyText="Nothing is waiting for approval."
       className={className}
     />
