@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, RotateCcw, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { AppShell, HeaderUtilities, QuickSearch } from "@/components/app-shell";
@@ -27,6 +27,8 @@ import { CURRENT_USER_ID, isProjectInScope } from "@/lib/permissions";
 import { useAppState, useIsHydrated } from "@/lib/queries";
 import { PEOPLE, personAvatar } from "@/lib/seed";
 import { Avatar } from "@/components/ui/avatar";
+import { CardLink, EmptyState, OverviewCard } from "@/components/overview/card-parts";
+import { CompanyFeedCard, ThingsToDoCard, UpcomingTimeOffCard } from "@/components/overview/employee-cards";
 import { LeaveBalanceCard } from "@/components/overview/leave-balance-card";
 import { SegmentBar } from "@/components/overview/segment-bar";
 import { addLocalDays, localDayKey, weekStartKey } from "@/lib/timesheet";
@@ -35,44 +37,6 @@ import { cn, formatDurationHours } from "@/lib/utils";
 type Period = "this" | "last";
 
 /* ---------- Small building blocks, mirroring the DS components used in Figma ---------- */
-
-function OverviewCard({ title, action, children, className }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <Card className={cn("flex flex-col", className)}>
-      {title ? (
-        <div className={cn("flex min-h-ds-xxl items-center justify-between gap-ds-base border-b border-ds-border-secondary pl-ds-lg", action ? "pr-ds-xs" : "pr-ds-lg")}>
-          <h2 className="text-ds-lg font-ds-strong text-ds-text">{title}</h2>
-          {action}
-        </div>
-      ) : null}
-      <div className="flex flex-1 flex-col gap-ds-sm p-ds-lg">{children}</div>
-    </Card>
-  );
-}
-
-/** Icon-only "open" link for a card header; the old text stays as its accessible name and tooltip. */
-function CardLink({ href, label }: { href: string; label: string }) {
-  return (
-    <span className="group/open relative shrink-0">
-      <Button
-        asChild
-        variant="ghost"
-        size="sm"
-        className="size-ds-xl bg-ds-fill-tertiary p-0 text-ds-text hover:bg-ds-fill-secondary hover:text-ds-text"
-      >
-        <Link href={href} aria-label={label}>
-          <ArrowUpRight aria-hidden className="size-ds-control-xs" />
-        </Link>
-      </Button>
-      <span
-        aria-hidden
-        className="pointer-events-none absolute right-0 top-full z-10 mt-ds-xs hidden w-max rounded-ds-lg border border-ds-border bg-ds-bg-container px-ds-sm py-ds-xs text-ds-sm text-ds-text shadow-ds-secondary group-hover/open:block group-has-[:focus-visible]/open:block"
-      >
-        {label}
-      </span>
-    </span>
-  );
-}
 
 /** One project: hours and share of the week, a bar against its weekly budget, and a budget label. */
 function ProjectBudgetRow({ name, seconds, budget, total, scale }: { name: string; seconds: number; budget: number; total: number; scale: number }) {
@@ -110,14 +74,6 @@ function ProjectBudgetRow({ name, seconds, budget, total, scale }: { name: strin
   );
 }
 
-function EmptyState({ children, action, small }: { children: ReactNode; action?: ReactNode; small?: boolean }) {
-  return (
-    <div className={cn("flex flex-1 flex-col items-center justify-center gap-ds-xs text-center", small ? "py-ds-xs" : "py-ds-lg")}>
-      <p className="max-w-ds-screen-xs text-ds-base text-ds-text-secondary">{children}</p>
-      {action}
-    </div>
-  );
-}
 
 function SkeletonBar({ className }: { className?: string }) {
   return <div className={cn("h-ds-control-sm animate-pulse rounded-ds-base bg-ds-fill-secondary motion-reduce:animate-none", className)} />;
@@ -870,6 +826,23 @@ export default function OverviewPage() {
           </OverviewCard>
         </section>
 
+        {role === "employee" ? (
+          <section aria-label="For you" className="grid gap-ds-base lg:grid-cols-3">
+            {loading || isError ? (
+              ["Things to do", "Time off & holidays", "Company feed"].map((title) => (
+                <OverviewCard key={title} title={title}>
+                  {isError ? <EmptyState small>This couldn&apos;t be loaded.</EmptyState> : <PeopleSkeleton />}
+                </OverviewCard>
+              ))
+            ) : (
+              <>
+                <ThingsToDoCard entries={state.entries} leave={state.leave} today={today} />
+                <UpcomingTimeOffCard leave={state.leave} today={today} />
+                <CompanyFeedCard today={today} />
+              </>
+            )}
+          </section>
+        ) : (
         <section aria-label="People" className="grid gap-ds-base lg:grid-cols-3">
           <OverviewCard title="Who is off this week" action={<CardLink href="/leave" label="Leave calendar" />}>
             {loading ? <PeopleSkeleton /> : isError ? <EmptyState small>Leave couldn&apos;t be loaded.</EmptyState> : offThisWeek.length === 0 ? (
@@ -917,6 +890,7 @@ export default function OverviewPage() {
             )}
           </OverviewCard>
         </section>
+        )}
       </div>
     </AppShell>
   );

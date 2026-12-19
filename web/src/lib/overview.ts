@@ -98,3 +98,47 @@ export const WEEKLY_PROJECT_BUDGET_HOURS: Record<string, number> = {
   onboarding: 6,
   finance: 6,
 };
+
+/* ---------- Employee Overview: things to do, upcoming time off, company feed (demo data) ---------- */
+
+/** Tasks from HR that the signed-in employee still has to do. */
+export const EMPLOYEE_TASKS: { id: string; kind: "sign" | "survey" | "goals"; title: string; due: string; action: string }[] = [
+  { id: "task-policy", kind: "sign", title: "Sign the 2027 remote work policy", due: "2026-12-23", action: "Sign" },
+  { id: "task-survey", kind: "survey", title: "Answer the year-end pulse survey", due: "2026-12-24", action: "Start" },
+  { id: "task-goals", kind: "goals", title: "Set your goals for 2027", due: "2027-01-08", action: "Start" },
+];
+
+/** Public and company holidays. */
+export const HOLIDAYS: { id: string; name: string; from: string; to: string }[] = [
+  { id: "christmas-2026", name: "Christmas Day", from: "2026-12-25", to: "2026-12-25" },
+  { id: "new-year-2027", name: "New Year's Day", from: "2027-01-01", to: "2027-01-01" },
+  { id: "tet-2027", name: "Tết holiday", from: "2027-02-05", to: "2027-02-11" },
+];
+
+/** Teammates' approved time off coming up, on top of requests in the app. */
+export const TEAM_TIME_OFF: { id: string; person: string; from: string; to: string; type: string }[] = [
+  { id: "team-ha", person: "ha", from: "2026-12-22", to: "2026-12-24", type: "Annual leave" },
+  { id: "team-quang", person: "quang", from: "2026-12-28", to: "2026-12-31", type: "Annual leave" },
+  { id: "team-an", person: "an", from: "2027-01-04", to: "2027-01-05", type: "Personal leave" },
+];
+
+export type FeedPost =
+  | { id: string; kind: "announcement"; author: string; at: string; title: string; body: string; unread?: boolean }
+  | { id: string; kind: "shoutout"; author: string; at: string; to?: string; body: string; unread?: boolean };
+
+/** HR announcements and shout-outs between teammates. */
+export const FEED_POSTS: FeedPost[] = [
+  { id: "post-holidays", kind: "announcement", author: "mai", at: "2026-12-18T09:00", title: "2027 holiday calendar is out", body: "Tết break runs from 5 to 11 Feb. Plan your leave early.", unread: true },
+  { id: "post-shoutout-tu", kind: "shoutout", author: "an", at: "2026-12-17T16:20", to: "tu", body: "Thanks for the new onboarding flow. Candidates love it." },
+  { id: "post-party", kind: "announcement", author: "mai", at: "2026-12-16T10:00", title: "Year-end party on 23 Dec", body: "Join us at 5 PM in the main office." },
+];
+
+/** Monday to Friday days between two dates, both included. */
+export function workdaysBetween(from: string, to: string) {
+  let count = 0;
+  for (let day = from; day <= to; day = addLocalDays(day, 1)) {
+    const weekday = new Date(`${day}T12:00:00`).getDay();
+    if (weekday !== 0 && weekday !== 6) count += 1;
+  }
+  return count;
+}
