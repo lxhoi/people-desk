@@ -40,7 +40,7 @@ function OverviewCard({ title, action, children, className }: { title?: string; 
   return (
     <Card className={cn("flex flex-col", className)}>
       {title ? (
-        <div className="flex min-h-ds-xxl items-center justify-between gap-ds-base border-b border-ds-border-secondary px-ds-lg">
+        <div className={cn("flex min-h-ds-xxl items-center justify-between gap-ds-base border-b border-ds-border-secondary pl-ds-lg", action ? "pr-ds-xs" : "pr-ds-lg")}>
           <h2 className="text-ds-lg font-ds-strong text-ds-text">{title}</h2>
           {action}
         </div>
