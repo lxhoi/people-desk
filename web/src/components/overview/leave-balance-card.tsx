@@ -2,6 +2,7 @@
 
 import { Info } from "lucide-react";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { SegmentBar, type Segment } from "@/components/overview/segment-bar";
 import {
@@ -15,6 +16,7 @@ import {
   leaveDaysInYear,
   personName,
 } from "@/lib/overview";
+import { personAvatar } from "@/lib/seed";
 import type { LeaveRequest } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -96,7 +98,13 @@ export function LeaveBalanceCard({ leave, today, isError }: { leave: LeaveReques
       name: "Annual",
       tip: (
         <>
-          <span>{daysLabel(used)} used, {daysLabel(pending)} waiting for {approver}</span>
+          <span className="flex flex-wrap items-center gap-x-ds-xxs">
+            {daysLabel(used)} used, {daysLabel(pending)} waiting for
+            <span className="inline-flex items-center gap-ds-xxs">
+              <Avatar name={approver} src={personAvatar(LEAVE_APPROVER)} size="sm" decorative />
+              {approver}
+            </span>
+          </span>
           {pendingRequests.map((request) => (
             <span key={request.id}>Pending: {formatLeaveDays(request.from, request.to)}, {request.type.toLowerCase()}</span>
           ))}
